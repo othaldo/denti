@@ -7,13 +7,22 @@ extends VBoxContainer
 const TWO_COLUMN_WIDTH := 740.0
 const ROW_HEIGHT := 48.0
 const LABEL_SIZE := 18
+const OPTION_WIDTH := 168.0
 
 var master_slider: HSlider
 var music_slider: HSlider
 var sfx_slider: HSlider
+## Nur im Browser; Desktop nutzt window_mode_option, Mobilgeräte nichts davon.
 var fullscreen_toggle: CheckButton
 var fps_toggle: CheckButton
 var graphics_option: OptionButton
+var window_mode_option: OptionButton
+var window_size_option: OptionButton
+var monitor_option: OptionButton
+var vsync_toggle: CheckButton
+var fps_limit_option: OptionButton
+var shake_toggle: CheckButton
+var damage_numbers_option: OptionButton
 var ui_sound_toggle: CheckButton
 var motion_toggle: CheckButton
 var controller_option: OptionButton
@@ -23,6 +32,8 @@ var session: Node
 var columns: GridContainer
 var audio_section: VBoxContainer
 var other_sections: VBoxContainer
+var _window_sizes: Array[Vector2i] = []
+var _fps_choices: Array[int] = []
 var _built := false
 
 
@@ -57,7 +68,7 @@ func configure(value: Node) -> void:
 func _ready() -> void:
 	resized.connect(_update_columns)
 	if get_window() != null:
-		get_window().size_changed.connect(_sync_fullscreen)
+		get_window().size_changed.connect(_sync_window)
 	_update_columns()
 
 
@@ -71,23 +82,89 @@ func _build() -> void:
 	columns.add_theme_constant_override("h_separation", 64)
 	columns.add_theme_constant_override("v_separation", 26)
 	add_child(columns)
-	audio_section = _section("Audio", columns)
+	var profile: StringName = session.call(&"display_profile")
+	var left := _column()
+	audio_section = _section("Audio", left)
 	master_slider = _audio_row(audio_section, "Gesamt", "set_master_volume")
 	music_slider = _audio_row(audio_section, "Musik", "set_music_volume")
 	sfx_slider = _audio_row(audio_section, "SFX", "set_sfx_volume")
-	other_sections = VBoxContainer.new()
-	other_sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	other_sections.add_theme_constant_override("separation", 26)
-	columns.add_child(other_sections)
-	var display := _section("Darstellung", other_sections)
-	fullscreen_toggle = _toggle(display, "Vollbild", "set_fullscreen")
-	fps_toggle = _toggle(display, "FPS anzeigen", "set_show_fps")
-	_graphics_row(display)
+	other_sections = _column()
+	if profile == &"desktop":
+		_display_section(_section("Anzeige", other_sections))
+	var graphics := _section("Grafik" if profile == &"desktop" else "Darstellung", left)
+	if profile == &"web":
+		fullscreen_toggle = _toggle(graphics, "Vollbild", "set_fullscreen")
+	elif profile == &"mobile":
+		fps_limit_option = _fps_limit_row(graphics)
+	graphics_option = _option_row(graphics, "Qualität", ["Automatisch", "Sparsam", "Voll"],
+		func(index: int) -> void: session.call(&"set_graphics_mode", index))
+	damage_numbers_option = _option_row(graphics, "Schadenszahlen", ["Alle", "Wenige", "Aus"],
+		func(index: int) -> void: session.call(&"set_damage_numbers", index))
+	shake_toggle = _toggle(graphics, "Bildschirmwackeln", "set_screen_shake")
+	fps_toggle = _toggle(graphics, "FPS anzeigen", "set_show_fps")
 	var controls := _section("Bedienung", other_sections)
 	ui_sound_toggle = _toggle(controls, "UI-Klänge", "set_ui_sounds")
 	motion_toggle = _toggle(controls, "Reduzierte Bewegung", "set_reduced_ui_motion")
 	_controller_row(controls)
 	_update_columns()
+
+
+func _column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 18)
+	columns.add_child(column)
+	return column
+
+
+func _display_section(parent: VBoxContainer) -> void:
+	window_mode_option = _option_row(parent, "Modus", ["Fenster", "Randlos", "Exklusiv"], func(index: int) -> void:
+		session.call(&"set_window_mode", index)
+		_sync_window.call_deferred()
+	)
+	# Im Fenster wählbar; im Vollbild gilt immer die Monitorauflösung.
+	window_size_option = _option_row(parent, "Auflösung", [], func(index: int) -> void:
+		if index >= 0 and index < _window_sizes.size():
+			session.call(&"set_window_size", _window_sizes[index])
+	)
+	var screens := int(session.call(&"monitor_count"))
+	if screens > 1:
+		var names: Array[String] = []
+		for index in screens:
+			names.append("Monitor %d" % (index + 1))
+		monitor_option = _option_row(parent, "Monitor", names, func(index: int) -> void:
+			session.call(&"set_monitor", index)
+			_sync_window.call_deferred()
+		)
+	vsync_toggle = _toggle(parent, "VSync", "set_vsync")
+	vsync_toggle.toggled.connect(func(_enabled: bool) -> void: _sync_fps_limits())
+	fps_limit_option = _fps_limit_row(parent)
+
+
+func _fps_limit_row(parent: VBoxContainer) -> OptionButton:
+	return _option_row(parent, "Bildrate", [], func(index: int) -> void:
+		if index >= 0 and index < _fps_choices.size():
+			session.call(&"set_fps_limit", _fps_choices[index])
+	)
+
+
+## Mit VSync heißt „ohne Limit“ Monitortakt; höhere Limits fehlen, weil sie
+## nichts bewirken würden.
+func _sync_fps_limits() -> void:
+	if fps_limit_option == null:
+		return
+	_fps_choices = session.call(&"fps_limit_choices")
+	var hz := int(session.call(&"refresh_rate"))
+	var synced: bool = bool(session.get("vsync")) or session.call(&"display_profile") == &"mobile"
+	fps_limit_option.clear()
+	for limit in _fps_choices:
+		if limit != 0:
+			fps_limit_option.add_item(str(limit))
+		elif synced and hz > 0:
+			fps_limit_option.add_item("%d Hz" % hz)
+		else:
+			fps_limit_option.add_item("Unbegrenzt")
+	fps_limit_option.select(maxi(_fps_choices.find(int(session.get("fps_limit"))), 0))
 
 
 func _section(title: String, parent: Node) -> VBoxContainer:
@@ -100,18 +177,25 @@ func _section(title: String, parent: Node) -> VBoxContainer:
 	heading.add_theme_font_size_override("font_size", 22)
 	heading.add_theme_color_override("font_color", DentiUIStyle.INK)
 	section.add_child(heading)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 2.0
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	section.add_child(spacer)
 	return section
 
 
-func _audio_row(parent: VBoxContainer, title: String, method: StringName) -> HSlider:
-	var row := HBoxContainer.new()
+## Zeilen erhalten denselben Innenabstand wie die Schalter, damit Beschriftungen
+## und rechte Kanten aller Einstellungen fluchten.
+func _row(parent: VBoxContainer) -> BoxContainer:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", int(SettingToggle.INNER_PADDING))
+	margin.add_theme_constant_override("margin_right", int(SettingToggle.INNER_PADDING))
+	parent.add_child(margin)
+	var row := BoxContainer.new()
 	row.custom_minimum_size.y = ROW_HEIGHT
 	row.add_theme_constant_override("separation", 12)
-	parent.add_child(row)
+	margin.add_child(row)
+	return row
+
+
+func _audio_row(parent: VBoxContainer, title: String, method: StringName) -> HSlider:
+	var row := _row(parent)
 	var label := _label(title)
 	label.custom_minimum_size.x = 64.0
 	row.add_child(label)
@@ -167,59 +251,41 @@ func _toggle(parent: VBoxContainer, title: String, method: StringName) -> CheckB
 		session.call(method, enabled)
 		toggle.queue_redraw()
 		if method == &"set_fullscreen":
-			_sync_fullscreen.call_deferred()
+			_sync_window.call_deferred()
 	)
 	return toggle
 
 
-func _graphics_row(parent: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = ROW_HEIGHT
-	row.add_theme_constant_override("separation", 12)
-	parent.add_child(row)
-	var label := _label("Grafik")
+func _option_row(parent: VBoxContainer, title: String, items: Array, on_select: Callable) -> OptionButton:
+	var row := _row(parent)
+	row.add_to_group(&"settings_option_rows")
+	var label := _label(title)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
-	graphics_option = OptionButton.new()
-	graphics_option.custom_minimum_size.y = ROW_HEIGHT
-	graphics_option.add_item("Automatisch", 0)
-	graphics_option.add_item("Sparsam", 1)
-	graphics_option.add_item("Voll", 2)
-	DentiUIStyle.style_button(graphics_option)
+	var option := OptionButton.new()
+	option.name = title
+	option.custom_minimum_size = Vector2(OPTION_WIDTH, ROW_HEIGHT)
+	option.clip_text = true
+	for item in items:
+		option.add_item(str(item))
+	DentiUIStyle.style_button(option)
 	var surface := DentiUIStyle._box(DentiUIStyle.PANEL, Color.TRANSPARENT, 10, 0)
-	graphics_option.add_theme_stylebox_override("normal", surface)
-	graphics_option.add_theme_stylebox_override("focus", _focus_box())
-	graphics_option.add_theme_font_size_override("font_size", LABEL_SIZE)
-	var popup := graphics_option.get_popup()
+	option.add_theme_stylebox_override("normal", surface)
+	option.add_theme_stylebox_override("focus", _focus_box())
+	option.add_theme_font_size_override("font_size", LABEL_SIZE)
+	var popup := option.get_popup()
 	popup.add_theme_font_size_override("font_size", LABEL_SIZE)
 	popup.add_theme_constant_override("v_separation", 28)
-	row.add_child(graphics_option)
-	graphics_option.item_selected.connect(func(index: int) -> void:
-		session.call(&"set_graphics_mode", graphics_option.get_item_id(index))
-	)
+	row.add_child(option)
+	option.item_selected.connect(on_select)
+	return option
 
 
 func _controller_row(parent: VBoxContainer) -> void:
-	var row := BoxContainer.new()
-	controller_row = row
-	row.custom_minimum_size.y = ROW_HEIGHT
-	row.add_theme_constant_override("separation", 12)
-	parent.add_child(row)
-	var label := _label("Controller-Modus")
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(label)
-	controller_option = OptionButton.new()
+	controller_option = _option_row(parent, "Controller-Modus", ["Automatisch", "Xbox", "PlayStation", "Aus"],
+		func(index: int) -> void: session.set_controller_symbols(index))
 	controller_option.name = "ControllerSymbols"
-	controller_option.custom_minimum_size.y = ROW_HEIGHT
-	controller_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for title in ["Automatisch", "Xbox", "PlayStation", "Aus"]: controller_option.add_item(title)
-	DentiUIStyle.style_button(controller_option)
-	controller_option.add_theme_font_size_override("font_size", LABEL_SIZE)
-	controller_option.add_theme_stylebox_override("focus", _focus_box())
-	controller_option.get_popup().add_theme_font_size_override("font_size", LABEL_SIZE)
-	controller_option.get_popup().add_theme_constant_override("v_separation", 28)
-	row.add_child(controller_option)
-	controller_option.item_selected.connect(func(index: int) -> void: session.set_controller_symbols(index))
+	controller_row = controller_option.get_parent() as BoxContainer
 
 
 func _label(value: String) -> Label:
@@ -249,21 +315,60 @@ func _sync_values() -> void:
 		slider.set_value_no_signal(values[index])
 		var value_label := slider.get_meta("value_label") as Label
 		value_label.text = "%d %%" % values[index]
-	_sync_fullscreen()
+	_sync_window()
 	fps_toggle.set_pressed_no_signal(bool(session.get("show_fps")))
+	shake_toggle.set_pressed_no_signal(bool(session.get("screen_shake")))
+	damage_numbers_option.select(clampi(int(session.get("damage_numbers")), 0, SessionSettings.DamageNumbers.OFF))
+	_sync_fps_limits()
+	if vsync_toggle != null:
+		vsync_toggle.set_pressed_no_signal(bool(session.get("vsync")))
 	ui_sound_toggle.set_pressed_no_signal(bool(session.get("ui_sounds")))
 	motion_toggle.set_pressed_no_signal(bool(session.get("reduced_ui_motion")))
 	graphics_option.select(clampi(int(session.get("graphics_mode")), 0, 2))
 	controller_option.select(clampi(int(session.get("controller_symbols")), 0, SessionSettings.ControllerMode.DISABLED))
-	for toggle: CheckButton in [fullscreen_toggle, fps_toggle, ui_sound_toggle, motion_toggle]:
-		toggle.queue_redraw()
+	for control in setting_controls():
+		if control is CheckButton:
+			control.queue_redraw()
 
 
-func _sync_fullscreen() -> void:
-	if session == null or not is_instance_valid(fullscreen_toggle):
+## Alle Bedienelemente der aktuellen Plattform, in Anzeigereihenfolge.
+func setting_controls() -> Array[Control]:
+	var controls: Array[Control] = []
+	for control: Control in [master_slider, music_slider, sfx_slider, graphics_option, damage_numbers_option,
+			shake_toggle, fps_toggle, fullscreen_toggle, window_mode_option, window_size_option, monitor_option,
+			vsync_toggle, fps_limit_option, ui_sound_toggle, motion_toggle, controller_option]:
+		if control != null:
+			controls.append(control)
+	return controls
+
+
+func _sync_window() -> void:
+	if session == null:
 		return
-	fullscreen_toggle.set_pressed_no_signal(bool(session.call(&"is_fullscreen")))
-	fullscreen_toggle.queue_redraw()
+	if is_instance_valid(fullscreen_toggle):
+		fullscreen_toggle.set_pressed_no_signal(bool(session.call(&"is_fullscreen")))
+		fullscreen_toggle.queue_redraw()
+	if not is_instance_valid(window_mode_option):
+		return
+	session.call(&"sync_window_mode")
+	var mode := int(session.get("window_mode"))
+	window_mode_option.select(mode)
+	var windowed := mode == SessionSettings.WindowMode.WINDOWED
+	window_size_option.clear()
+	if windowed:
+		_window_sizes = session.call(&"window_size_choices")
+		for size in _window_sizes:
+			window_size_option.add_item("%d × %d" % [size.x, size.y])
+		window_size_option.select(_window_sizes.find(session.call(&"current_window_size")))
+	else:
+		_window_sizes = []
+		var native: Vector2i = session.call(&"monitor_size")
+		window_size_option.add_item("Nativ" if native == Vector2i.ZERO else "%d × %d" % [native.x, native.y])
+		window_size_option.select(0)
+	window_size_option.disabled = not windowed
+	_sync_fps_limits()
+	if is_instance_valid(monitor_option):
+		monitor_option.select(int(session.call(&"current_monitor")))
 
 
 func _update_columns() -> void:
@@ -271,3 +376,6 @@ func _update_columns() -> void:
 		return
 	columns.columns = 2 if size.x >= TWO_COLUMN_WIDTH else 1
 	if is_instance_valid(controller_row): controller_row.vertical = size.x < 400
+	for row in find_children("*", "BoxContainer", true, false):
+		if row.is_in_group(&"settings_option_rows"):
+			row.vertical = size.x < 400

@@ -13,9 +13,16 @@ Stand: **22.10.2026**. Erstes Umsetzungspaket aus der
   hervorgehoben. „Mein Build“ führt zu den vorhandenen Werten und Items, die
   jetzt direkt miteinander verbunden sind. Ihre inhaltliche Überarbeitung
   bleibt Bestandteil des späteren Shop-/Build-Pakets.
-- **Einstellungen:** offene Gruppen für Audio, Darstellung und Bedienung.
-  Drei getrennte Lautstärkeregler mit Werten, Goldschalter und eine kompakte
-  Grafikauswahl. Änderungen wirken und speichern sofort. Auf breiten Bühnen
+- **Einstellungen:** offene Gruppen für Audio, Grafik, Anzeige und Bedienung.
+  Drei getrennte Lautstärkeregler mit Werten, Goldschalter und kompakte
+  Auswahlfelder. Grafik bietet überall Qualität, Schadenszahlen (Alle, Wenige,
+  Aus; Spielertreffer bleiben sichtbar), Bildschirmwackeln und FPS-Anzeige.
+  Die Gruppe Anzeige gibt es nur am PC: Modus (Fenster, Randlos, Exklusiv),
+  Fenstergröße passend zum Monitor, Monitorwahl bei mehreren Bildschirmen,
+  VSync und Bildratenlimit. Im Browser steht dort nur Vollbild, auf
+  Mobilgeräten nur das Bildratenlimit. Ältere Einstellungen mit Vollbild
+  werden als Randlos übernommen. Änderungen wirken und speichern sofort.
+  Native Aufnahmen je Plattform erzeugt `tools/preview_settings.gd`. Auf breiten Bühnen
   zwei Spalten, auf schmalen eine Spalte mit einem gemeinsamen Scrollbereich.
   Der Rückweg bleibt oberhalb des scrollbaren Inhalts erreichbar.
 - **Neuer Run bei vorhandenem Save:** der kurze Hinweis verwendet ebenfalls

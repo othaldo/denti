@@ -2,6 +2,20 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.10.0 — 28.11.2026
+
+- **Denti läuft in acht Richtungen:** Gemalte Richtungsansichten und eine Laufanimation ersetzen die starre Spielfigur. Fortsetzen erhält die Blickrichtung.
+
+- **Kräuterzahn mit Elementpflanzen:** Salbei, Kamille und Nelke sowie ihre Samengeschosse haben für jedes Element eigene gemalte Formen.
+
+- **Neuer Soundtrack:** Die sieben Originalaufnahmen sind als saubere Loops neu geschnitten. Vier neue Arrangements begleiten die Rast zwischen den Wellen, zwei Story-Kapitel und die Endlos-Bosswellen; Sieg erhält ein eigenes Stück. Beim Start der Beutesammlung blendet die Kampfmusik zur Rast über. [Musik und Quellen](CREDITS.md).
+
+- **Einstellungen für PC:** Eigene Gruppe Anzeige mit Modus (Fenster, Randlos, Exklusiv), Fenstergröße passend zum Monitor, Monitorwahl, VSync und Bildratenlimit. Mit VSync bietet die Bildrate nur Werte unterhalb der Monitorfrequenz an, weil höhere nichts bewirken würden. Im Vollbild gilt immer die Monitorauflösung. Browser zeigen weiterhin nur Vollbild, Mobilgeräte nur das Bildratenlimit. Ältere Vollbild-Einstellungen werden als Randlos übernommen. [Menüs und Einstellungen](docs/MENU_UI.md).
+
+- **Weniger Bildlärm auf Wunsch:** Schadenszahlen lassen sich auf Alle, Wenige oder Aus stellen; Treffer auf Denti bleiben immer sichtbar. Bildschirmwackeln lässt sich abschalten.
+
+- **README überarbeitet:** Klassenübersicht, aktuelle Inhalte, kompakte Versionsliste und geordnete Entwicklerhinweise.
+
 ## 0.9.0 — 24.11.2026
 
 - **Bonusklasse Nekrodent:** Denti kämpft nicht selbst, sondern führt ein Gefolge aus Milch-, Backen- und Wachzähnen. Der Extraktionsstab markiert nach dem Dash ein Ziel, Elemente wirken bei den Bissen. Freischaltung: Welle 20 auf Normal oder höher mit einer Blutungs- oder Gift-Waffe gewinnen.

@@ -8,6 +8,7 @@ const SPAWN_PADDING := 32.0
 const MAX_ACTIVE_ENEMIES := 110
 const MAX_DAMAGE_NUMBERS := 120
 const MAX_ECONOMY_DAMAGE_NUMBERS := 40
+const MAX_FEW_DAMAGE_NUMBERS := 16
 const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/bisskraft.tres"),
 	preload("res://data/upgrades/nahschaden.tres"),
@@ -370,6 +371,8 @@ func _process(delta: float) -> void:
 		hud_refresh_time = 0.1
 		_refresh_hud()
 	var camera: Camera2D = player.get_node("Camera2D")
+	if camera_shake_time > 0.0 and not session.screen_shake:
+		camera_shake_time = 0.0
 	if camera_shake_time > 0.0:
 		camera_shake_time = maxf(camera_shake_time - delta, 0.0)
 		var strength := 13.0 * camera_shake_time / 0.45
@@ -710,8 +713,7 @@ func _on_enemy_damaged(at: Vector2, amount: float) -> void:
 
 
 func _on_enemy_affix_damaged(at: Vector2, amount: float, kind: StringName) -> void:
-	var limit := MAX_ECONOMY_DAMAGE_NUMBERS if session.economy_graphics() else MAX_DAMAGE_NUMBERS
-	if $DamageNumbers.get_child_count() >= limit:
+	if $DamageNumbers.get_child_count() >= _damage_number_limit():
 		return
 	var number: DamageNumber = $DamageNumbers.acquire(DAMAGE_NUMBER_SCENE)
 	number.show_affix(at, amount, kind)
@@ -745,11 +747,20 @@ func _show_item_feedback(message: String, at: Vector2, color: Color) -> void:
 
 func _show_damage_number(at: Vector2, amount: float, player_hit: bool = false) -> void:
 	# Cosmetic budget only; damage, loot and important feedback are never dropped.
-	var limit := MAX_ECONOMY_DAMAGE_NUMBERS if session.economy_graphics() else MAX_DAMAGE_NUMBERS
-	if not player_hit and $DamageNumbers.get_child_count() >= limit:
+	if not player_hit and $DamageNumbers.get_child_count() >= _damage_number_limit():
 		return
 	var number: DamageNumber = $DamageNumbers.acquire(DAMAGE_NUMBER_SCENE)
 	number.show_amount(at, amount, player_hit)
+
+
+## Spielertreffer und Itemmeldungen bleiben sichtbar; die Einstellung begrenzt
+## nur Schadenszahlen an Gegnern.
+func _damage_number_limit() -> int:
+	var limit := MAX_ECONOMY_DAMAGE_NUMBERS if session.economy_graphics() else MAX_DAMAGE_NUMBERS
+	match session.damage_numbers:
+		SessionSettings.DamageNumbers.FEW: return mini(limit, MAX_FEW_DAMAGE_NUMBERS)
+		SessionSettings.DamageNumbers.OFF: return 0
+	return limit
 
 
 func _award_xp(amount: int) -> void:

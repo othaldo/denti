@@ -2,7 +2,7 @@
 
 Ein kleiner 2D-Arena-Survivor über einen göttlichen Backenzahn, der Plaque, Zucker und Karies den Kampf ansagt. Du steuerst Denti direkt; seine Waffen greifen automatisch an. Zwischen den Wellen entscheiden Levelpunkte, Verzauberungen, Relikte und Einkäufe, wie der nächste Kampf läuft.
 
-**Aktuelle Version: 0.9.0** (24.11.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
+**Aktuelle Version: 0.10.0** (28.11.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
 
 GitHub Actions testet und baut **Web und Windows**. Testpakete stehen bei den
 [Actions-Läufen](https://github.com/othaldo/denti/actions) zum Download bereit;
@@ -107,12 +107,13 @@ Zehn Waffen öffnen sich über Zähler aus allen Runs (Kills, Bosse, Elites, Mü
 - **Waffenmeisterschaften:** Zahnprüfung, Bronze, Silber und Gold je Startwaffe, im Menü **Achievements**. [Regeln](docs/WEAPON_MASTERIES.md).
 - **Dentipedia** mit Klassen, Waffen, Items und Mechanikthemen. [Dentipedia](docs/DENTIPEDIA.md).
 - **Nachtklinik-Oberfläche:** dunkle Ansichten, große Objektbilder, kompakte Iconwerte, Szenenübergänge mit Zahnblende. [Gestaltung](docs/UI_ART_DIRECTION.md), [Zahn-HUD](docs/COMBAT_HUD.md).
-- **Musik und Klang:** Originalaufnahmen für Menü, Arena und Bosse; Story-Kapitel, Endlos, Rast und Sieg haben eigene Fassungen. Beim Start der Beutesammlung blendet die Kampfmusik zur Rast über. Optionen regeln Gesamt-, Musik- und SFX-Lautstärke, UI-Klänge, reduzierte Bewegung, Grafikqualität und die FPS-Anzeige.
+- **Musik und Klang:** Originalaufnahmen für Menü, Arena und Bosse; Story-Kapitel, Endlos, Rast und Sieg haben eigene Fassungen. Beim Start der Beutesammlung blendet die Kampfmusik zur Rast über. Optionen regeln Gesamt-, Musik- und SFX-Lautstärke, UI-Klänge, reduzierte Bewegung, Grafikqualität, Schadenszahlen, Bildschirmwackeln und die FPS-Anzeige. Am PC kommen Fenstermodus (Fenster, Randlos, Exklusiv), Fenstergröße, Monitor, VSync und Bildratenlimit dazu. [Menüs und Einstellungen](docs/MENU_UI.md).
 
 Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regeneration](docs/STATS_BALANCE.md), [Schaden und Verteidigung](docs/DAMAGE_DEFENSE_BALANCE.md), [Wurzeln](docs/PLAYER_ROOTS.md), [Roadmap](docs/ROADMAP.md).
 
 ## Versionen
 
+- **0.10.0** – Laufanimation in acht Richtungen, Elementpflanzen des Kräuterzahns, neuer Soundtrack, PC-Anzeigeeinstellungen.
 - **0.9.0** – Bonusklasse Nekrodent, neue Klasse Kräuterzahn, 14 Synergie-Items, Freischaltungen über Run-Zähler und Klassensiege.
 - **0.8.x** – Sechs Klassen mit eigenem Spielprinzip, Talentbaum mit Skills und Schlüsselsteinen, Bosse geben Levelpunkte; Autosave im Hintergrund, Treffer- und Skill-Effekte.
 - **0.7.0** – Controller-Steuerung, Waffenmeisterschaften, Aufstiege ab Mk V, aktivere Bosse.

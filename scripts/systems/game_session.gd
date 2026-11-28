@@ -55,6 +55,23 @@ var graphics_mode: GraphicsMode:
 var controller_symbols: int:
 	get: return settings_data.controller_symbols
 	set(value): settings_data.controller_symbols = clampi(value, 0, SessionSettings.ControllerMode.DISABLED)
+var window_mode: int:
+	get: return settings_data.window_mode
+var window_size: Vector2i:
+	get: return settings_data.window_size
+var monitor: int:
+	get: return settings_data.monitor
+var vsync: bool:
+	get: return settings_data.vsync
+var fps_limit: int:
+	get: return settings_data.fps_limit
+var screen_shake: bool:
+	get: return settings_data.screen_shake
+var damage_numbers: int:
+	get: return settings_data.damage_numbers
+## Leer = aus der Plattform abgeleitet; Tests und Vorschauen setzen &"desktop",
+## &"web" oder &"mobile", um die jeweilige Einstellungsseite zu prüfen.
+var display_profile_override: StringName = &""
 var adaptive_graphics: AdaptiveGraphics = ADAPTIVE_GRAPHICS.new()
 var graphics_sample_us: int = -1
 var application_focused: bool = true
@@ -76,8 +93,7 @@ func _ready() -> void:
 		get_tree().root.size_changed.connect(_update_mobile_scale)
 	load_progression()
 	settings_data.load_from(settings_path)
-	if settings_data.fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	apply_display()
 	apply_volume()
 	apply_graphics()
 	if DisplayServer.get_name() != "headless":
@@ -157,6 +173,8 @@ func set_controller_symbols(mode: int) -> void:
 
 func apply_graphics() -> void:
 	# Viewport stretching caps 2D pixel work; logical UI/input dimensions stay intact.
+	# Im Viewport-Modus rendert Godot genau in der logischen Layoutgröße; eine
+	# freie Vollbild-Auflösung ließe sich daher nicht ohne Layoutänderung bauen.
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if economy_graphics() else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	graphics_changed.emit()
 
@@ -430,13 +448,169 @@ func apply_volume() -> void:
 		AudioServer.set_bus_volume_linear(bus_index, float(percent) / 100.0)
 
 
+## Desktop zeigt Fenster-, Monitor- und Bildratenoptionen; der Browser nur
+## Vollbild; Mobilgeräte laufen ohnehin im Vollbild und behalten das Limit.
+func display_profile() -> StringName:
+	if display_profile_override != &"":
+		return display_profile_override
+	if OS.has_feature("web"):
+		return &"web"
+	if OS.has_feature("mobile"):
+		return &"mobile"
+	return &"desktop"
+
+
+func apply_display() -> void:
+	var profile := display_profile()
+	Engine.max_fps = 0 if profile == &"web" else settings_data.fps_limit
+	if DisplayServer.get_name() == "headless":
+		return
+	if profile == &"desktop":
+		var screens := DisplayServer.get_screen_count()
+		if settings_data.monitor >= 0 and settings_data.monitor < screens and DisplayServer.window_get_current_screen() != settings_data.monitor:
+			# Fensterwechsel zwischen Monitoren gelingt nur im Fenstermodus zuverlässig.
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_current_screen(settings_data.monitor)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings_data.vsync else DisplayServer.VSYNC_DISABLED)
+	var target := _engine_window_mode(settings_data.window_mode) if profile != &"mobile" else DisplayServer.window_get_mode()
+	if DisplayServer.window_get_mode() != target:
+		DisplayServer.window_set_mode(target)
+	if profile == &"desktop" and settings_data.window_mode == SessionSettings.WindowMode.WINDOWED and settings_data.window_size != Vector2i.ZERO:
+		_place_window(settings_data.window_size)
+
+
+static func _engine_window_mode(mode: int) -> DisplayServer.WindowMode:
+	match mode:
+		SessionSettings.WindowMode.BORDERLESS: return DisplayServer.WINDOW_MODE_FULLSCREEN
+		SessionSettings.WindowMode.EXCLUSIVE: return DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	return DisplayServer.WINDOW_MODE_WINDOWED
+
+
+func _place_window(target: Vector2i) -> void:
+	var screen := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(screen)
+	var fitted := target
+	if usable.size.x > 0 and usable.size.y > 0:
+		fitted = Vector2i(mini(target.x, usable.size.x), mini(target.y, usable.size.y))
+	DisplayServer.window_set_size(fitted)
+	if usable.size.x > 0:
+		DisplayServer.window_set_position(usable.position + (usable.size - fitted) / 2)
+
+
+## Fenstergrößen, die auf den aktuellen Monitor passen, plus die aktuelle Größe.
+func window_size_choices() -> Array[Vector2i]:
+	var usable := Vector2i.ZERO
+	if DisplayServer.get_name() != "headless":
+		usable = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	var choices: Array[Vector2i] = []
+	for size in SessionSettings.WINDOW_SIZES:
+		if usable == Vector2i.ZERO or size.x <= usable.x and size.y <= usable.y:
+			choices.append(size)
+	if choices.is_empty():
+		choices.append(SessionSettings.WINDOW_SIZES[0])
+	var current := current_window_size()
+	if not current in choices:
+		choices.append(current)
+		choices.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x * a.y < b.x * b.y)
+	return choices
+
+
+func monitor_size() -> Vector2i:
+	if DisplayServer.get_name() == "headless":
+		return Vector2i.ZERO
+	return DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())
+
+
+## Ganzzahlige Bildwiederholrate des aktuellen Monitors, 0 wenn unbekannt.
+func refresh_rate() -> int:
+	if DisplayServer.get_name() == "headless":
+		return 0
+	return maxi(roundi(DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())), 0)
+
+
+## Mit VSync begrenzt der Monitor; Limits darüber hätten keine Wirkung.
+func fps_limit_choices() -> Array[int]:
+	return SessionSettings.usable_fps_limits(refresh_rate(), settings_data.vsync or display_profile() == &"mobile")
+
+
+func current_window_size() -> Vector2i:
+	if settings_data.window_size != Vector2i.ZERO:
+		return settings_data.window_size
+	if DisplayServer.get_name() == "headless":
+		return SessionSettings.WINDOW_SIZES[0]
+	return DisplayServer.window_get_size()
+
+
+func monitor_count() -> int:
+	return 1 if DisplayServer.get_name() == "headless" else DisplayServer.get_screen_count()
+
+
+func current_monitor() -> int:
+	if settings_data.monitor >= 0 or DisplayServer.get_name() == "headless":
+		return maxi(settings_data.monitor, 0)
+	return DisplayServer.window_get_current_screen()
+
+
+func set_window_mode(mode: int) -> void:
+	settings_data.window_mode = clampi(mode, 0, SessionSettings.WindowMode.EXCLUSIVE)
+	apply_display()
+	_save_settings()
+
+
+func set_window_size(size: Vector2i) -> void:
+	settings_data.window_size = size
+	apply_display()
+	_save_settings()
+
+
+func set_monitor(index: int) -> void:
+	settings_data.monitor = clampi(index, 0, maxi(monitor_count() - 1, 0))
+	apply_display()
+	_save_settings()
+
+
+func set_vsync(enabled: bool) -> void:
+	settings_data.vsync = enabled
+	apply_display()
+	_save_settings()
+
+
+func set_fps_limit(limit: int) -> void:
+	settings_data.fps_limit = limit if limit in SessionSettings.FPS_LIMITS else 0
+	apply_display()
+	_save_settings()
+
+
+func set_screen_shake(enabled: bool) -> void:
+	settings_data.screen_shake = enabled
+	_save_settings()
+
+
+func set_damage_numbers(mode: int) -> void:
+	settings_data.damage_numbers = clampi(mode, 0, SessionSettings.DamageNumbers.OFF)
+	_save_settings()
+
+
 func set_fullscreen(enabled: bool) -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+	settings_data.fullscreen = enabled
+	apply_display()
 	_save_settings()
 
 
 func is_fullscreen() -> bool:
-	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if DisplayServer.get_name() == "headless":
+		return settings_data.fullscreen
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+## Der Browser oder das Betriebssystem kann das Vollbild selbst beenden.
+func sync_window_mode() -> void:
+	if DisplayServer.get_name() == "headless" or display_profile() == &"mobile":
+		return
+	match DisplayServer.window_get_mode():
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN: settings_data.window_mode = SessionSettings.WindowMode.EXCLUSIVE
+		DisplayServer.WINDOW_MODE_FULLSCREEN: settings_data.window_mode = SessionSettings.WindowMode.BORDERLESS
+		_: settings_data.window_mode = SessionSettings.WindowMode.WINDOWED
 
 
 func set_show_fps(enabled: bool) -> void:
@@ -448,7 +622,8 @@ func set_show_fps(enabled: bool) -> void:
 
 
 func _save_settings() -> void:
-	if settings_data.save_to(settings_path, is_fullscreen()) != OK:
+	sync_window_mode()
+	if settings_data.save_to(settings_path) != OK:
 		push_warning("Einstellungen konnten nicht gespeichert werden: %s" % settings_path)
 
 func set_ui_sounds(enabled: bool) -> void:

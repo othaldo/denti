@@ -1,5 +1,8 @@
 extends "res://tests/support/test_runtime.gd"
 
+## Audio 3, Anzeige 4 (ein Monitor), Grafik 4, Bedienung 3.
+const DESKTOP_CONTROLS := 14
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -22,7 +25,7 @@ func _run() -> void:
 	menu._show_options()
 	await process_frame
 	await process_frame
-	if _setting_control_count(menu.stage.content) != 9:
+	if _setting_control_count(menu.stage.content) != DESKTOP_CONTROLS:
 		_fail("options page has duplicate controls")
 		return
 	var controller_option: OptionButton = menu.settings_view.controller_option
@@ -61,7 +64,7 @@ func _run() -> void:
 	music_slider.value = 62.0
 	sfx_slider.value = 15.0
 	await process_frame
-	if _setting_control_count(menu.stage.content) != 9 or menu.fps_toggle != fps_toggle or menu.master_slider != master_slider or menu.music_slider != music_slider or menu.sfx_slider != sfx_slider or menu.ui_sound_toggle != ui_sound_toggle or menu.motion_toggle != motion_toggle:
+	if _setting_control_count(menu.stage.content) != DESKTOP_CONTROLS or menu.fps_toggle != fps_toggle or menu.master_slider != master_slider or menu.music_slider != music_slider or menu.sfx_slider != sfx_slider or menu.ui_sound_toggle != ui_sound_toggle or menu.motion_toggle != motion_toggle:
 		_fail("moving sliders duplicated options")
 		return
 	if session.ui_sounds or not session.reduced_ui_motion:
@@ -86,11 +89,45 @@ func _run() -> void:
 	if not Rect2(0, 0, 1280, 720).encloses(menu.stage.panel.get_global_rect()):
 		_fail("options panel exceeds the viewport")
 		return
-	var fullscreen_toggle: CheckButton = menu.fullscreen_toggle
-	fullscreen_toggle.button_pressed = not fullscreen_toggle.button_pressed
+	var view: MenuSettings = menu.settings_view
+	if menu.fullscreen_toggle != null or view.window_mode_option == null or view.vsync_toggle == null or view.fps_limit_option == null or view.monitor_option != null:
+		_fail("desktop options do not offer window mode, VSync and frame limit")
+		return
+	view.window_mode_option.select(2)
+	view.window_mode_option.item_selected.emit(2)
 	await process_frame
-	if _setting_control_count(menu.stage.content) != 9 or menu.fullscreen_toggle != fullscreen_toggle:
-		_fail("fullscreen option duplicated controls")
+	if session.window_mode != SessionSettings.WindowMode.EXCLUSIVE or not session.is_fullscreen() or not view.window_size_option.disabled or view.window_size_option.item_count != 1:
+		_fail("exclusive fullscreen did not apply or offers resolutions it cannot render")
+		return
+	view.window_mode_option.select(0)
+	view.window_mode_option.item_selected.emit(0)
+	await process_frame
+	if session.window_mode != SessionSettings.WindowMode.WINDOWED or view.window_size_option.disabled or view.window_size_option.item_count < 1:
+		_fail("windowed mode did not offer window sizes")
+		return
+	if SessionSettings.usable_fps_limits(60, true) != [0, 30] or SessionSettings.usable_fps_limits(144, true) != [0, 30, 60, 120] or SessionSettings.usable_fps_limits(60, false) != SessionSettings.FPS_LIMITS:
+		_fail("frame limits ignore VSync and refresh rate")
+		return
+	view.window_size_option.select(view.window_size_option.item_count - 1)
+	view.window_size_option.item_selected.emit(view.window_size_option.item_count - 1)
+	var chosen_size: Vector2i = session.window_size
+	var limit_index := SessionSettings.FPS_LIMITS.find(144)
+	view.fps_limit_option.select(limit_index)
+	view.fps_limit_option.item_selected.emit(limit_index)
+	view.vsync_toggle.button_pressed = false
+	view.shake_toggle.button_pressed = false
+	view.damage_numbers_option.select(2)
+	view.damage_numbers_option.item_selected.emit(2)
+	await process_frame
+	if Engine.max_fps != 144 or session.vsync or session.screen_shake or session.damage_numbers != SessionSettings.DamageNumbers.OFF or chosen_size == Vector2i.ZERO:
+		_fail("frame limit, VSync, shake or damage numbers did not apply")
+		return
+	saved_settings.load(session.settings_path)
+	if int(saved_settings.get_value("display", "fps_limit", -1)) != 144 or bool(saved_settings.get_value("display", "vsync", true)) or bool(saved_settings.get_value("display", "screen_shake", true)) or int(saved_settings.get_value("display", "damage_numbers", -1)) != 2 or saved_settings.get_value("display", "window_size", Vector2i.ZERO) != chosen_size or int(saved_settings.get_value("display", "window_mode", -1)) != 0:
+		_fail("display settings were not saved")
+		return
+	if _setting_control_count(menu.stage.content) != DESKTOP_CONTROLS:
+		_fail("display options duplicated controls")
 		return
 	var back_button: Button = menu.actions[&"back"]
 	back_button.pressed.emit()
@@ -101,7 +138,7 @@ func _run() -> void:
 	var options_button: Button = menu.actions[&"settings"]
 	options_button.pressed.emit()
 	await process_frame
-	if menu.page != &"options" or _setting_control_count(menu.stage.content) != 9 or menu.fps_toggle.button_pressed != selected_fps or int(menu.master_slider.value) != 37 or int(menu.music_slider.value) != 62 or int(menu.sfx_slider.value) != 15 or menu.ui_sound_toggle.button_pressed or not menu.motion_toggle.button_pressed:
+	if menu.page != &"options" or _setting_control_count(menu.stage.content) != DESKTOP_CONTROLS or menu.fps_toggle.button_pressed != selected_fps or int(menu.master_slider.value) != 37 or int(menu.music_slider.value) != 62 or int(menu.sfx_slider.value) != 15 or menu.ui_sound_toggle.button_pressed or not menu.motion_toggle.button_pressed:
 		_fail("opening options again duplicated controls")
 		return
 	session.master_volume_percent = 100
@@ -112,6 +149,11 @@ func _run() -> void:
 	if session.master_volume_percent != 37 or session.music_volume_percent != 62 or session.sfx_volume_percent != 15 or session.show_fps != selected_fps or session.ui_sounds or not session.reduced_ui_motion:
 		_fail("options settings did not load after a restart")
 		return
+	if session.fps_limit != 144 or session.vsync or session.screen_shake or session.damage_numbers != SessionSettings.DamageNumbers.OFF or session.window_size != chosen_size:
+		_fail("display settings did not load after a restart")
+		return
+	if not await _check_profiles(session):
+		return
 	session.save_path = "user://test_options_run.json"
 	var game: Node2D = load("res://scenes/game/game.tscn").instantiate()
 	root.add_child(game)
@@ -120,6 +162,19 @@ func _run() -> void:
 	choose_panel(game.choice_panel, 0)
 	if game.hud.fps_panel.visible != selected_fps:
 		_fail("HUD did not apply saved FPS visibility")
+		return
+	var limits: Array[int] = [game._damage_number_limit()]
+	session.set_damage_numbers(SessionSettings.DamageNumbers.FEW)
+	limits.append(game._damage_number_limit())
+	session.set_damage_numbers(SessionSettings.DamageNumbers.ALL)
+	limits.append(game._damage_number_limit())
+	if limits != [0, game.MAX_FEW_DAMAGE_NUMBERS, game.MAX_DAMAGE_NUMBERS]:
+		_fail("damage number setting did not change the cosmetic budget: %s" % [limits])
+		return
+	game.camera_shake_time = 0.4
+	await process_frame
+	if game.camera_shake_time != 0.0 or game.player.get_node("Camera2D").offset != Vector2.ZERO:
+		_fail("disabled screen shake still moved the camera")
 		return
 	if game.music.player.bus != &"Music" or game.music.outgoing.bus != &"Music":
 		_fail("background music is not routed to Music")
@@ -136,7 +191,7 @@ func _run() -> void:
 	var pause_options_button: Button = game.game_menu.actions[&"settings"]
 	pause_options_button.pressed.emit()
 	await process_frame
-	if game.game_menu.page != &"options" or _setting_control_count(game.game_menu.stage.content) != 9:
+	if game.game_menu.page != &"options" or _setting_control_count(game.game_menu.stage.content) != DESKTOP_CONTROLS:
 		_fail("pause options did not open cleanly")
 		return
 	var pause_music_slider: HSlider = game.game_menu.music_slider
@@ -155,7 +210,7 @@ func _run() -> void:
 		return
 	pause_music_slider.value = 23.0
 	await process_frame
-	if _setting_control_count(game.game_menu.stage.content) != 9 or game.game_menu.music_slider != pause_music_slider or session.music_volume_percent != 23:
+	if _setting_control_count(game.game_menu.stage.content) != DESKTOP_CONTROLS or game.game_menu.music_slider != pause_music_slider or session.music_volume_percent != 23:
 		_fail("pause options duplicated controls")
 		return
 	(game.game_menu.actions[&"back"] as Button).pressed.emit()
@@ -188,11 +243,37 @@ func _run() -> void:
 	session.set_ui_sounds(previous_ui_sounds)
 	session.set_reduced_ui_motion(previous_motion)
 	session.set_fullscreen(false)
+	session.set_fps_limit(0)
+	session.set_vsync(true)
+	session.set_screen_shake(true)
+	session.set_damage_numbers(SessionSettings.DamageNumbers.ALL)
 	if FileAccess.file_exists(session.settings_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(session.settings_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy_path))
 	print("Denti options menu test passed")
 	finish(0)
+
+
+## Browser: nur Vollbild statt Fensteroptionen. Mobil: nur das Bildratenlimit.
+func _check_profiles(session: Node) -> bool:
+	var expected := {&"web": [true, false], &"mobile": [false, true]}
+	for profile: StringName in expected:
+		session.display_profile_override = profile
+		var view := MenuSettings.new()
+		root.add_child(view)
+		view.configure(session)
+		var has_fullscreen := view.fullscreen_toggle != null
+		var has_limit := view.fps_limit_option != null
+		var desktop_only := view.window_mode_option != null or view.window_size_option != null or view.vsync_toggle != null
+		var count := view.setting_controls().size()
+		view.free()
+		if has_fullscreen != bool(expected[profile][0]) or has_limit != bool(expected[profile][1]) or desktop_only or count != 11:
+			session.display_profile_override = &""
+			_fail("%s options show the wrong display settings" % profile)
+			return false
+	session.display_profile_override = &""
+	await process_frame
+	return true
 
 
 func _fail(message: String) -> void:

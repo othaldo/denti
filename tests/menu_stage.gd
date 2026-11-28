@@ -69,8 +69,7 @@ func _run() -> void:
 		await _key(KEY_ENTER)
 		check(menu.page == &"options" and menu.stage.visible and not menu.stage.content is MenuHome, "settings did not replace the home content")
 		check(screen.encloses(_physical_rect(menu.stage.panel)), "settings stage escapes the physical screen at %s" % extent)
-		var controls: Array[Control] = [menu.fullscreen_toggle, menu.fps_toggle, menu.graphics_option,
-			menu.master_slider, menu.music_slider, menu.sfx_slider, menu.ui_sound_toggle, menu.motion_toggle, menu.settings_view.controller_option]
+		var controls: Array[Control] = menu.settings_view.setting_controls()
 		for control in controls:
 			_touch_target(control, control.get_class())
 			var bounds := _physical_rect(control)
