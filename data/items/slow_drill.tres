@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"slow_drill"
+icon_index = 143
+display_name = "Langsamer Bohrer"
+description = "Waffen greifen höchstens alle 0,8 s an. +30 % Schaden."
+rarity_tier = 3
+price = 13
+stat_changes = { &"damage_bonus": 30.0 }
+effect_kind = &"min_cooldown"
+effect_value = 0.8
+max_stacks = 1
+tags = Array[StringName]([&"boss", &"melee"])

@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"regen_1"
 display_name = "Speicheltropfen"
-description = "+1 Regeneration, -3 % Schaden. Alle 8 normalen Kills: +1 Leben."
+description = "+1 Regeneration, -4 Glück. Alle 8 normalen Kills: +1 Leben."
 rarity_tier = 1
 price = 5
 icon_index = 45
-stat_changes = { &"regen": 1.0, &"damage_bonus": -3.0 }
+stat_changes = { &"regen": 1.0, &"luck": -4.0 }
 effect_kind = &"kill_heal"
 effect_value = 1.0
 max_stacks = 12

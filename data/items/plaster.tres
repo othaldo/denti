@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"plaster"
+icon_index = 151
+display_name = "Pflaster"
+description = "Der erste Treffer jeder Welle macht nur halben Schaden."
+rarity_tier = 2
+price = 8
+effect_kind = &"first_hit_guard"
+effect_value = 0.5
+max_stacks = 1
+tags = Array[StringName]([&"defense"])

@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"return_1"
 display_name = "Rückholfeder"
-description = "+1 Fernschaden, -3 % Schaden. Direkte Projektile kehren mit 15 % Schaden zurück."
+description = "+1 Fernschaden, -1 Nahschaden. Direkte Projektile kehren mit 15 % Schaden zurück."
 rarity_tier = 1
 price = 5
 icon_index = 66
-stat_changes = { &"ranged_damage": 1.0, &"damage_bonus": -3.0 }
+stat_changes = { &"ranged_damage": 1.0, &"melee_damage": -1.0 }
 effect_kind = &"projectile_return"
 effect_value = 0.15
 max_stacks = 12

@@ -43,7 +43,12 @@ func _ready() -> void:
 func present(id: StringName, awards: Array[String], unlocks: Array[String] = []) -> void:
 	var unlocked: PackedStringArray = []
 	var first_unlock: WeaponData = null
+	var items: Array[ShopOfferData] = []
 	for weapon_id in unlocks:
+		if weapon_id.begins_with("item:"):
+			var item := ItemCatalog.by_id(StringName(weapon_id.trim_prefix("item:")))
+			if item != null: items.append(item)
+			continue
 		var weapon := WeaponCatalog.by_id(StringName(weapon_id))
 		if weapon == null: continue
 		unlocked.append(weapon.display_name)
@@ -58,6 +63,10 @@ func present(id: StringName, awards: Array[String], unlocks: Array[String] = [])
 		icon.texture = RunSetupPresentation.weapon_icon(first_unlock)
 		source_title = "Waffe freigeschaltet" if unlocked.size() == 1 else "Waffen freigeschaltet"
 		source_weapon = ", ".join(unlocked)
+	elif not items.is_empty():
+		icon.texture = items[0].icon_texture if items[0].icon_texture != null else DentiUIIcons.item(items[0].icon_index)
+		source_title = "Item freigeschaltet" if items.size() == 1 else "Items freigeschaltet"
+		source_weapon = ", ".join(items.map(func(item: ShopOfferData) -> String: return item.display_name))
 	else:
 		return
 	remaining = 4.0

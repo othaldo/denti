@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"dental_chair"
+icon_index = 141
+display_name = "Behandlungsstuhl"
+description = "-15 % Bewegung. Je 4 % fehlende Bewegung +1 Speichel."
+rarity_tier = 3
+price = 13
+stat_changes = { &"speed_bonus": -15.0 }
+effect_kind = &"slow_regen"
+effect_value = 0.25
+max_stacks = 1
+tags = Array[StringName]([&"sustain", &"defense"])

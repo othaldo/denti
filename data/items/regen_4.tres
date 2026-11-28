@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"regen_4"
 display_name = "Speicheloase"
-description = "+6 Regeneration, -6 % Angriffstempo. Alle 8 normalen Kills: +6 Leben."
+description = "+6 Regeneration, -3 % Krit. Alle 8 normalen Kills: +6 Leben."
 rarity_tier = 4
 price = 22
 icon_index = 47
-stat_changes = { &"regen": 6.0, &"attack_speed": -6.0 }
+stat_changes = { &"regen": 6.0, &"crit_chance": -0.03 }
 effect_kind = &"kill_heal"
 effect_value = 6.0
 max_stacks = 12

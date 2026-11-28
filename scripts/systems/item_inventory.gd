@@ -14,6 +14,16 @@ const OVERHEAL_SHIELD_THRESHOLD := 20.0
 const DODGE_HEAL_COOLDOWN := 1.5
 const DODGE_GUARD_COOLDOWN := 8.0
 const DODGE_GUARD_THRESHOLD := 3
+const LUCK_CRIT_CAP := 0.15
+const MIN_COOLDOWN_EXEMPT: Array[StringName] = [&"command", &"plant"]
+const FREE_ROOT_DAMAGE := 6.0
+const FREE_ROOT_TEMPO := 3.0
+const STILL_DODGE := 0.15
+const STILL_REGEN := 2.0
+const MOVING_DODGE := -0.05
+const LOW_HEALTH_FRACTION := 0.5
+const KILL_STACK_EVERY := 25
+const KILL_STACK_CAP := 15.0
 
 @onready var player: Player = get_node("../Player")
 @onready var relics: RelicInventory = get_node("../Relics")
@@ -41,6 +51,10 @@ var sugar_kills_progress: int = 0
 var sugar_rush_time: float = 0.0
 var sugar_crash_time: float = 0.0
 var dodge_guard_progress: int = 0
+var tally_kills: int = 0
+var first_hit_guarded: bool = false
+## Optional meta-unlock filter `func(id: StringName) -> bool` for item offers.
+var item_available: Callable
 var cached_pickup_range: float = Loot.MAGNET_DISTANCE
 
 
@@ -113,7 +127,7 @@ func can_acquire(item: ShopOfferData) -> bool:
 
 ## Shop and chest rolls: acquirable and useful for the current class or build.
 func can_offer(item: ShopOfferData) -> bool:
-	return can_acquire(item) and fits_build(item)
+	return can_acquire(item) and fits_build(item) and (not item_available.is_valid() or bool(item_available.call(item.id)))
 
 
 func fits_build(item: ShopOfferData) -> bool:
@@ -141,11 +155,12 @@ func acquire(item: ShopOfferData) -> bool:
 func preferred_tags(loadout: WeaponLoadout) -> Array[StringName]:
 	var result: Array[StringName] = []
 	if is_instance_valid(loadout.stats): result.assign(loadout.stats.class_data.preferred_tags)
+	# Only an owned item's primary tag counts. Secondary tags such as "area" sit on
+	# a third of the catalog and would otherwise make every offer "build-aware".
 	for template in ItemCatalog.ALL:
-		if template.weapon_data == null and count(template.id) > 0:
-			for tag in template.tags:
-				if not result.has(tag):
-					result.append(tag)
+		if template.weapon_data == null and count(template.id) > 0 and not template.tags.is_empty():
+			if not result.has(template.tags[0]):
+				result.append(template.tags[0])
 	for weapon in loadout.equipped():
 		if weapon.data.damage_type == "Wasser" and not result.has(&"water"): result.append(&"water")
 		var tag: StringName = &"ranged" if weapon.data.attack_mode in [&"projectile", &"beam", &"beam_line", &"cone"] else &"melee"
@@ -185,8 +200,13 @@ func coin_drop_value(base_coins: int) -> int:
 	return value
 
 
+## Zahnfee-Pfand: Münzen pro eingesammelter Upgrade-Kapsel.
+func capsule_coins() -> int:
+	return roundi(power(&"capsule_coins"))
+
+
 func scrap_value(base_coins: int) -> int:
-	return maxi(roundi(float(base_coins) * (1.0 + minf(power(&"scrap_bonus"), 1.0))), 1)
+	return maxi(base_coins, 1)
 
 
 func projectile_return_factor() -> float:
@@ -199,13 +219,60 @@ func attack_interval_factor() -> float:
 		temporary_bonus = minf(power(&"sugar_rush"), 0.50) * 100.0
 	elif sugar_crash_time > 0.0:
 		temporary_bonus = -25.0
+	temporary_bonus += free_roots() * FREE_ROOT_TEMPO * power(&"free_root")
+	if player.stats.max_health > 0.0 and player.stats.health < player.stats.max_health * LOW_HEALTH_FRACTION:
+		temporary_bonus += power(&"low_health_tempo")
 	if player.molar_skills != null: temporary_bonus += player.molar_skills.attack_speed_bonus()
 	temporary_bonus += player.module_attack_speed_bonus()
 	return player.stats.attack_interval_with_bonus(temporary_bonus) / player.stats.attack_interval
 
 
+## Behandlungsstuhl, Betäubungsspritze: regeneration that depends on the moment.
+func situational_regen() -> float:
+	var result := maxf(-player.stats.speed_bonus, 0.0) * power(&"slow_regen")
+	if not player.is_moving: result += STILL_REGEN * power(&"still_guard")
+	return result
+
+
+func situational_dodge() -> float:
+	return (MOVING_DODGE if player.is_moving else STILL_DODGE) * power(&"still_guard")
+
+
+## Zahnfee-Glitzer: luck becomes weapon crit chance.
+func bonus_crit() -> float:
+	return minf(maxf(player.stats.luck, 0.0) * power(&"luck_crit"), LUCK_CRIT_CAP)
+
+
+## Langsamer Bohrer: the shortest weapon cooldown, 0 when unrestricted.
+func minimum_interval(weapon: WeaponData) -> float:
+	return 0.0 if weapon.attack_mode in MIN_COOLDOWN_EXEMPT else power(&"min_cooldown")
+
+
+func free_roots() -> int:
+	if power(&"free_root") <= 0.0 or not is_instance_valid(player.loadout): return 0
+	return maxi(player.stats.root_capacity - player.loadout.used_slots(), 0)
+
+
+func tally_bonus() -> float:
+	return minf(float(tally_kills / KILL_STACK_EVERY) * power(&"kill_stack"), KILL_STACK_CAP)
+
+
+## Pflaster: damage factor for an incoming hit; the first real hit of a wave is softened.
+func first_hit_factor() -> float:
+	if first_hit_guarded or power(&"first_hit_guard") <= 0.0: return 1.0
+	return power(&"first_hit_guard")
+
+
+func consume_first_hit() -> void:
+	if first_hit_guarded or power(&"first_hit_guard") <= 0.0: return
+	first_hit_guarded = true
+	_announce("Pflaster!", player.global_position, Color(1.0, 0.80, 0.62))
+
+
 func on_wave_start() -> void:
 	effect_context.poison_build.clear()
+	tally_kills = 0
+	first_hit_guarded = false
 	puddles.clear()
 	sugar_kills_progress = 0
 	sugar_rush_time = 0.0
@@ -251,8 +318,13 @@ func on_pickup(kind: StringName, amount: int) -> int:
 	return extra_xp
 
 
-func on_kill(at: Vector2, is_boss: bool) -> int:
+func on_kill(at: Vector2, is_boss: bool, is_elite: bool = false) -> int:
 	var bonus_coins := 0
+	if (is_boss or is_elite) and power(&"elite_coins") > 0.0:
+		bonus_coins += roundi(power(&"elite_coins"))
+		_announce("+%d Münzen" % roundi(power(&"elite_coins")), at, Color(1.0, 0.83, 0.30))
+	if power(&"kill_stack") > 0.0 and not is_boss:
+		tally_kills += 1
 	if power(&"sugar_rush") > 0.0 and not is_boss and sugar_rush_time <= 0.0 and sugar_crash_time <= 0.0:
 		sugar_kills_progress += 1
 		if sugar_kills_progress >= 12:
@@ -263,7 +335,7 @@ func on_kill(at: Vector2, is_boss: bool) -> int:
 		kill_coin_progress += 1
 		if kill_coin_progress >= 12:
 			kill_coin_progress -= 12
-			bonus_coins = roundi(power(&"kill_coin"))
+			bonus_coins += roundi(power(&"kill_coin"))
 			_announce("+%d Münze" % bonus_coins, at, Color(1.0, 0.83, 0.30))
 	if power(&"kill_heal") > 0.0 and not is_boss:
 		kill_heal_progress += 1
@@ -293,6 +365,11 @@ func modify_damage(enemy: Enemy, weapon: WeaponData, base: float) -> float:
 	if synergies != null: bonus += synergies.weapon_damage_bonus()
 	if enemy.data.is_boss:
 		bonus += power(&"boss_bonus") * 100.0
+	if enemy.data.is_boss or enemy.data.is_elite:
+		bonus += power(&"elite_bonus") * 100.0
+	bonus += free_roots() * FREE_ROOT_DAMAGE * power(&"free_root")
+	bonus += same_type_bonus(weapon)
+	bonus += tally_bonus()
 	if enemy.has_bleeding():
 		bonus += power(&"bleed_bonus") * 100.0
 	if enemy.wet_time > 0.0 and (weapon.damage_type == "Wasser" or weapon.damage_type == "Licht"):
@@ -300,6 +377,15 @@ func modify_damage(enemy: Enemy, weapon: WeaponData, base: float) -> float:
 	if player.is_moving:
 		bonus += power(&"moving_damage") * 100.0
 	return player.stats.scale_damage(base, bonus)
+
+
+## Komplettgebiss: each further equipped weapon of this damage type adds a bonus.
+func same_type_bonus(weapon: WeaponData) -> float:
+	if power(&"same_type") <= 0.0 or weapon == null or weapon.damage_type == "" or not is_instance_valid(player.loadout): return 0.0
+	var matching := 0
+	for equipped in player.loadout.equipped():
+		if equipped.data.damage_type == weapon.damage_type: matching += 1
+	return maxf(matching - 1, 0) * power(&"same_type")
 
 
 func base_weapon_damage_bonus() -> float:
@@ -420,7 +506,7 @@ func save_data() -> Dictionary:
 		"xp_fraction": xp_fraction, "kill_coin": kill_coin_progress, "kill_heal": kill_heal_progress,
 		"kill_burst": kill_burst_progress, "puddles": puddle_data, "overheal_bank": overheal_bank,
 		"sugar_kills": sugar_kills_progress, "sugar_rush": sugar_rush_time, "sugar_crash": sugar_crash_time,
-		"dodge_guard": dodge_guard_progress}
+		"dodge_guard": dodge_guard_progress, "tally_kills": tally_kills, "first_hit_guarded": first_hit_guarded}
 
 
 func restore(saved: Dictionary) -> void:
@@ -447,6 +533,8 @@ func restore(saved: Dictionary) -> void:
 	sugar_rush_time = clampf(float(saved.get("sugar_rush", 0.0)), 0.0, 4.0)
 	sugar_crash_time = clampf(float(saved.get("sugar_crash", 0.0)), 0.0, 3.0)
 	dodge_guard_progress = clampi(int(saved.get("dodge_guard", 0)), 0, DODGE_GUARD_THRESHOLD - 1)
+	tally_kills = maxi(int(saved.get("tally_kills", 0)), 0)
+	first_hit_guarded = bool(saved.get("first_hit_guarded", false))
 	_rebuild_powers()
 	queue_redraw()
 

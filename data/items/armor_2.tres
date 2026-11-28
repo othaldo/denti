@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"armor_2"
 display_name = "Titankrone"
-description = "+4 Härte, -4 % Angriffstempo."
+description = "+4 Härte, -3 % Zahnflutsch."
 rarity_tier = 2
 price = 9
 icon_index = 33
-stat_changes = { &"armor": 4.0, &"attack_speed": -4.0 }
+stat_changes = { &"armor": 4.0, &"dodge_chance": -0.03 }
 effect_kind = &""
 effect_value = 0.0
 max_stacks = 12

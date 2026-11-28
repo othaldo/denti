@@ -44,6 +44,11 @@ func present(recap: Dictionary) -> void:
 	if not after_victory:
 		var mastery: Dictionary = recap.get("weapon_mastery", {})
 		for id in recap.get("weapon_unlocks", []):
+			if str(id).begins_with("item:"):
+				var item := ItemCatalog.by_id(StringName(str(id).trim_prefix("item:")))
+				if item != null:
+					_add_notice(item.display_name, "Item freigeschaltet", item.icon_texture if item.icon_texture != null else DentiUIIcons.item(item.icon_index), DentiUIStyle.MINT, &"item")
+				continue
 			var weapon := WeaponCatalog.by_id(StringName(id))
 			if weapon != null:
 				_add_notice(weapon.display_name, "Waffe freigeschaltet", RunSetupPresentation.weapon_icon(weapon), DentiUIStyle.MINT, &"weapon")

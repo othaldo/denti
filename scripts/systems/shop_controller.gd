@@ -38,6 +38,8 @@ var reserved: Array[bool] = [false, false, false, false]
 var reroll_cost: int = 2
 var reroll_step: int = 1
 var rerolls: int = 0
+## Würfelbecher: rerolls left in this shop that cost nothing.
+var free_rerolls: int = 0
 var rng := RandomNumberGenerator.new()
 ## Optional meta-unlock filter `func(id: StringName) -> bool`; owned weapons stay offered for fusion.
 var weapon_available: Callable
@@ -49,13 +51,21 @@ func _ready() -> void:
 
 func open_shop(wave_number: int, luck: float, loadout: WeaponLoadout, items: ItemInventory = null) -> void:
 	rerolls = 0
+	free_rerolls = roundi(items.power(&"free_reroll")) if items != null else 0
 	reroll_cost = EndlessRules.shop_reroll_start(wave_number)
 	reroll_step = EndlessRules.shop_reroll_step(wave_number)
 	_roll_offers(wave_number, luck, loadout, items)
 
 
+func reroll_price() -> int:
+	return 0 if free_rerolls > 0 else reroll_cost
+
+
 func reroll(wave_number: int, luck: float, loadout: WeaponLoadout, items: ItemInventory = null) -> void:
 	_roll_offers(wave_number, luck, loadout, items)
+	if free_rerolls > 0:
+		free_rerolls -= 1
+		return
 	rerolls += 1
 	reroll_cost = maxi(reroll_cost + reroll_step, EconomyRules.shop_reroll_cost(wave_number, rerolls))
 
@@ -210,11 +220,12 @@ func save_state() -> Dictionary:
 	for index in offers.size():
 		var offer: ShopOfferData = offers[index]
 		offer_data.append({"id": str(offer.id), "tier": offer.weapon_tier, "rolls": offer.weapon_data.rolls.duplicate(true) if offer.weapon_data != null else {}, "price": offer.price, "reserved": reserved[index]} if offer != null else {})
-	return {"offers": offer_data, "reroll_cost": reroll_cost, "shop_rerolls": rerolls}
+	return {"offers": offer_data, "reroll_cost": reroll_cost, "shop_rerolls": rerolls, "free_rerolls": free_rerolls}
 
 
 func restore_state(saved: Dictionary, wave_number: int) -> void:
 	reroll_cost = maxi(int(saved.get("reroll_cost", 2)), 2)
+	free_rerolls = clampi(int(saved.get("free_rerolls", 0)), 0, 9)
 	reroll_step = EndlessRules.shop_reroll_step(wave_number)
 	# Honor an already displayed legacy quote, then continue the new curve.
 	rerolls = clampi(int(saved.get("shop_rerolls", maxi((reroll_cost - EndlessRules.shop_reroll_start(wave_number)) / reroll_step, 0))), 0, 10000)

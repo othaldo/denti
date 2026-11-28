@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"return_4"
 display_name = "Bumerangbohrer"
-description = "+3 Fernschaden, -2 Härte. Direkte Projektile kehren mit 50 % Schaden zurück."
+description = "+3 Fernschaden, -3 Nahschaden. Direkte Projektile kehren mit 50 % Schaden zurück."
 rarity_tier = 4
 price = 22
 icon_index = 68
-stat_changes = { &"ranged_damage": 3.0, &"armor": -2.0 }
+stat_changes = { &"ranged_damage": 3.0, &"melee_damage": -3.0 }
 effect_kind = &"projectile_return"
 effect_value = 0.5
 max_stacks = 12

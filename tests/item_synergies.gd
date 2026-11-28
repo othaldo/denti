@@ -81,9 +81,15 @@ func _run() -> void:
 		return
 
 	var luck_before: float = game.player.stats.luck
-	if not game.items.acquire(ShopController.by_id(&"tooth_fairy_deposit")) or game.items.scrap_value(10) != 15 or game.player.stats.luck != luck_before + 10.0:
-		_fail("tooth fairy deposit did not improve luck and chest scrap value")
+	if not game.items.acquire(ShopController.by_id(&"tooth_fairy_deposit")) or game.items.capsule_coins() != 2 or game.player.stats.luck != luck_before + 10.0:
+		_fail("tooth fairy deposit did not improve luck and capsule coins")
 		return
+	var deposit_coins: int = game.coins
+	game._collect_chest(WeaponAffixes.CHEST_ID, 5, WeaponUpgrades.capsule(3))
+	if game.coins != deposit_coins + 2:
+		_fail("upgrade capsule pickup did not pay the tooth fairy deposit")
+		return
+	game.rewards.weapon_upgrades.points = 0
 	game._clear_combat()
 	await process_frame
 	game._create_enemy(WaveController.PLAQUE, game.player.position + Vector2(100.0, 0.0))
@@ -100,7 +106,7 @@ func _run() -> void:
 	root.add_child(resumed)
 	current_scene = resumed
 	var restored_enemy: Enemy = resumed.get_node("Enemies").get_child(0)
-	if restored_enemy.wet_time <= 0.0 or resumed.items.count(&"tooth_fairy_deposit") != 1 or resumed.items.scrap_value(10) != 15:
+	if restored_enemy.wet_time <= 0.0 or resumed.items.count(&"tooth_fairy_deposit") != 1 or resumed.items.capsule_coins() != 2:
 		_fail("new item effects or wet status did not survive continue")
 		return
 	resumed.in_shop = false
@@ -110,13 +116,13 @@ func _run() -> void:
 	resumed.rewards.begin_collection()
 	resumed.rewards.finish_collection(false)
 	resumed._advance_post_wave_rewards()
-	if resumed.choice_panel.mode != &"chest" or resumed.choice_panel.buttons[1].text.find("15") < 0:
-		_fail("chest choice did not show the deposit bonus")
+	if resumed.choice_panel.mode != &"chest" or resumed.choice_panel.buttons[1].text.find("10") < 0:
+		_fail("legacy chest choice did not show its scrap value")
 		return
 	var coins_before: int = resumed.coins
 	choose_panel(resumed.choice_panel, 1)
-	if resumed.coins != coins_before + 15 or resumed.rewards.step != PostWaveRewards.Step.SHOP:
-		_fail("scrapping a chest did not grant the displayed bonus")
+	if resumed.coins != coins_before + 10 or resumed.rewards.step != PostWaveRewards.Step.SHOP:
+		_fail("scrapping a legacy chest did not grant the displayed value")
 		return
 	paused = false
 	session.clear_run()

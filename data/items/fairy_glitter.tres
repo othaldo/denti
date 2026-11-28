@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"fairy_glitter"
+icon_index = 142
+display_name = "Zahnfee-Glitzer"
+description = "Je 10 Glück +1 % Krit für Waffen, höchstens +15 %."
+rarity_tier = 2
+price = 9
+effect_kind = &"luck_crit"
+effect_value = 0.001
+max_stacks = 1
+tags = Array[StringName]([&"luck", &"crit"])

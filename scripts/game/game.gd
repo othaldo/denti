@@ -222,6 +222,7 @@ func _ready() -> void:
 	mastery_notice = WeaponMasteryNotice.new()
 	add_child(mastery_notice)
 	shop.weapon_available = session.weapon_unlocked
+	items.item_available = session.item_unlocked
 	var prepared_weapon := WeaponCatalog.by_id(session.pending_start_weapon_id)
 	session.pending_start_weapon_id = &""
 	if session.resume_requested:
@@ -566,7 +567,7 @@ func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false) ->
 	if not data.is_boss:
 		sound.play_cue(&"down")
 	var reward_drop: bool = wave.active and (data.is_elite or randf() < WaveController.loot_chance(wave.current_wave) * DifficultyCatalog.by_id(wave.difficulty_id).reward_chance_multiplier)
-	var bonus_coins := items.on_kill(at, data.is_boss)
+	var bonus_coins := items.on_kill(at, data.is_boss, data.is_elite)
 	coins += bonus_coins
 	telemetry.record_loot(&"coin", bonus_coins, &"kill_item")
 	if data.loot_goblin_profile != null: return
@@ -679,6 +680,20 @@ func _spawn_loot(at: Vector2, kind: StringName, amount: int, reward_id: StringNa
 	$Loot.add_child(loot)
 
 
+func _collect_chest(reward_id: StringName, amount: int, data: Dictionary) -> void:
+	if reward_id == WeaponAffixes.CHEST_ID:
+		rewards.queue_affix_chest(data, items)
+		if data.get("kind", "") == WeaponUpgrades.KIND:
+			telemetry.record_chest_kept()
+			var bonus := items.capsule_coins()
+			coins += bonus
+			telemetry.record_loot(&"coin", bonus, &"pickup_item")
+	else:
+		rewards.queue_chest(reward_id, amount)
+	telemetry.record_chest_found()
+	hud.chests_label.text = str(telemetry.wave_chests_found)
+
+
 func _on_loot_collected(kind: StringName, amount: int, reward_id: StringName = &"", drop: Loot = null) -> void:
 	sound.play_cue(&"pickup")
 	player.notify_loot(kind, amount, drop)
@@ -686,13 +701,7 @@ func _on_loot_collected(kind: StringName, amount: int, reward_id: StringName = &
 	if kind == &"coin": meta_progress.record_coins(amount)
 	if kind == &"mint": synergies.on_mint_collected(amount)
 	if kind == &"chest":
-		if reward_id == WeaponAffixes.CHEST_ID and drop != null:
-			rewards.queue_affix_chest(drop.reward_data, items)
-			if drop.reward_data.get("kind", "") == WeaponUpgrades.KIND: telemetry.record_chest_kept()
-		else:
-			rewards.queue_chest(reward_id, amount)
-		telemetry.record_chest_found()
-		hud.chests_label.text = str(telemetry.wave_chests_found)
+		_collect_chest(reward_id, amount, drop.reward_data if drop != null else {})
 	else:
 		var bonus := items.on_pickup(kind, amount)
 		telemetry.record_loot(kind, amount, StringName(str(drop.reward_data.get("source", "drop"))) if drop != null else &"drop")
@@ -1108,13 +1117,7 @@ func _clear_arena(collect_drops: bool, keep_boss: bool = false) -> void:
 			continue
 		if collect_drops:
 			if drop.kind == &"chest":
-				if drop.reward_id == WeaponAffixes.CHEST_ID:
-					rewards.queue_affix_chest(drop.reward_data, items)
-					if drop.reward_data.get("kind", "") == WeaponUpgrades.KIND: telemetry.record_chest_kept()
-				else:
-					rewards.queue_chest(drop.reward_id, drop.amount)
-				telemetry.record_chest_found()
-				hud.chests_label.text = str(telemetry.wave_chests_found)
+				_collect_chest(drop.reward_id, drop.amount, drop.reward_data)
 			else:
 				var bonus := items.on_pickup(drop.kind, drop.amount)
 				telemetry.record_loot(drop.kind, drop.amount, StringName(str(drop.reward_data.get("source", "drop"))))
@@ -1290,10 +1293,11 @@ func _on_shop_enchant(uid: int = 0) -> void:
 
 
 func _on_shop_reroll() -> void:
-	if not in_shop or coins < shop.reroll_cost or not shop.can_reroll():
+	if not in_shop or coins < shop.reroll_price() or not shop.can_reroll():
 		return
-	coins -= shop.reroll_cost
-	telemetry.record_shop_spending(&"reroll", shop.reroll_cost)
+	var price := shop.reroll_price()
+	coins -= price
+	telemetry.record_shop_spending(&"reroll", price)
 	shop.reroll(wave.current_wave, player.stats.luck, player.loadout, items)
 	_update_shop_panel()
 	_save_run()

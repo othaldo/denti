@@ -51,6 +51,10 @@ Münzen. Klassensiege zählen auf jeder Schwierigkeit.
 [Meisterschafts-Siegel](WEAPON_MASTERIES.md) bleiben Trophäen pro Waffe und
 schalten nichts frei.
 
+## Items
+
+Drei Items starten gesperrt und öffnen über dieselben Lebenszeit-Zähler: Pflaster (3 Tode), Kerbholzzahn (5.000 Kills) und Bossbezwinger (50 Eliten). Sie haben keinen Nachteil, wirken aber nur unter einer Bedingung. Gesperrte Items erscheinen nicht in Shop oder Kapseln. Regeln in `ItemUnlocks`, Daten unter `data/unlocks/items/`. [Details](ITEM_BUILD_EXPANSION.md).
+
 ## Klassen
 
 Jede Klasse außer Good Old Molar öffnet sich am Ende eines Runs, wenn Denti in

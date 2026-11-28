@@ -36,8 +36,8 @@ Gemeinsames Familienlimit: **12**.
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
 | Common | Schmelzsplitter | +12 Leben, -2 % Bewegung. | 5 |
-| Uncommon | Porzellanpolster | +24 Leben, +1 Regeneration, -3 % Angriffstempo. | 9 |
-| Rare | Keramikschale | +35 Leben, -5 % Schaden. Bei erlittenem Schaden: 16 Basis-Splitterschaden im Umkreis. | 12 |
+| Uncommon | Porzellanpolster | +24 Leben, +1 Regeneration, -2 % Zahnflutsch. | 9 |
+| Rare | Keramikschale | +35 Leben, -4 % Bewegung. Bei erlittenem Schaden: 16 Basis-Splitterschaden im Umkreis. | 12 |
 | Legendary | Herzkeramik | +45 Leben, -5 % Bewegung. Bei Schaden: 24 Splitterschaden im Umkreis. | 22 |
 
 ## Härte / Rüstung
@@ -47,9 +47,9 @@ Gemeinsames Familienlimit: **12**.
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
 | Common | Metallkrone | +3 Härte, -8 % Bewegung. | 4 |
-| Uncommon | Titankrone | +4 Härte, -4 % Angriffstempo. | 9 |
+| Uncommon | Titankrone | +4 Härte, -3 % Zahnflutsch. | 9 |
 | Rare | Panzerkeramik | +5 Härte, +12 Leben, -6 % Bewegung. | 14 |
-| Legendary | Bollwerkkrone | +6 Härte, -8 % Schaden. Schildblock: 12 Splitterschaden im Umkreis. | 22 |
+| Legendary | Bollwerkkrone | +6 Härte, -5 % Zahnflutsch. Schildblock: 12 Splitterschaden im Umkreis. | 22 |
 
 ## Bisskraft / Bossjagd
 
@@ -68,10 +68,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Mundspülung | +10 % Angriffstempo, -4 % Bewegung. Fern-Projektile: 25 % Spritzschaden. | 4 |
+| Common | Mundspülung | +10 % Angriffstempo, -1 Nahschaden. Fern-Projektile: 25 % Spritzschaden. | 4 |
 | Uncommon | Druckspülung | +14 % Angriffstempo, -8 Leben. Fern-Projektile: 28 % Spritzschaden. | 9 |
-| Rare | Turbospülung | +18 % Angriffstempo, -2 Härte. Fern-Projektile: 32 % Spritzschaden. | 14 |
-| Legendary | Orkanspülung | +22 % Angriffstempo, -8 % Schaden. Fern-Projektile: 40 % Spritzschaden. | 22 |
+| Rare | Turbospülung | +18 % Angriffstempo, -2 Nahschaden. Fern-Projektile: 32 % Spritzschaden. | 14 |
+| Legendary | Orkanspülung | +22 % Angriffstempo, -3 Nahschaden. Fern-Projektile: 40 % Spritzschaden. | 22 |
 
 ## Glanz / Krit
 
@@ -81,7 +81,7 @@ Gemeinsames Familienlimit: **12**.
 | --- | --- | --- | ---: |
 | Common | Glanzpuder | +4 % Krit, -5 Leben. Krits: Blitz mit 15 % Trefferschaden. | 5 |
 | Uncommon | Polierpaste | +8 % Krit, -1 Härte. Krits: Flächenblitz mit 35 % Trefferschaden. | 6 |
-| Rare | Diamantpaste | +10 % Krit, -5 % Angriffstempo. Krits: Blitz mit 45 % Trefferschaden. | 14 |
+| Rare | Diamantpaste | +10 % Krit, -1 Regeneration. Krits: Blitz mit 45 % Trefferschaden. | 14 |
 | Legendary | Sternpolitur | +12 % Krit, -2 Härte. Krits: Blitz mit 55 % Trefferschaden. | 22 |
 
 ## Speichel / Regeneration
@@ -90,10 +90,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Speicheltropfen | +1 Regeneration, -3 % Schaden. Alle 8 normalen Kills: +1 Leben. | 5 |
+| Common | Speicheltropfen | +1 Regeneration, -4 Glück. Alle 8 normalen Kills: +1 Leben. | 5 |
 | Uncommon | Speichelquelle | +2 Regeneration, -3 % Bewegung. Alle 8 Kills +3 Leben. | 6 |
 | Rare | Speichelbrunnen | +4 Regeneration, -10 Leben. Alle 8 normalen Kills: +4 Leben. | 14 |
-| Legendary | Speicheloase | +6 Regeneration, -6 % Angriffstempo. Alle 8 normalen Kills: +6 Leben. | 22 |
+| Legendary | Speicheloase | +6 Regeneration, -3 % Krit. Alle 8 normalen Kills: +6 Leben. | 22 |
 
 ## Bewegung / Beutemagnet
 
@@ -101,10 +101,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Minz-Essenz | +5 % Bewegung, +10 Wurzelkraft, -5 % Angriffstempo. +55 Beutereichweite. | 4 |
+| Common | Minz-Essenz | +5 % Bewegung, +10 Wurzelkraft, -1 Härte. +55 Beutereichweite. | 4 |
 | Uncommon | Minzsohlen | +7 % Bewegung, -1 Härte. +65 Beutereichweite. | 9 |
 | Rare | Mentholwirbel | +9 % Bewegung, -12 Leben. +80 Beutereichweite. | 14 |
-| Legendary | Minzkomet | +12 % Bewegung, -6 % Schaden. +100 Beutereichweite. | 22 |
+| Legendary | Minzkomet | +12 % Bewegung, -3 Härte. +100 Beutereichweite. | 22 |
 
 ## Zahnglück / XP
 
@@ -112,10 +112,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Milchzahn-Talisman | +8 Glück, -2 % Schaden. +4 % gesammelte XP. | 5 |
+| Common | Milchzahn-Talisman | +8 Glück, -3 Leben. +4 % gesammelte XP. | 5 |
 | Uncommon | Glücks-Molar | +20 Glück, +3 % Krit. +10 % gesammelte XP. | 8 |
 | Rare | Kleeblattkrone | +28 Glück, -2 Härte. +14 % gesammelte XP. | 14 |
-| Legendary | Schicksalsmolar | +36 Glück, -6 % Angriffstempo. +18 % gesammelte XP. | 22 |
+| Legendary | Schicksalsmolar | +36 Glück, -3 % Krit. +18 % gesammelte XP. | 22 |
 
 ## Schnitt / Blutung
 
@@ -124,8 +124,8 @@ Gemeinsames Familienlimit: **12**.
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
 | Common | Zahnseide-Spule | +2 Nahschaden. Schnitt- und Verzauberungsblutung verursacht +3 Schaden/s. | 5 |
-| Uncommon | Rasierseide | +3 Nahschaden, -1 Härte. Schnitt- und Verzauberungsblutung: +4 Schaden/s. | 9 |
-| Rare | Rubinseide | +4 Nahschaden, -5 % Angriffstempo. Schnitt- und Verzauberungsblutung: +5 Schaden/s. | 14 |
+| Uncommon | Rasierseide | +3 Nahschaden, -2 Fernschaden. Schnitt- und Verzauberungsblutung: +4 Schaden/s. | 9 |
+| Rare | Rubinseide | +4 Nahschaden, -3 Fernschaden. Schnitt- und Verzauberungsblutung: +5 Schaden/s. | 14 |
 | Legendary | Henkerseide | +6 Nahschaden, -15 Leben. Schnitt- und Verzauberungsblutung: +7 Schaden/s. | 22 |
 
 ## Wasser / Licht / Ketten
@@ -134,10 +134,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Funkenclip | Wasser/Licht springt mit 20 % Trefferschaden auf ein nahes Ziel. -2 % Schaden. | 5 |
+| Common | Funkenclip | Wasser/Licht springt mit 20 % Trefferschaden auf ein nahes Ziel. -4 Glück. | 5 |
 | Uncommon | Funkensonde | Wasser- und Lichttreffer springen mit 40 % Schaden über. | 8 |
-| Rare | Gewittersonde | +2 Fernschaden, -2 Härte. Wasser/Licht springt mit 50 % Schaden über. | 14 |
-| Legendary | Blitzableiter | +3 Fernschaden, -6 % Angriffstempo. Wasser/Licht springt mit 60 % Schaden über. | 22 |
+| Rare | Gewittersonde | +2 Fernschaden, -2 Nahschaden. Wasser/Licht springt mit 50 % Schaden über. | 14 |
+| Legendary | Blitzableiter | +3 Fernschaden, -3 Nahschaden. Wasser/Licht springt mit 60 % Schaden über. | 22 |
 
 ## Schilde / Schutz
 
@@ -147,8 +147,8 @@ Gemeinsames Familienlimit: **12**.
 | --- | --- | --- | ---: |
 | Common | Fluoridgel | +25 Leben und Heilung. Zu Wellenbeginn +1 Schild. | 5 |
 | Uncommon | Fluoridmantel | +28 Leben, -3 % Bewegung. Wellenbeginn: +1 Schild. | 9 |
-| Rare | Fluoridpanzer | +30 Leben, -1 Härte. Wellenbeginn: +2 Schilde (gesamt max. 5). | 14 |
-| Legendary | Fluoridbastion | +35 Leben, -6 % Angriffstempo. Wellenbeginn: +2 Schilde (gesamt max. 5). | 22 |
+| Rare | Fluoridpanzer | +30 Leben, -3 % Zahnflutsch. Wellenbeginn: +2 Schilde (gesamt max. 5). | 14 |
+| Legendary | Fluoridbastion | +35 Leben, -5 % Bewegung. Wellenbeginn: +2 Schilde (gesamt max. 5). | 22 |
 
 ## Münzen / Economy
 
@@ -159,7 +159,7 @@ Gemeinsames Familienlimit: **12**.
 | Common | Kupferfüllung | +3 Glück, -5 Leben. +5 % Münzen beim Sammeln. | 5 |
 | Uncommon | Silberfüllung | +1 Härte, -3 % Bewegung. +10 % Münzen beim Sammeln. | 9 |
 | Rare | Goldfüllung | +5 % Schaden, +1 Rüstung. +15 % Münzen beim Sammeln. | 12 |
-| Legendary | Platinfüllung | +12 Glück, -6 % Schaden. +22 % Münzen beim Sammeln. | 22 |
+| Legendary | Platinfüllung | +12 Glück, -12 Leben. +22 % Münzen beim Sammeln. | 22 |
 
 ## Projektile / Rücklauf
 
@@ -167,10 +167,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Rückholfeder | +1 Fernschaden, -3 % Schaden. Direkte Projektile kehren mit 15 % Schaden zurück. | 5 |
-| Uncommon | Rücklaufspindel | +2 Fernschaden, -4 % Angriffstempo. Direkte Projektile kehren mit 25 % Schaden zurück. | 9 |
-| Rare | Rücklaufbohrer | Direkte Projektile kehren mit 35 % Schaden zurück. -5 % Schaden. | 13 |
-| Legendary | Bumerangbohrer | +3 Fernschaden, -2 Härte. Direkte Projektile kehren mit 50 % Schaden zurück. | 22 |
+| Common | Rückholfeder | +1 Fernschaden, -1 Nahschaden. Direkte Projektile kehren mit 15 % Schaden zurück. | 5 |
+| Uncommon | Rücklaufspindel | +2 Fernschaden, -2 Nahschaden. Direkte Projektile kehren mit 25 % Schaden zurück. | 9 |
+| Rare | Rücklaufbohrer | Direkte Projektile kehren mit 35 % Schaden zurück. -3 Nahschaden. | 13 |
+| Legendary | Bumerangbohrer | +3 Fernschaden, -3 Nahschaden. Direkte Projektile kehren mit 50 % Schaden zurück. | 22 |
 
 ## Fläche / Zahnblitz
 
@@ -200,10 +200,10 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Feenquittung | Jeder gesammelte XP-Punkt heilt 0,10 Leben. -3 % Schaden. | 5 |
+| Common | Feenquittung | Jeder gesammelte XP-Punkt heilt 0,10 Leben. -4 Glück. | 5 |
 | Uncommon | Zahnfee-Pakt | XP heilt 0,25 Leben je Punkt. -8 maximales Leben. | 9 |
 | Rare | Feenvertrag | Jeder gesammelte XP-Punkt heilt 0,35 Leben. -2 Härte. | 14 |
-| Legendary | Feenbund | Jeder gesammelte XP-Punkt heilt 0,45 Leben. -15 Leben, -4 % Angriffstempo. | 22 |
+| Legendary | Feenbund | Jeder gesammelte XP-Punkt heilt 0,45 Leben. -15 Leben, -8 Glück. | 22 |
 
 ## Zahnflutsch / Ausweichen
 
@@ -223,15 +223,15 @@ Diese 16 bisherigen Items ergänzen die Familien mit eigenen Regeln. Ihre Stapel
 | Item | Seltenheit | Effekt | Max. | Basispreis |
 | --- | --- | --- | ---: | ---: |
 | Karies-Kopfgeld | Common | Alle 12 Kills +1 Münze. | 6 | 6 |
-| Ansteckende Zahnseide | Uncommon | Besiegte blutende Gegner übertragen Blutung auf ein nahes Ziel. -5 % Schaden. | 6 | 8 |
-| Blutungsuhr | Uncommon | Blutung hält +1 s und stapelt einmal mehr. -6 % Schaden. | 6 | 9 |
+| Ansteckende Zahnseide | Uncommon | Besiegte blutende Gegner übertragen Blutung auf ein nahes Ziel. -2 Fernschaden. | 6 | 8 |
+| Blutungsuhr | Uncommon | Blutung hält +1 s und stapelt einmal mehr. -3 Fernschaden. | 6 | 9 |
 | Goldextraktor | Uncommon | +1 Münze bei Drops mit mindestens 2 Basis-Münzen (Zucker und Eliten). -3 % Bewegung. | 6 | 10 |
-| Goldsonde | Uncommon | 20 % Chance auf doppelten Münz-Drop. +1 Prozentpunkt je 10 Glück (max. +10). -5 % Schaden. | 2 | 10 |
+| Goldsonde | Uncommon | 20 % Chance auf doppelten Münz-Drop. +1 Prozentpunkt je 10 Glück (max. +10). -8 Leben. | 2 | 10 |
 | Leitlack | Uncommon | Nasse Gegner: +18 % Wasser-, Licht- und Elektro-Verzauberungsschaden, längere Nassdauer und größere Kettenreichweite. -3 % Bewegung. | 6 | 9 |
 | Speichelkelch | Uncommon | 50 % Überheilung ansparen (gesamt max. 100 %): je 20 Punkte +1 Schild (max. 5). -12 Leben. | 2 | 10 |
 | Splitterkrone | Uncommon | Schildblock: 18 Splitterschaden im Umkreis. -3 % Bewegung. | 6 | 10 |
 | Spülventil | Uncommon | Wasser- und Nässeverzauberungstreffer erzeugen für 2 s eine Pfütze: macht Gegner nass und verursacht 4 Schaden alle 0,5 s. -3 % Bewegung. | 6 | 9 |
-| Zahnfee-Pfand | Uncommon | +10 Glück, +50 % Upgrade-Kapseln-Zerlegewert. -10 Leben. | 2 | 9 |
+| Zahnfee-Pfand | Uncommon | +10 Glück, jede Upgrade-Kapsel bringt +2 Münzen. -10 Leben. | 2 | 9 |
 | Zinszahn | Uncommon | Wellenende: 8 % Zins auf Erspartes, höchstens 6 Münzen pro Exemplar. -8 Leben. | 6 | 9 |
 | Amalgamkern | Rare | Je Härte +2,5 % Waffenschaden (gesamt max. 60 %). -5 % Bewegung. | 2 | 13 |
 | Glanzprisma | Rare | Krits: Strahl zu einem nahen Ziel mit 30 % Trefferschaden, bei Licht 45 %. -1 Härte. | 6 | 13 |
@@ -272,6 +272,28 @@ Klassen-Items erscheinen in Shop und Truhen nur, wenn sie zum Run passen
 Die 14 gemalten Shop-Icons liegen in einem [eigenen Atlas](../assets/items/item_icons_synergy.png).
 Das [Minzblatt](../assets/loot/mint_leaf.png) erscheint als grünes Blatt in der Arena.
 
+## Build-Items
+
+Diese Items verändern, wie ein Build spielt, statt pauschal einen Wert zu erhöhen.
+Pflaster, Kerbholzzahn und Bossbezwinger werden über Lebenszeit-Zähler freigeschaltet
+und haben keinen Nachteil. [Bauplan und Regeln](ITEM_BUILD_EXPANSION.md).
+
+| Item | Seltenheit | Effekt | Max. | Basispreis |
+| --- | --- | --- | ---: | ---: |
+| Behandlungsstuhl | Rare | −15 % Bewegung. Je 4 % fehlende Bewegung +1 Speichel. | 1 | 13 |
+| Zahnfee-Glitzer | Uncommon | Je 10 Glück +1 % Krit für Waffen, höchstens +15 %. | 1 | 9 |
+| Langsamer Bohrer | Rare | Waffen greifen höchstens alle 0,8 s an. +30 % Schaden. | 1 | 13 |
+| Betäubungsspritze | Uncommon | Im Stillstand: +15 % Zahnflutsch und +2 Speichel. In Bewegung: −5 % Zahnflutsch. | 2 | 9 |
+| Lückenzahn | Rare | Je freie Wurzel: +6 % Waffenschaden und +3 % Angriffstempo. | 1 | 12 |
+| Komplettgebiss | Rare | Je weitere Waffe derselben Schadensart: +5 % Schaden für diese Waffen. | 2 | 12 |
+| Veneer-Glasur | Rare | +15 % Schaden, −5 Härte. | 2 | 12 |
+| Würfelbecher | Uncommon | Der erste Reroll jedes Shops ist gratis. −1 Härte. | 1 | 8 |
+| Trophäenzahn | Uncommon | Besiegte Eliten und Bosse: +3 Münzen. | 3 | 9 |
+| Wurzelbehandlung | Uncommon | Unter 50 % Leben: +25 % Angriffstempo. −10 Leben. | 2 | 9 |
+| Pflaster | Uncommon | Freischaltung: 3 Tode. Der erste Treffer jeder Welle macht nur halben Schaden. | 1 | 8 |
+| Kerbholzzahn | Rare | Freischaltung: 5.000 Kills. Alle 25 Kills: +1 % Waffenschaden bis Wellenende, höchstens +15 %. | 1 | 12 |
+| Bossbezwinger | Rare | Freischaltung: 50 Eliten. +15 % Waffenschaden gegen Eliten und Bosse. | 1 | 13 |
+
 ## Mythics
 
 Je Item einmal pro Run. Keine negativen Stats, keine zusätzlichen Nebeneffekte.
@@ -294,7 +316,7 @@ Ketten-, Spritz-, Krit-Burst-, Krit-Strahl-, Rückflug-, Nass- und Bewegungsscha
 
 Beim Besitz eines Amalgamkerns zeigt die Zahnklinik dessen aktuellen Waffenschadensbonus als Icon-Wert neben den Stats. Hover/Klick und die Details des besessenen Items erklären `max(Härte, 0) × 2,5 % × Exemplare`, begrenzt auf +60 %. Dieser Beitrag addiert sich zur Bisskraft und ist bereits im angezeigten Waffenschaden enthalten.
 
-Peitsche und Kratzer verursachen auch ohne Items Blutung; der Wasserflosser macht Ziele auch ohne Leitlack nass. Blutung stapelt sich normalerweise auf Gegnern bis zu dreimal und läuft nach 2,5 Sekunden ohne erneuten Schnitt aus; die Blutungsuhr erhöht Dauer und Stapelgrenze. Wet läuft nach 2,5 Sekunden ab, mit Leitlack nach 3 Sekunden. Schilde fangen jeweils einen Treffer ab und sind insgesamt auf fünf Ladungen begrenzt. Kettenblitze, Blutungsübertragung, Spritzer, kritische Blitze, Lichtstrahlen und Keramiksplitter haben kurze interne Abklingzeiten, damit dichte Gegnergruppen das Spiel nicht mit Effekten überfluten. Laufende Effekte, Schildladungen, Stapel und Fortschritte zu Kill-Boni werden mit dem Spielstand gespeichert. Bei Upgrade-Kapseln steht der normale Zerlegewert schon beim Drop fest; das Zahnfee-Pfand erhöht den angezeigten und ausgezahlten Wert bei der Entscheidung.
+Peitsche und Kratzer verursachen auch ohne Items Blutung; der Wasserflosser macht Ziele auch ohne Leitlack nass. Blutung stapelt sich normalerweise auf Gegnern bis zu dreimal und läuft nach 2,5 Sekunden ohne erneuten Schnitt aus; die Blutungsuhr erhöht Dauer und Stapelgrenze. Wet läuft nach 2,5 Sekunden ab, mit Leitlack nach 3 Sekunden. Schilde fangen jeweils einen Treffer ab und sind insgesamt auf fünf Ladungen begrenzt. Kettenblitze, Blutungsübertragung, Spritzer, kritische Blitze, Lichtstrahlen und Keramiksplitter haben kurze interne Abklingzeiten, damit dichte Gegnergruppen das Spiel nicht mit Effekten überfluten. Laufende Effekte, Schildladungen, Stapel und Fortschritte zu Kill-Boni werden mit dem Spielstand gespeichert. Upgrade-Kapseln werden beim Einsammeln zu Verzauberungspunkten; das Zahnfee-Pfand zahlt pro eingesammelter Kapsel sofort Münzen aus, Bonuskapseln der Runenpolitur ausgenommen.
 
 Nass senkt auch ohne Items das Lauftempo: normale Gegner -20 %, Eliten -10 %, Bosse -5 %. Mehrere Nassquellen frischen nur die Dauer auf; der Slow stapelt sich nicht. Angekündigte Anstürme behalten ihre Geschwindigkeit. [Nassregeln und Tests](WET_STATUS.md).
 
@@ -303,7 +325,7 @@ Beispiel-Builds:
 - **Schnittpraxis:** Zahnseide-Peitsche oder Plaque-Schaber, Zahnseide-Spule, Skalpellwachs, Ansteckende Zahnseide und Blutungsuhr. Blutende Ziele fördern Flächendruck beim Kill.
 - **Wasserwerk:** Wasserflosser oder Mundduschen-Turbine mit Funkensonde, Leitlack und Spülventil. Nass verlangsamt, Pfützen halten Ziele nass und Ketten erreichen weitere Gegner. Der Mundspülungs-Mörser verursacht Minzschaden und löst die Wasser-/Licht-Effekte nicht aus.
 - **Unzerstörbarer Molar:** Metallkrone, Fluoridgel, Göttliches Siegel, Amalgamkern, Keramikschale und Splitterkrone. Geblockte Treffer geben Flächendruck zurück.
-- **Zahnfee-Ökonomie:** Glücks-Molar, Goldsonde, Goldextraktor, Goldfüllung, Karies-Kopfgeld, Zahnfee-Pfand und Zinszahn. Wertvolle Drops, Zerlegen und gesparte Münzen zahlen sich aus, aber Denti wird langsamer, schwächer und fragiler. Goldfüllung wirkt beim Einsammeln auf den bereits erhöhten Dropwert.
+- **Zahnfee-Ökonomie:** Glücks-Molar, Goldsonde, Goldextraktor, Goldfüllung, Karies-Kopfgeld, Zahnfee-Pfand und Zinszahn. Wertvolle Drops, Upgrade-Kapseln und gesparte Münzen zahlen sich aus, aber Denti wird langsamer, schwächer und fragiler. Goldfüllung wirkt beim Einsammeln auf den bereits erhöhten Dropwert.
 - **Zuckerrausch:** Verbotener Lolli, Zuckerschock und Heil- oder Schilditems. Tempo nach Killserien kostet Leben und führt anschließend ins Zuckertief.
 
 ## Runenpolitur

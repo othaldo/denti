@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"return_2"
 display_name = "Rücklaufspindel"
-description = "+2 Fernschaden, -4 % Angriffstempo. Direkte Projektile kehren mit 25 % Schaden zurück."
+description = "+2 Fernschaden, -2 Nahschaden. Direkte Projektile kehren mit 25 % Schaden zurück."
 rarity_tier = 2
 price = 9
 icon_index = 67
-stat_changes = { &"ranged_damage": 2.0, &"attack_speed": -4.0 }
+stat_changes = { &"ranged_damage": 2.0, &"melee_damage": -2.0 }
 effect_kind = &"projectile_return"
 effect_value = 0.25
 max_stacks = 12

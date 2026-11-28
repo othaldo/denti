@@ -127,7 +127,7 @@ func _test_build_and_resume() -> void:
 	game.items.acquire(ShopController.by_id(&"mint_essence"))
 	game.items.acquire(ShopController.by_id(&"mouthwash"))
 	game.items.acquire(ShopController.by_id(&"saliva_fountain"))
-	check(stats.attack_speed == 5.0 and stats.speed_bonus == -2.0 and stats.regen == 2.0, "real item acquisitions bypass percent/point stats")
+	check(stats.attack_speed == 10.0 and stats.speed_bonus == 2.0 and stats.regen == 2.0, "real item acquisitions bypass percent/point stats")
 	for item in ShopController.CATALOG:
 		check(not item.stat_changes.has(&"move_speed") and not item.stat_changes.has(&"attack_interval"), "catalog still grants obsolete absolute stats")
 	game.items.acquire(ShopController.by_id(&"sugar_shock"))
@@ -149,7 +149,7 @@ func _test_build_and_resume() -> void:
 	check(_contains_label(game.game_menu.rows, "2 · 0.29 HP/s"), "stats overview confuses regeneration points with HP/s")
 	game.shop.open_shop(1, stats.luck, game.player.loadout, game.items)
 	game._update_shop_panel()
-	check(game.shop_panel.stats_label.text.contains("Putzeifer +20 %") and game.shop_panel.stats_label.text.contains("Bewegung -2 %") and game.shop_panel.stats_label.text.contains("2 · 0.29 HP/s"), "shop stats show wrong units")
+	check(game.shop_panel.stats_label.text.contains("Putzeifer +20 %") and game.shop_panel.stats_label.text.contains("Bewegung +2 %") and game.shop_panel.stats_label.text.contains("2 · 0.29 HP/s"), "shop stats show wrong units")
 	var options: Array[UpgradeData] = []
 	for id in ["putzeifer", "bewegung", "speichel"]:
 		options.append((load("res://data/upgrades/%s.tres" % id) as UpgradeData).with_tier(2))
@@ -169,7 +169,7 @@ func _test_build_and_resume() -> void:
 	if game.choice_panel.current_upgrades.size() == 3:
 		check(game.choice_panel.current_upgrades[0].stat == &"attack_speed" and game.choice_panel.current_upgrades[1].stat == &"speed_bonus", "legacy choices use obsolete stat names")
 		choose_panel(game.choice_panel, 0)
-		check(game.player.stats.attack_speed == 30.0 and game.player.stats.regen == 2.0 and game.player.stats.speed_bonus == -2.0, "resume reapplied item stats or used an old level-up amount")
+		check(game.player.stats.attack_speed == 30.0 and game.player.stats.regen == 2.0 and game.player.stats.speed_bonus == 2.0, "resume reapplied item stats or used an old level-up amount")
 	game.free()
 
 

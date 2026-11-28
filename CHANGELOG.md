@@ -2,6 +2,16 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## Unveröffentlicht
+
+- **Nachteile treffen fremde Builds:** 31 Items kosten jetzt Werte, die ein anderer Build braucht: Nahkampf-Items kosten Fernschaden, Fernkampf-Items Nahschaden, Tank-Items Zahnflutsch, Economy-Items Leben statt Schaden. Reine Builds zahlen dadurch oft nichts, gemischte Builds schon. [Regeln](docs/ITEM_BUILD_EXPANSION.md).
+
+- **Gezieltere Shop-Angebote:** Gekaufte Items lenken den Shop nur noch über ihren Kern-Tag. Bisher galt nach wenigen Käufen fast jedes Item als passend.
+
+- **13 neue Build-Items:** Behandlungsstuhl, Zahnfee-Glitzer, Langsamer Bohrer, Betäubungsspritze, Lückenzahn, Komplettgebiss, Veneer-Glasur, Würfelbecher, Trophäenzahn und Wurzelbehandlung. Pflaster, Kerbholzzahn und Bossbezwinger werden über Tode, Kills und Eliten freigeschaltet und haben keinen Nachteil.
+
+- **Zahnfee-Pfand repariert:** Der Zerlegebonus wirkte nicht mehr, seit Upgrade-Kapseln zu Verzauberungspunkten werden. Jetzt bringt jede eingesammelte Kapsel +2 Münzen.
+
 ## 0.10.0 — 28.11.2026
 
 - **Denti läuft in acht Richtungen:** Gemalte Richtungsansichten und eine Laufanimation ersetzen die starre Spielfigur. Fortsetzen erhält die Blickrichtung.

@@ -25,6 +25,7 @@ func _run() -> void:
 		if item.weapon_data == null:
 			game.items.acquire(item)
 	game.items.acquire(ShopController.by_id(&"metal_crown"))
+	game.items.acquire(ShopController.by_id(&"crit_4"))
 	check(is_equal_approx(game.player.stats.crit_chance, 0.65), "late-run fixture no longer reproduces the crit cap")
 	var baseline: Dictionary = game.player.stats.to_save_data()
 	var templates: Array[UpgradeData] = game.UPGRADES

@@ -177,6 +177,8 @@ func _physics_process(delta: float) -> void:
 			dash_finished.emit()
 	var actual_motion := motion_end - motion_start
 	is_moving = actual_motion.length_squared() > 0.01
+	stats.situational_regen = items.situational_regen()
+	stats.situational_dodge = items.situational_dodge()
 	_animate_sprite(dash.direction if was_dashing else actual_motion, delta, actual_motion.length(), was_dashing)
 	hurt_time = maxf(hurt_time - delta, 0.0)
 	dodge_time = maxf(dodge_time - delta, 0.0)
@@ -354,8 +356,9 @@ func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [],
 func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = []) -> float:
 	if hurt_time > 0.0 or dodge_time > 0.0 or stats.health <= 0.0:
 		return 0.0
-	var actual := stats.take_damage(amount)
+	var actual := stats.take_damage(amount * items.first_hit_factor())
 	if actual > 0.0:
+		items.consume_first_hit()
 		hurt_time = clampf(MAX_IFRAMES * actual / (stats.max_health * FULL_IFRAMES_DAMAGE_FRACTION), MIN_IFRAMES, MAX_IFRAMES)
 		damaged.emit(global_position + Vector2(0.0, -28.0), actual)
 		status_effects.apply_attacks(inflicted_statuses)

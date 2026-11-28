@@ -273,6 +273,9 @@ func add_meta_progress(counts: Dictionary, victory_class: StringName = &"") -> A
 	for id in WeaponUnlocks.newly_unlocked(before, progression_data):
 		gained.append(str(id))
 		_mark_fresh("weapon:" + str(id))
+	# Item unlocks share the list; the prefix keeps them apart from weapon ids.
+	for id in ItemUnlocks.newly_unlocked(before, progression_data):
+		gained.append("item:" + str(id))
 	_save_progression()
 	return gained
 
@@ -313,6 +316,8 @@ func debug_unlock_all() -> Error:
 			progression_data.counters[str(entry.counter)] = maxi(int(progression_data.counters.get(str(entry.counter), 0)), entry.amount)
 		elif str(entry.class_victory) not in progression_data.class_victories:
 			progression_data.class_victories.append(str(entry.class_victory))
+	for entry in ItemUnlocks.ALL:
+		progression_data.counters[str(entry.counter)] = maxi(int(progression_data.counters.get(str(entry.counter), 0)), entry.amount)
 	for entry in ClassUnlocks.ALL:
 		if str(entry.class_id) not in progression_data.unlocked_classes: progression_data.unlocked_classes.append(str(entry.class_id))
 	return _save_progression()
@@ -373,6 +378,11 @@ func record_weapon_mastery(id: StringName, flags: int) -> Array[String]:
 		else: progression_data.weapon_masteries.erase(str(id))
 		return []
 	return WeaponMasteries.ids_for(gained)
+
+
+func item_unlocked(id: StringName) -> bool:
+	if not weapon_locks_enabled or test_scenario_id != &"": return true
+	return ItemUnlocks.unlocked(id, progression_data)
 
 
 func weapon_unlocked(id: StringName) -> bool:

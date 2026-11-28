@@ -61,7 +61,8 @@ func restore(saved: Dictionary) -> void:
 			var value: Variant = counts.get(key, 0)
 			if (value is int or value is float) and is_finite(float(value)) and float(value) > 0: pending[key] = int(value)
 	for id in saved.get("unlocks", []):
-		if WeaponUnlocks.rule(StringName(str(id))) != null and not unlocks.has(str(id)): unlocks.append(str(id))
+		var known := ItemUnlocks.rule(StringName(str(id).trim_prefix("item:"))) != null if str(id).begins_with("item:") else WeaponUnlocks.rule(StringName(str(id))) != null
+		if known and not unlocks.has(str(id)): unlocks.append(str(id))
 	for id in saved.get("pending_unlocks", []):
 		if unlocks.has(str(id)) and not pending_unlocks.has(str(id)): pending_unlocks.append(str(id))
 

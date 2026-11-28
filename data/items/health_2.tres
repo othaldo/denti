@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"health_2"
 display_name = "Porzellanpolster"
-description = "+24 Leben, +1 Regeneration, -3 % Angriffstempo."
+description = "+24 Leben, +1 Regeneration, -2 % Zahnflutsch."
 rarity_tier = 2
 price = 9
 icon_index = 31
-stat_changes = { &"max_health": 24.0, &"regen": 1.0, &"attack_speed": -3.0 }
+stat_changes = { &"max_health": 24.0, &"regen": 1.0, &"dodge_chance": -0.02 }
 effect_kind = &""
 effect_value = 0.0
 max_stacks = 12

@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"luck_1"
 display_name = "Milchzahn-Talisman"
-description = "+8 Glück, -2 % Schaden. +4 % gesammelte XP."
+description = "+8 Glück, -3 Leben. +4 % gesammelte XP."
 rarity_tier = 1
 price = 5
 icon_index = 51
-stat_changes = { &"luck": 8.0, &"damage_bonus": -2.0 }
+stat_changes = { &"luck": 8.0, &"max_health": -3.0 }
 effect_kind = &"xp_bonus"
 effect_value = 0.04
 max_stacks = 12

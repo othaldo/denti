@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"coins_4"
 display_name = "Platinfüllung"
-description = "+12 Glück, -6 % Schaden. +22 % Münzen beim Sammeln."
+description = "+12 Glück, -12 Leben. +22 % Münzen beim Sammeln."
 rarity_tier = 4
 price = 22
 icon_index = 65
-stat_changes = { &"luck": 12.0, &"damage_bonus": -6.0 }
+stat_changes = { &"luck": 12.0, &"max_health": -12.0 }
 effect_kind = &"coin_bonus"
 effect_value = 0.22
 max_stacks = 12

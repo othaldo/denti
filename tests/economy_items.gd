@@ -30,10 +30,11 @@ func _run() -> void:
 	if not game.items.can_acquire(extractor) or game.items.coin_drop_value(1) != 1 or game.items.coin_drop_value(2) != 4 or game.items.coin_drop_value(4) != 6 or game.items.coin_drop_value(0) != 0:
 		_fail("extractor stack cap or base-value condition is incorrect")
 		return
+	var max_health_before: float = game.player.stats.max_health
 	game.items.acquire(probe)
 	game.items.acquire(probe)
 	game.player.stats.luck = -100.0
-	if game.items.acquire(probe) or not is_equal_approx(game.items.coin_double_chance(), 0.40) or game.player.stats.damage_bonus != -10.0 or game.player.stats.speed_bonus != -6.0:
+	if game.items.acquire(probe) or not is_equal_approx(game.items.coin_double_chance(), 0.40) or game.player.stats.max_health != max_health_before - 16.0 or game.player.stats.speed_bonus != -6.0:
 		_fail("probe stacks, penalties or negative luck are incorrect")
 		return
 	game.player.stats.luck = 1000.0
@@ -70,7 +71,7 @@ func _run() -> void:
 	for drop: Loot in game.get_node("Loot").get_children():
 		if drop.kind == &"coin" and not drop.is_queued_for_deletion():
 			restored_total += drop.amount
-	if restored_total != drop_total or game.items.count(probe.id) != 2 or game.player.stats.damage_bonus != -5.0 or game.player.stats.speed_bonus != -6.0:
+	if restored_total != drop_total or game.items.count(probe.id) != 2 or game.player.stats.damage_bonus != 5.0 or game.player.stats.speed_bonus != -6.0:
 		_fail("resume rerolled loot values or reapplied item penalties: %d/%d coins, %d probes, %s damage, %s speed" % [restored_total, drop_total, game.items.count(probe.id), game.player.stats.damage_bonus, game.player.stats.speed_bonus])
 		return
 	game._clear_arena(true)

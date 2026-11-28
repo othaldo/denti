@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"armor_4"
 display_name = "Bollwerkkrone"
-description = "+6 Härte, -8 % Schaden. Schildblock: 12 Splitterschaden im Umkreis."
+description = "+6 Härte, -5 % Zahnflutsch. Schildblock: 12 Splitterschaden im Umkreis."
 rarity_tier = 4
 price = 22
 icon_index = 35
-stat_changes = { &"armor": 6.0, &"damage_bonus": -8.0 }
+stat_changes = { &"armor": 6.0, &"dodge_chance": -0.05 }
 effect_kind = &"shield_shards"
 effect_value = 12.0
 max_stacks = 12

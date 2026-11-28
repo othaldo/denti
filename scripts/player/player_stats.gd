@@ -87,6 +87,9 @@ var regen: float:
 	get: return _effective(&"regen")
 	set(value): _raw_values["regen"] = value if is_finite(value) else 0.0
 var regen_progress: float = 0.0
+## Moment-to-moment item bonuses (standing still, missing speed). Never saved.
+var situational_regen: float = 0.0
+var situational_dodge: float = 0.0
 var crit_chance: float:
 	get: return _effective(&"crit_chance")
 	set(value): _raw_values["crit_chance"] = value if is_finite(value) else 0.0
@@ -265,7 +268,7 @@ func stamina_text() -> String:
 
 
 func _process(delta: float) -> void:
-	if regen <= 0.0 or health <= 0.0 or health >= max_health:
+	if regen + situational_regen <= 0.0 or health <= 0.0 or health >= max_health:
 		regen_progress = 0.0
 		return
 	regen_progress += regen_per_second() * delta
@@ -279,7 +282,8 @@ func _process(delta: float) -> void:
 
 
 func regen_per_second() -> float:
-	return (regen + REGEN_POINT_OFFSET) / REGEN_INTERVAL_SCALE if regen > 0.0 else 0.0
+	var points := regen + situational_regen
+	return (points + REGEN_POINT_OFFSET) / REGEN_INTERVAL_SCALE if points > 0.0 else 0.0
 
 
 func attack_interval_with_bonus(temporary_bonus: float) -> float:
@@ -317,7 +321,7 @@ func armor_text() -> String:
 
 func effective_dodge_chance() -> float:
 	# Keep the raw bonus so later penalties still apply above the effective cap.
-	return clampf(dodge_chance, 0.0, dodge_limit())
+	return clampf(dodge_chance + situational_dodge, 0.0, dodge_limit())
 
 
 func dodge_limit() -> float:

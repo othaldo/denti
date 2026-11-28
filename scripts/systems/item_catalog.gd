@@ -113,6 +113,20 @@ const ALL: Array[ShopOfferData] = [
 	preload("res://data/items/dodge_4.tres"),
 	preload("res://data/items/mythic_dodge.tres"),
 	preload("res://data/items/rune_polish.tres"),
+	# Build-defining items (docs/ITEM_BUILD_EXPANSION.md).
+	preload("res://data/items/dental_chair.tres"),
+	preload("res://data/items/fairy_glitter.tres"),
+	preload("res://data/items/slow_drill.tres"),
+	preload("res://data/items/anesthetic.tres"),
+	preload("res://data/items/gap_tooth.tres"),
+	preload("res://data/items/full_set.tres"),
+	preload("res://data/items/veneer.tres"),
+	preload("res://data/items/dice_cup.tres"),
+	preload("res://data/items/trophy_tooth.tres"),
+	preload("res://data/items/root_canal.tres"),
+	preload("res://data/items/plaster.tres"),
+	preload("res://data/items/tally_tooth.tres"),
+	preload("res://data/items/boss_slayer.tres"),
 ]
 
 

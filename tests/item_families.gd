@@ -45,7 +45,7 @@ func _run() -> void:
 			if item.icon_index >= 86:
 				expected_sheet = "item_icons_dodge_packed.png"
 			check(atlas != null and atlas.atlas.resource_path.ends_with(expected_sheet) and atlas.region.size == Vector2(512, 512), "item selects the wrong padded atlas cell")
-	check(count == 110 and families.size() == 17 and mythics.size() == 9, "incomplete item expansion including poison package")
+	check(count == 123 and families.size() == 17 and mythics.size() == 9, "incomplete item expansion including poison package")
 	new_cells.sort()
 	check(new_cells.size() == 61 and new_cells[0] == 30 and new_cells[60] == 90, "new icon indices have gaps")
 	for family_id in families:

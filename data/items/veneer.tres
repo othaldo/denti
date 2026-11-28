@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"veneer"
+icon_index = 147
+display_name = "Veneer-Glasur"
+description = "+15 % Schaden, -5 Härte."
+rarity_tier = 3
+price = 12
+stat_changes = { &"damage_bonus": 15.0, &"armor": -5.0 }
+max_stacks = 2
+tags = Array[StringName]([&"crit", &"dodge"])

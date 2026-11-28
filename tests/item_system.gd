@@ -116,6 +116,9 @@ func _run() -> void:
 	if not game.items.preferred_tags(game.player.loadout).has(&"economy"):
 		_fail("owned item tags did not shape the shop pool")
 		return
+	if game.items.preferred_tags(game.player.loadout).has(&"area"):
+		_fail("secondary item tags still widen the build-aware shop pool")
+		return
 	game.player.stats.health = 50.0
 	var extra_coins := 0
 	for index in 12:

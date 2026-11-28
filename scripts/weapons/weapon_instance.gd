@@ -211,7 +211,7 @@ func _plant() -> void:
 func attack_interval() -> float:
 	var interval := data.cooldown_at_tier(tier, player.stats.attack_interval, player.items.attack_interval_factor())
 	if player.molar_skills != null: interval *= player.molar_skills.weapon_interval_factor(self)
-	return interval * player.module_interval_factor(self)
+	return maxf(interval * player.module_interval_factor(self), player.items.minimum_interval(data))
 
 
 ## Extra attack requested by a class skill. Returns false without a target in
@@ -249,7 +249,7 @@ func _begin_attack(targets: Array[Enemy]) -> void:
 		skill_boost = MolarSkills.UNISON_BOOST
 		skill_crit = true
 	var guaranteed := skill_crit or data.crit_cycle > 0 and crit_cycle_progress + 1 >= data.crit_cycle
-	var damage := player.stats.roll_critical_damage(data.raw_damage_with_stats(tier, player.stats), data.crit_bonus, data.crit_multiplier, guaranteed)
+	var damage := player.stats.roll_critical_damage(data.raw_damage_with_stats(tier, player.stats), data.crit_bonus + player.items.bonus_crit(), data.crit_multiplier, guaranteed)
 	damage *= 1.0 + skill_boost
 	if not skill_attack:
 		skill_boost = 0.0

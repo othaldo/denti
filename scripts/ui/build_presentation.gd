@@ -44,7 +44,7 @@ static func shop_view(player: Player, shop: ShopController, items: ItemInventory
 	var owned_display := collected_entries(items, relics, true)
 	model.wave_number = wave_number
 	model.coins = coins
-	model.reroll_cost = shop.reroll_cost
+	model.reroll_cost = shop.reroll_price()
 	model.offers = shop.offers
 	model.equipment = equipment
 	model.used_slots = player.loadout.used_slots()

@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"luck_4"
 display_name = "Schicksalsmolar"
-description = "+36 Glück, -6 % Angriffstempo. +18 % gesammelte XP."
+description = "+36 Glück, -3 % Krit. +18 % gesammelte XP."
 rarity_tier = 4
 price = 22
 icon_index = 53
-stat_changes = { &"luck": 36.0, &"attack_speed": -6.0 }
+stat_changes = { &"luck": 36.0, &"crit_chance": -0.03 }
 effect_kind = &"xp_bonus"
 effect_value = 0.18
 max_stacks = 12

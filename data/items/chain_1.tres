@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"chain_1"
 display_name = "Funkenclip"
-description = "Wasser/Licht springt mit 20 % Trefferschaden auf ein nahes Ziel. -2 % Schaden. Elektro-Verzauberungen: ein weiterer, stärkerer Kettensprung."
+description = "Wasser/Licht springt mit 20 % Trefferschaden auf ein nahes Ziel. -4 Glück. Elektro-Verzauberungen: ein weiterer, stärkerer Kettensprung."
 rarity_tier = 1
 price = 5
 icon_index = 57
-stat_changes = { &"damage_bonus": -2.0 }
+stat_changes = { &"luck": -4.0 }
 effect_kind = &"chain"
 effect_value = 0.2
 max_stacks = 12

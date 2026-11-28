@@ -6,6 +6,7 @@ const ITEM_EXPANSION: Texture2D = preload("res://assets/items/item_icons_expansi
 const ITEM_EXPANSION_2: Texture2D = preload("res://assets/items/item_icons_expansion_2.png")
 const ITEM_ECONOMY: Texture2D = preload("res://assets/items/item_icons_economy.png")
 const ITEM_SYNERGY: Texture2D = preload("res://assets/items/item_icons_synergy.png")
+const ITEM_BUILDS: Texture2D = preload("res://assets/items/item_icons_builds.png")
 const ITEM_FAMILIES: Array[Texture2D] = [
 	preload("res://assets/items/item_icons_families_1_packed.png"),
 	preload("res://assets/items/item_icons_families_2_packed.png"),
@@ -105,9 +106,14 @@ const HUD_ROWS := 2
 const SYNERGY_ICON_START := 120
 const SYNERGY_COLUMNS := 7
 const SYNERGY_ROWS := 2
+const BUILD_ICON_START := 141
+const BUILD_COLUMNS := 7
+const BUILD_ROWS := 2
 
 
 static func item(index: int) -> Texture2D:
+	if index >= BUILD_ICON_START and index < BUILD_ICON_START + BUILD_COLUMNS * BUILD_ROWS:
+		return _region(ITEM_BUILDS, index - BUILD_ICON_START, BUILD_COLUMNS, BUILD_ROWS)
 	if index >= SYNERGY_ICON_START and index < SYNERGY_ICON_START + SYNERGY_COLUMNS * SYNERGY_ROWS:
 		return _region(ITEM_SYNERGY, index - SYNERGY_ICON_START, SYNERGY_COLUMNS, SYNERGY_ROWS)
 	if index >= 103 and index <= 105:
