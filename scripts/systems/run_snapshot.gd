@@ -55,6 +55,7 @@ static func capture(game) -> Dictionary:
 		"telemetry": game.telemetry.save_data(),
 		"rewards": game.rewards.save_data(),
 		"story": game.story.save_data(),
+		"arena_seed": game.arena.layout_seed,
 		"enemies": enemies_data, "loot": loot_data, "acid": acid_data,
 		"shop": game.in_shop,
 		"collecting_wave_loot": game.collecting_wave_loot,
@@ -84,8 +85,11 @@ static func restore(game, saved: Dictionary) -> void:
 	var shop: ShopController = game.shop
 	game.story.restore(saved.get("story", {}))
 	game.session.selected_story_mode = game.story.enabled
+	game.arena.layout_seed = int(saved.get("arena_seed", 1))
 	game.arena.set_story_chapter(StoryCatalog.chapter(game.story.chapter_index) if game.story.enabled else null)
 	wave.restore_state(saved, game.story.enabled)
+	if not game.story.enabled:
+		game.arena.set_free_run_wave(wave.current_wave)
 	game.base_victory = bool(saved.get("base_victory", wave.endless_enabled))
 	game.weapon_mastery.restore(saved.get("weapon_mastery", {}))
 	var meta: Variant = saved.get("meta_progress", {})

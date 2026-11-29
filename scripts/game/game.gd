@@ -222,6 +222,7 @@ func _ready() -> void:
 	mastery_notice = WeaponMasteryNotice.new()
 	add_child(mastery_notice)
 	shop.weapon_available = session.weapon_unlocked
+	arena.bind_camera(player.get_node("Camera2D"))
 	items.item_available = session.item_unlocked
 	var prepared_weapon := WeaponCatalog.by_id(session.pending_start_weapon_id)
 	session.pending_start_weapon_id = &""
@@ -233,6 +234,9 @@ func _ready() -> void:
 			if starter_pending and WeaponCatalog.is_starter(prepared_weapon):
 				_on_starter_chosen(prepared_weapon)
 			return
+	arena.layout_seed = randi()
+	if not session.selected_story_mode:
+		arena.set_free_run_wave(1)
 	player.global_position = arena.arena_size / 2.0
 	var exclusive_id := player.stats.class_data.exclusive_weapon_id
 	if exclusive_id != &"":
@@ -349,6 +353,9 @@ func _start_combat_wave() -> void:
 	var profile_id := wave.prepare_next_wave_profile()
 	telemetry.begin_wave(wave.current_wave + 1, profile_id, _combat_build_snapshot())
 	wave.start_next_wave()
+	if not story.enabled:
+		arena.set_free_run_wave(wave.current_wave)
+	arena.set_boss_mood(WaveController.is_boss_wave(wave.current_wave))
 	items.on_wave_start()
 	relics.on_wave_start()
 	synergies.reset_wave()
@@ -485,17 +492,25 @@ func _spawn_horde(data: EnemyData, count: int) -> void:
 		_create_enemy(data, arena.clamp_inside(at, DentiArena.SPAWN_MARGIN))
 
 
+## Centre of what the camera shows. The camera stops at the arena walls, so
+## near a wall the view is no longer centred on Denti.
+func _view_center() -> Vector2:
+	var camera := player.get_node_or_null("Camera2D") as Camera2D
+	return camera.get_screen_center_position() if camera != null and camera.is_inside_tree() else player.global_position
+
+
 func _spawn_edge() -> int:
 	var half_view := get_viewport_rect().size * 0.5
 	var lower := DentiArena.SPAWN_MARGIN
+	var center := _view_center()
 	var edges: Array[int] = []
-	if player.global_position.y - half_view.y - SPAWN_PADDING >= lower:
+	if center.y - half_view.y - SPAWN_PADDING >= lower:
 		edges.append(0)
-	if player.global_position.x + half_view.x + SPAWN_PADDING <= arena.arena_size.x - lower:
+	if center.x + half_view.x + SPAWN_PADDING <= arena.arena_size.x - lower:
 		edges.append(1)
-	if player.global_position.y + half_view.y + SPAWN_PADDING <= arena.arena_size.y - lower:
+	if center.y + half_view.y + SPAWN_PADDING <= arena.arena_size.y - lower - arena.bottom_inset():
 		edges.append(2)
-	if player.global_position.x - half_view.x - SPAWN_PADDING >= lower:
+	if center.x - half_view.x - SPAWN_PADDING >= lower:
 		edges.append(3)
 	return edges.pick_random()
 
@@ -503,8 +518,8 @@ func _spawn_edge() -> int:
 func _spawn_position(edge: int) -> Vector2:
 	var half_view := get_viewport_rect().size * 0.5
 	var lower := Vector2.ONE * DentiArena.SPAWN_MARGIN
-	var upper := arena.arena_size - lower
-	var center := player.global_position
+	var upper := arena.arena_size - lower - Vector2(0.0, arena.bottom_inset())
+	var center := _view_center()
 	match edge:
 		0:
 			return Vector2(randf_range(maxf(lower.x, center.x - half_view.x), minf(upper.x, center.x + half_view.x)), center.y - half_view.y - SPAWN_PADDING)
@@ -1199,6 +1214,7 @@ func _open_shop() -> void:
 	get_node("/root/SceneTransitions").present(&"shop")
 	rewards.step = PostWaveRewards.Step.SHOP
 	in_shop = true
+	arena.set_boss_mood(false)
 	_sync_music()
 	shop.open_shop(wave.current_wave, player.stats.luck, player.loadout, items)
 	_update_shop_panel()
@@ -1455,6 +1471,9 @@ func debug_start_wave(number: int) -> void:
 	var profile_id := wave.prepare_next_wave_profile()
 	telemetry.begin_wave(wave.current_wave + 1, profile_id, _combat_build_snapshot())
 	wave.start_next_wave()
+	if not story.enabled:
+		arena.set_free_run_wave(wave.current_wave)
+	arena.set_boss_mood(WaveController.is_boss_wave(wave.current_wave))
 	items.on_wave_start()
 	relics.on_wave_start()
 	synergies.reset_wave()

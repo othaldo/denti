@@ -4,6 +4,7 @@ Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü an
 
 ## Unveröffentlicht
 
+- **Arenen nach Story-Orten:** Jedes Areal ist jetzt ein gemaltes Gelände um eine Lichtung: Kissenberg, Schokoladenfels, Rohrgeflecht mit Säurebecken, Kristallpalast und Zahntempel. Der freie Run wechselt alle fünf Wellen den Ort entlang der Story; im Endlosmodus folgt der Tempel. Die Ränder leben: Gold glänzt, Efeu raschelt, Säure pulsiert, Kristalle blitzen, dazu ziehen Federn, Dampf und Blasen vorbei. Die untere Kante steht vor dem Boden, Denti läuft nicht mehr auf die Mauer. [Details](docs/ARENA_THEMES.md).
 - **Nachteile treffen fremde Builds:** 31 Items kosten jetzt Werte, die ein anderer Build braucht: Nahkampf-Items kosten Fernschaden, Fernkampf-Items Nahschaden, Tank-Items Zahnflutsch, Economy-Items Leben statt Schaden. Reine Builds zahlen dadurch oft nichts, gemischte Builds schon. [Regeln](docs/ITEM_BUILD_EXPANSION.md).
 
 - **Gezieltere Shop-Angebote:** Gekaufte Items lenken den Shop nur noch über ihren Kern-Tag. Bisher galt nach wenigen Käufen fast jedes Item als passend.

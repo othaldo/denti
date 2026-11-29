@@ -28,14 +28,14 @@ func _run() -> void:
 		player._physics_process(0.0)
 		camera.force_update_scroll()
 		var screen_position := player.get_global_transform_with_canvas().origin
-		var expected: Vector2 = corner.clamp(Vector2.ONE * DentiArena.PLAYER_MARGIN, arena.arena_size - Vector2.ONE * DentiArena.PLAYER_MARGIN)
-		if player.global_position.distance_to(expected) > 1.0 or screen_position.distance_to(Vector2(root.size) * 0.5) > 1.0:
+		var expected: Vector2 = corner.clamp(Vector2.ONE * DentiArena.PLAYER_MARGIN, arena.arena_size - Vector2.ONE * DentiArena.PLAYER_MARGIN - Vector2(0.0, arena.bottom_inset()))
+		if player.global_position.distance_to(expected) > 1.0 or not Rect2(Vector2.ZERO, Vector2(root.size)).grow(-DentiArena.PLAYER_MARGIN * 0.5).has_point(screen_position):
 			_fail("player crossed the wall or camera lost the player at an arena corner")
 			return
 		for index in 10:
 			var edge: int = game._spawn_edge()
 			var at: Vector2 = game._spawn_position(edge)
-			var delta: Vector2 = (at - player.global_position).abs()
+			var delta: Vector2 = (at - game._view_center()).abs()
 			if at.x < DentiArena.WALL_WIDTH or at.y < DentiArena.WALL_WIDTH or at.x > arena.arena_size.x - DentiArena.WALL_WIDTH or at.y > arena.arena_size.y - DentiArena.WALL_WIDTH or (delta.x <= 640.0 and delta.y <= 360.0):
 				_fail("enemy spawn is inside the camera view or outside the wall")
 				return

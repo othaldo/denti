@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ArenaTheme" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/arena_theme.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/arena_moment.gd" id="2"]
+
+[sub_resource type="Resource" id="Moment_0"]
+script = ExtResource("2")
+cell = 6
+motion = 1
+size = 62.0
+travel = 70.0
+duration = 2.4
+
+[sub_resource type="Resource" id="Moment_1"]
+script = ExtResource("2")
+cell = 7
+motion = 0
+size = 83.0
+travel = 120.0
+duration = 5.0
+
+[resource]
+script = ExtResource("1")
+id = &"palace"
+light_color = Color(0.9, 0.8, 1, 0.06)
+light_center = Vector2(0.5, 0.45)
+vignette = 0.42
+boss_tint = Color(0.96, 0.82, 0.9, 1)
+particle_cell = 4
+particle_color = Color(0.9, 0.78, 1, 0.6)
+particle_amount = 24
+decal_count = 36
+decal_scale = Vector2(32, 76)
+decal_center_alpha = 0.4
+landmark_scale = Vector2(180, 280)
+variation = 0.06
+boundary_flex = PackedFloat32Array(0, 0, 0.75, 0, 0.25, 0.75, 0, 0)
+boundary_corner_flex = PackedFloat32Array(0, 0.25)
+boundary_weights = PackedFloat32Array(1.2, 1.4, 0.6, 0.8, 0.4, 0.8, 0.3, 0.4)
+boundary_tint = Color(0.82, 0.78, 0.88, 1)
+camera_overscan = 170.0
+detail_count = 420
+detail_alpha = 1.0
+detail_tint = Color(0.66, 0.66, 0.72, 1)
+ambient_moments = Array[ExtResource("2")]([SubResource("Moment_0"), SubResource("Moment_1")])
+life_shine_key = Vector4(25.0, 65.0, 0.45, 0.35)
+life_shine = 0.6
+life_sparkle_key = Vector4(250.0, 320.0, 0.4, 0.37)
+life_sparkle = 0.9

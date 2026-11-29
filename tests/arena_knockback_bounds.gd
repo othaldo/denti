@@ -59,13 +59,15 @@ func _run() -> void:
 
 func _arena_helpers(arena: DentiArena) -> void:
 	var size := arena.arena_size
+	# The painted bottom edge of the area takes some floor (DentiArena.bottom_inset).
+	var low := Vector2(0.0, arena.bottom_inset())
 	var wall := DentiArena.enemy_margin(20)
 	check(is_equal_approx(wall, DentiArena.WALL_WIDTH + 20 + DentiArena.ENEMY_WALL_GAP), "enemy margin changed its formula")
-	check(arena.clamp_enemy(Vector2(-500, size.y + 500), 20).is_equal_approx(Vector2(wall, size.y - wall)), "enemy clamp left the floor")
-	check(arena.clamp_player(size * 2).is_equal_approx(size - Vector2.ONE * DentiArena.PLAYER_MARGIN), "player clamp left the floor")
+	check(arena.clamp_enemy(Vector2(-500, size.y + 500), 20).is_equal_approx(Vector2(wall, size.y - wall - low.y)), "enemy clamp left the floor")
+	check(arena.clamp_player(size * 2).is_equal_approx(size - Vector2.ONE * DentiArena.PLAYER_MARGIN - low), "player clamp left the floor")
 	check(arena.clamp_inside(size / 2, 60).is_equal_approx(size / 2), "clamp moved a central point")
 	var inner := arena.inner_rect(60)
-	check(inner.position.is_equal_approx(Vector2.ONE * 60) and inner.end.is_equal_approx(size - Vector2.ONE * 60), "inner rect has the wrong edges")
+	check(inner.position.is_equal_approx(Vector2.ONE * 60) and inner.end.is_equal_approx(size - Vector2.ONE * 60 - low), "inner rect has the wrong edges")
 
 
 func _enemy(at: Vector2) -> Enemy:

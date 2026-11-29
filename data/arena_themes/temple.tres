@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="ArenaTheme" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/arena_theme.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/arena_moment.gd" id="2"]
+
+[sub_resource type="Resource" id="Moment_0"]
+script = ExtResource("2")
+cell = 6
+motion = 0
+size = 73.0
+travel = 140.0
+duration = 5.5
+
+[sub_resource type="Resource" id="Moment_1"]
+script = ExtResource("2")
+cell = 7
+motion = 1
+size = 91.0
+travel = 70.0
+duration = 3.5
+
+[resource]
+script = ExtResource("1")
+id = &"temple"
+light_color = Color(1, 0.93, 0.78, 0.06)
+light_center = Vector2(0.5, 0.42)
+vignette = 0.28
+boss_tint = Color(1, 0.86, 0.84, 1)
+particle_cell = 0
+particle_color = Color(1, 0.86, 0.5, 0.55)
+particle_amount = 26
+decal_count = 36
+decal_scale = Vector2(32, 76)
+decal_center_alpha = 0.4
+decal_weights = PackedFloat32Array(1, 1, 1, 0.8, 0.4, 0.6, 0.15, 0.1, 0.6, 0.5, 0.6, 0.5, 0.9, 0.9, 0.8, 0.4)
+landmark_scale = Vector2(180, 280)
+variation = 0.07
+boundary_flex = PackedFloat32Array(0.15, 0, 0, 0.6, 0.5, 0, 0, 0.8)
+boundary_corner_flex = PackedFloat32Array(0.25, 0.25)
+boundary_weights = PackedFloat32Array(1, 0.5, 0.4, 0.4, 0.6, 0.3, 1.4, 1)
+boundary_tint = Color(0.82, 0.84, 0.9, 1)
+camera_overscan = 170.0
+detail_count = 420
+detail_alpha = 1.0
+detail_tint = Color(0.66, 0.66, 0.72, 1)
+ambient_moments = Array[ExtResource("2")]([SubResource("Moment_0"), SubResource("Moment_1")])
+life_sway_key = Vector4(70.0, 150.0, 0.18, 0.2)
+life_sway = 4.5
+life_shine_key = Vector4(70.0, 150.0, 0.18, 0.24)
+life_shine = 0.35
+life_sparkle_key = Vector4(30.0, 65.0, 0.3, 0.25)
+life_sparkle = 1.0

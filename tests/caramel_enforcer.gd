@@ -174,7 +174,9 @@ func _check_combined_routes() -> void:
 		court.overload.used = true
 		var actor := guard.minion
 		var ai := actor.caramel_enforcer
-		for corner: Vector2 in [Vector2(60, 60), Vector2(game.arena.arena_size.x - 60, 60), Vector2(60, game.arena.arena_size.y - 60), game.arena.arena_size - Vector2.ONE * 60]:
+		# Reachable corners: the bottom edge of the painted mass takes some floor.
+		var reach: Rect2 = game.arena.inner_rect(60)
+		for corner: Vector2 in [reach.position, Vector2(reach.end.x, reach.position.y), Vector2(reach.position.x, reach.end.y), reach.end]:
 			for close in [false, true]:
 				var safe := false
 				for path in 32:

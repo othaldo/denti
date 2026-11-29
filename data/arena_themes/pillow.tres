@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="ArenaTheme" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/arena_theme.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/arena_moment.gd" id="2"]
+
+[sub_resource type="Resource" id="Moment_0"]
+script = ExtResource("2")
+cell = 6
+motion = 0
+size = 78.0
+travel = 140.0
+duration = 5.5
+
+[sub_resource type="Resource" id="Moment_1"]
+script = ExtResource("2")
+cell = 7
+motion = 1
+size = 83.0
+travel = 60.0
+duration = 3.2
+
+[resource]
+script = ExtResource("1")
+id = &"pillow"
+light_color = Color(0.78, 0.86, 1, 0.06)
+light_center = Vector2(0.3, 0.3)
+vignette = 0.38
+boss_tint = Color(0.94, 0.86, 0.96, 1)
+particle_cell = 1
+particle_color = Color(0.92, 0.9, 1, 0.5)
+particle_amount = 22
+decal_count = 36
+decal_scale = Vector2(32, 72)
+decal_center_alpha = 0.4
+decal_weights = PackedFloat32Array(0.35, 0.2, 0.3, 1, 1, 0.8, 0.5, 1, 0.7, 1, 0.8, 0.35, 0.8, 0.8, 0.6, 0.8)
+landmark_scale = Vector2(180, 280)
+variation = 0.06
+boundary_flex = PackedFloat32Array(0, 0.15, 0, 0.25, 1, 0.6, 0.2, 0.2)
+boundary_corner_flex = PackedFloat32Array(0.2, 0.2)
+boundary_weights = PackedFloat32Array(1, 1.6, 0.4, 0.4, 0.6, 0.8, 0.6, 0.5)
+boundary_tint = Color(0.82, 0.8, 0.9, 1)
+camera_overscan = 170.0
+detail_count = 420
+detail_alpha = 1.0
+detail_tint = Color(0.62, 0.6, 0.72, 1)
+ambient_moments = Array[ExtResource("2")]([SubResource("Moment_0"), SubResource("Moment_1")])
+life_shine_key = Vector4(220.0, 300.0, 0.35, 0.33)
+life_shine = 0.3
+life_sparkle_key = Vector4(25.0, 65.0, 0.35, 0.28)
+life_sparkle = 1.2
