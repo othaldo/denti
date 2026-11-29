@@ -2,14 +2,23 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
-## Unveröffentlicht
+## 0.11.0 — 29.11.2026
+
+- **Dash auf der Leertaste:** Der Wurzelsprung liegt jetzt auf der Leertaste statt auf Shift. Häufiges Shift-Drücken öffnete unter Windows die Einrastfunktion.
+
+- **Frostwächter und Spültechniker überarbeitet:** Die Eiswand steht nach jedem Dash quer hinter Denti, wie eine zugeschlagene Tür vor der Horde, statt entlang des Dashwegs. Durch die Spülspur fließt jetzt immer Strom und trifft alle Gegner darauf; der Skill Kurzschluss lässt eine geschlossene Schleife sofort explodieren. Neues Wacht-Talent **Bollwerk**: Eiswände halten auch gegnerische Geschosse auf.
 
 - **Arenen nach Story-Orten:** Jedes Areal ist jetzt ein gemaltes Gelände um eine Lichtung: Kissenberg, Schokoladenfels, Rohrgeflecht mit Säurebecken, Kristallpalast und Zahntempel. Der freie Run wechselt alle fünf Wellen den Ort entlang der Story; im Endlosmodus folgt der Tempel. Die Ränder leben: Gold glänzt, Efeu raschelt, Säure pulsiert, Kristalle blitzen, dazu ziehen Federn, Dampf und Blasen vorbei. Die untere Kante steht vor dem Boden, Denti läuft nicht mehr auf die Mauer. [Details](docs/ARENA_THEMES.md).
+
 - **Nachteile treffen fremde Builds:** 31 Items kosten jetzt Werte, die ein anderer Build braucht: Nahkampf-Items kosten Fernschaden, Fernkampf-Items Nahschaden, Tank-Items Zahnflutsch, Economy-Items Leben statt Schaden. Reine Builds zahlen dadurch oft nichts, gemischte Builds schon. [Regeln](docs/ITEM_BUILD_EXPANSION.md).
 
 - **Gezieltere Shop-Angebote:** Gekaufte Items lenken den Shop nur noch über ihren Kern-Tag. Bisher galt nach wenigen Käufen fast jedes Item als passend.
 
 - **13 neue Build-Items:** Behandlungsstuhl, Zahnfee-Glitzer, Langsamer Bohrer, Betäubungsspritze, Lückenzahn, Komplettgebiss, Veneer-Glasur, Würfelbecher, Trophäenzahn und Wurzelbehandlung. Pflaster, Kerbholzzahn und Bossbezwinger werden über Tode, Kills und Eliten freigeschaltet und haben keinen Nachteil.
+
+- **Waffenränge und 204 Achievements:** Jede Waffe zählt ihre Kills über alle Runs. Vier Ränge bis 50.000 Kills schalten Abzeichen und kosmetische Waffen-Finishes frei. Neun Kategorien Achievements mit eigenem Erfolge-Tab; das Run-Ende zeigt die nächsten Ziele.
+
+- **Neues Run-Ende:** Die Auswertung zeigt vier Kernzahlen als Kacheln, die stärksten Waffen als Anteilsbalken und den Rest in einer ruhigen Zeile.
 
 - **Zahnfee-Pfand repariert:** Der Zerlegebonus wirkte nicht mehr, seit Upgrade-Kapseln zu Verzauberungspunkten werden. Jetzt bringt jede eingesammelte Kapsel +2 Münzen.
 

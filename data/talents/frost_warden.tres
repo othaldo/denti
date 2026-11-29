@@ -371,12 +371,14 @@ row = 2
 max_ranks = 4
 [sub_resource type="Resource" id="N44"]
 script = ExtResource("2")
-id = &"frost_b2_free_22"
-free_attribute = true
+id = &"frost_bulwark"
+display_name = "Bollwerk"
+description = "Eiswände halten auch gegnerische Geschosse auf."
 branch = 2
 row = 2
 column = 2
-max_ranks = 5
+effects = {"wall_bulwark": 1.0}
+icon_index = 156
 [sub_resource type="Resource" id="N45"]
 script = ExtResource("2")
 id = &"frost_b2_free_30"

@@ -3,6 +3,9 @@ extends Control
 
 signal action_requested(id: StringName)
 
+## Credits stay implemented but hidden from players for now.
+const SHOW_CREDITS := false
+
 var logo: TextureRect
 var hero: TextureRect
 var column: VBoxContainer
@@ -85,7 +88,7 @@ func configure(is_pause: bool, can_continue: bool, run_context: String, code_unl
 	if not is_pause: _action(&"settings", "Einstellungen", utilities, false, true)
 	_action(&"achievements", "Achievements", utilities, false, true)
 	_action(&"dentipedia", "Dentipedia", utilities, false, true)
-	if not is_pause: _action(&"credits", "Credits", utilities, false, true)
+	if SHOW_CREDITS and not is_pause: _action(&"credits", "Credits", utilities, false, true)
 	if test_run: _action(&"test_restart", "Test neu starten", utilities, false, true)
 	extra = HBoxContainer.new()
 	extra.add_theme_constant_override("separation", 12)

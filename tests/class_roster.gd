@@ -158,10 +158,16 @@ func _rinser() -> void:
 	var first := _enemy(Vector2(-90, 0))
 	var second := _enemy(Vector2(-30, 10))
 	rinser.wet_tick = 0.0
+	rinser.current_tick = RinserSkills.CURRENT_TICK
 	rinser.advance(0.01)
 	check(first.wet_time > 0.0 and rinser.on_trail_enemy(first) and rinser.on_trail_enemy(second), "enemies on the trail are not wet")
+	# Strom flows without any loop or hit.
+	check(second.health == 10000.0, "current ticked before its rhythm")
+	rinser.advance(RinserSkills.CURRENT_TICK)
+	check(first.health < 10000 and second.health < 10000, "current did not flow through enemies on the trail")
+	var before_arc := second.health
 	rinser.on_weapon_hit(first, WeaponCatalog.by_id(&"turbo_drill"), 20.0)
-	check(second.health < 10000, "a hit on the trail did not arc to another enemy on it")
+	check(second.health < before_arc, "a hit on the trail did not arc to another enemy on it")
 	var health := first.health
 	game.player.dash.direction = Vector2.RIGHT
 	rinser.on_dash_started()
@@ -179,19 +185,21 @@ func _rinser() -> void:
 	for step in 14:
 		game.player.global_position = centre + Vector2.from_angle(step * TAU / 12.0) * 90.0
 		rinser.advance(0.15)
-	check(not rinser.loop.is_empty() or inside.health < 10000, "closing a loop did not start Kurzschluss")
-	for tick in 3: rinser.advance(0.5)
-	check(inside.health < 10000, "Kurzschluss did not hit an enemy inside the loop")
+	check(rinser.loop_cooldown > 0.0 and inside.health < 10000, "closing a loop did not explode inside it")
 	game.player.global_position = origin
 	await _clear_enemies()
 
 func _frost() -> void:
 	var frost: FrostSkills = _use(&"frost_warden", {"skill_shatter": 1.0, "skill_icearmor": 1.0})
 	var origin: Vector2 = game.player.global_position
-	frost.dash_start = origin + Vector2(100, -100)
+	frost.dash_start = origin + Vector2(-50, 0)
 	var shields: int = game.player.stats.shield_charges
-	frost.on_dash_ended(origin, origin + Vector2(100, 100))
+	frost.on_dash_ended(origin, origin + Vector2(100 + FrostSkills.WALL_BEHIND, 0))
 	check(frost.walls.size() == 1 and game.player.stats.shield_charges == mini(shields + 1, 5), "dash did not raise an ice wall with Eispanzer")
+	# The wall stands across the dash, just behind its end.
+	var wall: Dictionary = frost.walls[0]
+	var span: Vector2 = wall.b - wall.a
+	check(absf(span.x) < 0.01 and is_equal_approx(span.length(), frost.wall_span()) and is_equal_approx(wall.a.lerp(wall.b, 0.5).x, origin.x + 100), "ice wall is not perpendicular behind the dash end: %s %s" % [wall.a, wall.b])
 	var blocked := _enemy(Vector2(102, 0))
 	frost.advance(0.05)
 	var gap := absf(blocked.global_position.x - (origin.x + 100))
@@ -226,6 +234,16 @@ func _frost() -> void:
 	frost.advance(0.02)
 	check(frost.shards.size() == count * 2, "Lawine did not double the shards")
 	await _clear_enemies()
+	# Bollwerk: walls stop enemy projectiles; without it shots fly through.
+	var pool := game.get_node("EnemyProjectiles") as EnemyProjectilePool
+	for bulwark in [false, true]:
+		frost = _use(&"frost_warden", {"wall_bulwark": 1.0} if bulwark else {})
+		frost.walls.append({"a": origin + Vector2(200, -120), "b": origin + Vector2(200, 120), "time": 2.0})
+		var shot := pool.acquire()
+		shot.launch(origin + Vector2(205, 0), Vector2.LEFT, 10.0, 5.0, game.player)
+		frost.advance(0.02)
+		check(shot.is_physics_processing() != bulwark, "Bollwerk projectile blocking wrong (talent %s)" % bulwark)
+		if shot.is_physics_processing(): shot.shatter()
 
 func _snapshots() -> void:
 	var states: Dictionary = game.player.save_skill_modules()

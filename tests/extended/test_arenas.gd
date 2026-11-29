@@ -52,7 +52,8 @@ func _run() -> void:
 	for visit in 2:
 		_button(menu, "Einstellungen").pressed.emit()
 		_button(menu, "Zurück").pressed.emit()
-	_button(menu, "Credits").pressed.emit()
+	check(_button(menu, "Credits") == null, "hidden credits appeared in the main menu")
+	_button(menu, "Dentipedia").pressed.emit()
 	_button(menu, "Zurück").pressed.emit()
 	check(session.settings_visit_streak == 0, "another main-menu page did not reset the settings streak")
 	for visit in 7:

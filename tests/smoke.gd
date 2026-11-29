@@ -271,12 +271,8 @@ func _run() -> void:
 		return
 	var end_panel: ChoicePanel = game.get_node("ChoicePanel")
 	end_panel._on_choice_pressed(1)
-	if end_panel.mode != &"credits" or end_panel.title_label.text != "Credits":
-		_fail("credits did not open from the end screen")
-		return
-	end_panel._on_choice_pressed(0)
-	if end_panel.mode != &"end" or not end_panel.visible or not end_panel.buttons[1].visible:
-		_fail("returning from credits did not restore the end screen")
+	if end_panel.buttons[1].visible or end_panel.mode != &"end":
+		_fail("hidden credits were reachable from the end screen")
 		return
 	paused = false
 	print("Denti smoke test passed")

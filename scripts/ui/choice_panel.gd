@@ -33,6 +33,12 @@ var relic_options: Array[RelicData] = []
 var end_recap: Dictionary = {}
 var block_controller_accept := false
 var end_notices: RunEndNotices
+var result_header: HBoxContainer
+var result_hero: RunResultHero
+var result_view: RunResultView
+var result_glow: TextureRect
+var dialog_surface: StyleBox
+var result_surface: StyleBoxFlat
 
 @onready var results := $Root/Center/Results as BoxContainer
 @onready var legacy_panel: PanelContainer = $Root/Center/Results/Panel
@@ -48,10 +54,14 @@ func _ready() -> void:
 	$Root.theme = DentiUIStyle.make_theme()
 	$Root/Dim.color = Color(0.12, 0.06, 0.13, 0.78)
 	DentiUIStyle.style_dialog(legacy_panel)
+	dialog_surface = legacy_panel.get_theme_stylebox("panel")
+	result_surface = dialog_surface.duplicate()
+	result_surface.set_border_width_all(2)
 	legacy_margin.get_node("Rows/LevelActions").hide()
 	end_notices = RunEndNotices.new()
 	end_notices.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	results.add_child(end_notices)
+	_build_result_layout()
 	legacy_panel.minimum_size_changed.connect(_fit_end_notices)
 	for index in UPGRADE_COUNT:
 		legacy_buttons.append(legacy_cards.get_child(index))
@@ -100,6 +110,45 @@ func _ready() -> void:
 	ControllerPrompt.bind(reroll_button, &"ui_reroll", false)
 	stage.set_meta("controller_shortcuts", _controller_shortcuts)
 	get_node("/root/GameInput").changed.connect(_update_layout)
+
+func _build_result_layout() -> void:
+	# A soft outcome-coloured glow behind the result; gold for victories, coral for defeats.
+	result_glow = TextureRect.new()
+	result_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	result_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.45)
+	texture.fill_to = Vector2(0.5, 1.05)
+	result_glow.texture = texture
+	result_glow.hide()
+	$Root.add_child(result_glow)
+	$Root.move_child(result_glow, $Root/Dim.get_index() + 1)
+	var rows := legacy_title.get_parent()
+	result_header = HBoxContainer.new()
+	result_header.alignment = BoxContainer.ALIGNMENT_CENTER
+	result_header.add_theme_constant_override("separation", 18)
+	rows.add_child(result_header)
+	rows.move_child(result_header, legacy_title.get_index())
+	result_hero = RunResultHero.new()
+	result_hero.custom_minimum_size = Vector2(120, 120)
+	result_header.add_child(result_hero)
+	var heading := VBoxContainer.new()
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	heading.add_theme_constant_override("separation", 2)
+	result_header.add_child(heading)
+	legacy_title.reparent(heading)
+	legacy_subtitle.reparent(heading)
+	result_view = RunResultView.new()
+	rows.add_child(result_view)
+	rows.move_child(result_view, result_header.get_index() + 1)
 
 func _controller_shortcuts() -> Dictionary:
 	return {&"ui_reroll": "Würfeln · %s" % reroll_button.text} if mode == &"upgrade" and not reroll_button.disabled else {}
@@ -180,13 +229,35 @@ func _update_layout() -> void:
 			panel_width = minf(extent.x - 24, 1180) - _end_notices_width() - results.get_theme_constant("separation")
 	legacy_panel.custom_minimum_size = Vector2(panel_width, 0)
 	var compact := panel_width < 576 or extent.y < 600
-	title_label.add_theme_font_size_override("font_size", 22 if compact else 30)
+	var ending := mode == &"end"
+	var celebrating := end_won or bool(end_recap.get("base_victory", false))
+	var short_view := extent.y < 420
+	if ending:
+		legacy_portrait.visible = false
+		result_view.layout(panel_width, short_view, not (results.vertical and end_notices.visible) and extent.y >= 560)
+	result_view.visible = ending and result_view.has_meta("has_stats")
+	result_header.alignment = BoxContainer.ALIGNMENT_BEGIN if ending else BoxContainer.ALIGNMENT_CENTER
+	result_hero.visible = ending and not short_view
+	result_hero.custom_minimum_size = Vector2.ONE * (56.0 if panel_width < 340 else (72.0 if compact else 132.0))
+	for label: Label in [title_label, subtitle_label]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if result_hero.visible else HORIZONTAL_ALIGNMENT_CENTER
+	# Long titles wrap beside the hero on phones instead of widening the panel.
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if ending and result_hero.visible and panel_width < 420 else TextServer.AUTOWRAP_OFF
+	title_label.add_theme_font_size_override("font_size", ((22 if panel_width < 340 else 26) if compact else 42) if ending else (22 if compact else 30))
+	title_label.add_theme_color_override("font_color", (DentiUIStyle.GOLD if celebrating else DentiUIStyle.INK) if ending else DentiUIStyle.INK)
 	subtitle_label.visible = true
 	subtitle_label.custom_minimum_size.y = 0
 	subtitle_label.add_theme_font_size_override("font_size", 14 if compact else 17)
+	subtitle_label.add_theme_color_override("font_color", DentiUIStyle.MUTED if ending else DentiUIStyle.TEXT)
+	result_glow.visible = ending
+	result_surface.border_color = (DentiUIStyle.GOLD if celebrating else DentiUIStyle.LINE)
+	legacy_panel.add_theme_stylebox_override("panel", result_surface if ending else dialog_surface)
+	result_glow.modulate = Color(DentiUIStyle.GOLD, 0.22) if celebrating else Color(DentiUIStyle.CORAL, 0.14)
+	$Root/Dim.color = Color(0.07, 0.05, 0.09, 0.93) if ending else Color(0.12, 0.06, 0.13, 0.78)
 	for edge in ["left", "right", "top", "bottom"]:
-		legacy_margin.add_theme_constant_override("margin_" + edge, 8 if compact else 14)
-	cards.columns = 2 if mode == &"end" else 1
+		legacy_margin.add_theme_constant_override("margin_" + edge, 8 if compact else (26 if ending else 14))
+	var shown_actions := buttons.filter(func(button: UpgradeCard) -> bool: return button.visible).size()
+	cards.columns = (shown_actions if not compact and shown_actions <= 3 else 2) if mode == &"end" else 1
 	cards.add_theme_constant_override("h_separation", 8 if compact else 12)
 	cards.add_theme_constant_override("v_separation", 8 if compact else 12)
 	if mode == &"end":
@@ -199,6 +270,8 @@ func _update_layout() -> void:
 			buttons[index].text = labels[index]
 			buttons[index].set_meta("controller_action_label", labels[index])
 		_fit_end_notices()
+		# Tiles and fonts shrink in the same pass; sort again so the panel follows its new minimum.
+		results.queue_sort()
 	ControllerFocus.style_buttons(legacy_panel, get_node("/root/GameInput").navigation_active)
 
 
@@ -271,13 +344,28 @@ func show_end(won: bool, coins: int, recap: Dictionary = {}) -> void:
 	end_coins = coins
 	end_recap = recap.duplicate(true)
 	end_notices.present(end_recap)
+	var celebrating := won or bool(recap.get("base_victory", false))
+	result_hero.present(ClassCatalog.by_id(StringName(str(recap.get("class_id", "")))), celebrating)
+	if result_view.present(end_recap, coins, _weapon_name, _proc_name): result_view.set_meta("has_stats", true)
+	else: result_view.remove_meta("has_stats")
 	_display_end()
+
+
+func _end_title() -> String:
+	if not end_won and bool(end_recap.get("endless_enabled", false)) and bool(end_recap.get("base_victory", false)):
+		return "Endlich Feierabend!"
+	return "Strahlend sauber!" if end_won else "Denti ist ausgefallen!"
+
+
+func _weapon_name(id: StringName) -> String:
+	var weapon := WeaponCatalog.by_id(id)
+	return weapon.display_name if weapon != null else str(id).replace("_", " ").capitalize()
 
 
 func _display_end(from_credits := false) -> void:
 	_use_legacy(&"end")
 	current_upgrades.clear()
-	title_label.text = "Endlos beendet!" if not end_won and bool(end_recap.get("endless_enabled", false)) else ("Alle huldigen Denti!" if end_won else "Denti ist ausgefallen!")
+	title_label.text = _end_title()
 	var can_continue := end_won and not bool(end_recap.get("endless_enabled", false)) and int(end_recap.get("wave_reached", 0)) == WaveController.MAX_WAVES
 	buttons[0].show_action("Noch einmal spielen", not can_continue)
 	buttons[1].show_action("Credits")
@@ -285,6 +373,7 @@ func _display_end(from_credits := false) -> void:
 	buttons[2].show_action("Hauptmenü")
 	buttons[3].show_action("Endlos weiterspielen", true)
 	for index in 3: buttons[index].show()
+	buttons[1].visible = MenuHome.SHOW_CREDITS
 	buttons[3].visible = can_continue
 	buttons[3].tooltip_text = "Mit diesem Build in Welle 21 weiterspielen. Dein Sieg bleibt erhalten."
 	cards.move_child(buttons[3], 0)
@@ -314,55 +403,26 @@ func _on_choice_pressed(index: int) -> void:
 			if index == 0:
 				visible = false
 				restart_requested.emit()
-			elif index == 1: _show_credits()
+			elif index == 1 and buttons[1].visible: _show_credits()
 			elif index == 2: main_menu_requested.emit()
 			elif index == 3 and buttons[3].visible: endless_requested.emit()
 		&"credits": _display_end(true)
 
 
-func _end_summary(won: bool, coins: int, recap: Dictionary, compact: bool) -> String:
+func _end_summary(won: bool, coins: int, recap: Dictionary, _compact: bool) -> String:
 	var run: Dictionary = recap.get("telemetry", {})
 	if run.is_empty():
 		return "Run beendet · %d Münzen übrig" % coins
-	var elapsed := maxi(roundi(float(run.get("elapsed", 0.0))), 0)
-	var minutes := floori(float(elapsed) / 60.0)
-	var seconds := elapsed % 60
-	var outcome := "Sieg" if won or bool(recap.get("base_victory", false)) else "Niederlage"
-	if compact:
-		return "%s · %s\nWelle %d · Level %d · %02d:%02d\n%d Kills · %d Münzen übrig%s" % [outcome, DifficultyCatalog.by_id(StringName(str(recap.get("difficulty_id", "normal")))).display_name, int(recap.get("wave_reached", 0)), int(recap.get("final_level", 1)), minutes, seconds, int(run.get("kills", 0)), coins, "\nSieg in Welle 20 bleibt erhalten." if bool(recap.get("endless_enabled", false)) else ""]
-	var lines: PackedStringArray = [
-		"%s auf %s · Welle %d · Level %d · %02d:%02d Minuten" % [outcome, DifficultyCatalog.by_id(StringName(str(recap.get("difficulty_id", "normal")))).display_name, int(recap.get("wave_reached", 0)), int(recap.get("final_level", 1)), minutes, seconds],
-		"%s Gegner besiegt · %s Bosse · %s Gesamtschaden" % [
-			_format_number(int(run.get("kills", 0))), _format_number(int(run.get("bosses_defeated", 0))), _format_number(roundi(float(run.get("total_damage", 0.0))))],
-		"%s Schaden erlitten · %s XP · %s Münzen gesammelt (%s übrig)" % [
-			_format_number(roundi(float(run.get("damage_taken", 0.0)))), _format_number(int(run.get("xp_collected", 0))),
-			_format_number(int(run.get("coins_collected", 0))), _format_number(coins)],
-		"Upgrade-Kapseln: %d gefunden · %d behalten · %d zerlegt" % [
-			int(run.get("chests_found", 0)), int(run.get("chests_kept", 0)), int(run.get("chests_scrapped", 0))],
-	]
-	var weapon_damage: Dictionary = run.get("weapon_damage", {})
-	var weapon_total := 0.0
-	for amount in weapon_damage.values():
-		weapon_total += float(amount)
-	var weapon_ids: Array = weapon_damage.keys()
-	weapon_ids.sort_custom(func(a: Variant, b: Variant) -> bool: return float(weapon_damage[a]) > float(weapon_damage[b]))
-	if not weapon_ids.is_empty():
-		lines.append("Waffenschaden")
-		for id in weapon_ids.slice(0, mini(3, weapon_ids.size())):
-			var weapon := WeaponCatalog.by_id(StringName(str(id)))
-			var weapon_name := weapon.display_name if weapon != null else str(id).replace("_", " ").capitalize()
-			var amount := float(weapon_damage[id])
-			var share := roundi(amount * 100.0 / maxf(weapon_total, 1.0))
-			lines.append("%s · %s Schaden · %d%%" % [weapon_name, _format_number(roundi(amount)), share])
-	var proc_damage: Dictionary = run.get("proc_damage", {})
-	var proc_ids: Array = proc_damage.keys()
-	proc_ids.sort_custom(func(a: Variant, b: Variant) -> bool: return float(proc_damage[a]) > float(proc_damage[b]))
-	if not proc_ids.is_empty():
-		var proc_lines := PackedStringArray()
-		for id in proc_ids.slice(0, mini(2, proc_ids.size())):
-			proc_lines.append("%s %s" % [_proc_name(StringName(str(id))), _format_number(roundi(float(proc_damage[id])))])
-		lines.append("Synergien · " + " · ".join(proc_lines))
-	return "\n".join(lines)
+	# The tiles below carry the numbers; this line only names the outcome.
+	var parts := PackedStringArray([
+		"Sieg" if won or bool(recap.get("base_victory", false)) else "Niederlage",
+		DifficultyCatalog.by_id(StringName(str(recap.get("difficulty_id", "normal")))).display_name,
+		"Level %d" % int(recap.get("final_level", 1)),
+	])
+	var profile := ClassCatalog.by_id(StringName(str(recap.get("class_id", ""))))
+	if profile != null: parts.insert(1, profile.display_name)
+	if bool(recap.get("endless_enabled", false)): parts.append("Endlos")
+	return " · ".join(parts)
 
 
 func _proc_name(id: StringName) -> String:
@@ -376,16 +436,6 @@ func _proc_name(id: StringName) -> String:
 		"pilgrim_compass": "Kompasssprung",
 	}
 	return str(labels.get(str(id), str(id).replace("_", " ").capitalize()))
-
-
-func _format_number(value: int) -> String:
-	var digits := str(absi(value))
-	var grouped := ""
-	for index in digits.length():
-		if index > 0 and (digits.length() - index) % 3 == 0:
-			grouped += "."
-		grouped += digits.substr(index, 1)
-	return "-" + grouped if value < 0 else grouped
 
 
 func _show_credits() -> void:

@@ -1432,6 +1432,7 @@ func _save_completed_report(won: bool) -> void:
 func _run_recap_data() -> Dictionary:
 	return {
 		"player_stats": player.stats.to_save_data(),
+		"class_id": str(player.stats.class_data.id),
 		"difficulty_id": str(wave.difficulty_id),
 		"endless_enabled": wave.endless_enabled,
 		"base_victory": base_victory,

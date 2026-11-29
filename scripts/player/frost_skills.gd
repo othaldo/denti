@@ -1,9 +1,10 @@
 class_name FrostSkills
 extends ClassSkillModule
 
-## Frostwächter: "Bis hierhin und nicht weiter". Every dash leaves an ice wall
-## along its path. Ordinary enemies cannot cross it: they pile up in front,
+## Frostwächter: "Bis hierhin und nicht weiter". Every dash raises an ice wall
+## behind Denti, at a right angle to the dash, like a door slammed on the horde. Ordinary enemies cannot cross it: they pile up in front,
 ## get chilled and, after a moment, brittle. Bosses break walls on contact.
+## Bollwerk: walls also stop enemy projectiles.
 ## Skills: Zerschmettern (hits shatter brittle enemies into splinters),
 ## Frostwelle (expiring walls burst), Eispanzer (a new wall grants a shield).
 
@@ -11,6 +12,11 @@ const WALL_SECONDS := 3.0
 const WALL_LIMIT := 3
 const WALL_HALF := 18.0
 const WALL_MIN_LENGTH := 12.0
+## The wall stands this far behind the dash end so Denti is never inside it.
+const WALL_BEHIND := 40.0
+## Wall span relative to the dash distance; Weite Wand lengthens both.
+const WALL_SPAN_SHARE := 1.2
+const WALL_MIN_SPAN := 120.0
 const CHILL_SECONDS := 0.6
 const BRITTLE_AFTER := 1.0
 const BRITTLE_FAST := 0.6
@@ -71,9 +77,19 @@ func wall_seconds() -> float:
 func on_dash_started() -> void:
 	dash_start = player.global_position
 
+func wall_span() -> float:
+	return maxf(player.dash.distance() * WALL_SPAN_SHARE, WALL_MIN_SPAN)
+
+## The wall crosses the dash at a right angle just behind its end.
+func wall_for_dash(start: Vector2, end: Vector2) -> Dictionary:
+	var direction := start.direction_to(end)
+	var centre := end - direction * WALL_BEHIND
+	var half := direction.orthogonal() * wall_span() * 0.5
+	return {"a": centre - half, "b": centre + half, "time": wall_seconds()}
+
 func on_dash_ended(_start: Vector2, end: Vector2) -> void:
 	if not active() or dash_start.distance_to(end) < WALL_MIN_LENGTH: return
-	walls.append({"a": dash_start, "b": end, "time": wall_seconds()})
+	walls.append(wall_for_dash(dash_start, end))
 	while walls.size() > WALL_LIMIT: walls.pop_front()
 	support(&"class_frost_walls")
 	if power("skill_icearmor") > 0.0 and armor_cooldown <= 0.0:
@@ -110,6 +126,23 @@ func _hold(delta: float) -> void:
 		if spike_tick <= 0.0:
 			spike_tick = SPIKE_TICK
 			for id in touching: touching[id].take_damage(scaled(SPIKE_DAMAGE), null, false, &"class_frost")
+
+## Bollwerk: enemy projectiles touching a wall shatter on it.
+func _block_projectiles() -> int:
+	var projectiles := player.get_parent().get_node_or_null("EnemyProjectiles")
+	if projectiles == null: return 0
+	var blocked := 0
+	for projectile in projectiles.get_children():
+		if not projectile is AcidProjectile or not projectile.is_physics_processing(): continue
+		var at: Vector2 = projectile.global_position
+		for wall in walls:
+			var reach: float = WALL_HALF + projectile.visual_radius
+			if at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, wall.a, wall.b)) > reach * reach: continue
+			projectile.shatter()
+			if blocked < 6: ElementImpactBatch.emit_from(player, &"ice", at, -projectile.direction, 18.0, false)
+			blocked += 1
+			break
+	return blocked
 
 ## Zerschmettern: a hit on a brittle enemy shatters it into splinters.
 func on_weapon_hit(enemy: Enemy, _weapon: WeaponData, dealt: float) -> void:
@@ -190,6 +223,7 @@ func advance(delta: float) -> void:
 			brittle[id] = float(brittle[id]) - delta
 			if brittle[id] <= 0.0 or not is_instance_valid(instance_from_id(id)): brittle.erase(id)
 		_hold(delta)
+		if power("wall_bulwark") > 0.0 and not walls.is_empty(): _block_projectiles()
 		for index in range(walls.size() - 1, -1, -1):
 			walls[index].time -= delta
 			if walls[index].time <= 0.0:

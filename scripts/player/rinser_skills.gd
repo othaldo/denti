@@ -2,9 +2,10 @@ class_name RinserSkills
 extends ClassSkillModule
 
 ## Spültechniker: "Erst wischen, dann zünden". Walking leaves a short rinse
-## trail; enemies on it are wet. A weapon hit on an enemy standing on the trail
-## arcs to other enemies on the trail, and every dash surges the whole trail.
-## Skills: Kurzschluss (closing a loop pulses everything inside), Schwall (the
+## trail; enemies on it are wet and current flows through it all the time. A
+## weapon hit on an enemy standing on the trail arcs to other enemies on the
+## trail, and every dash surges the whole trail.
+## Skills: Kurzschluss (closing a loop explodes inside it), Schwall (the
 ## dash shoves wet enemies), Notdusche (emergency wave at low health).
 
 const SEGMENT_STEP := 26.0
@@ -18,13 +19,19 @@ const ARC_SHARE := 0.35
 const ARC_COOLDOWN := 0.25
 const SURGE_BASE := 12.0
 const SURGE_RANGED := 1.0
+## Strom: the trail zaps everything on it in a steady rhythm.
+const CURRENT_TICK := 0.5
+const CURRENT_BASE := 3.0
+const CURRENT_RANGED := 0.25
+const CURRENT_FLOW := 6.0
 const LOOP_CLOSE := 40.0
 const LOOP_AGE := 1.5
 const LOOP_COOLDOWN := 3.0
-const LOOP_PULSES := 2
-const LOOP_INTERVAL := 2.0
-const PULSE_BASE := 20.0
-const PULSE_RANGED := 1.2
+const BOOM_BASE := 30.0
+const BOOM_RANGED := 1.6
+const BOOM_MIN_RADIUS := 70.0
+const BOOM_MAX_RADIUS := 160.0
+const BOOM_SECONDS := 0.4
 const GROUND_HITS := 5
 const GROUND_COOLDOWN := 8.0
 const SURGE_PUSH := 60.0
@@ -44,6 +51,8 @@ var trail: Array[Dictionary] = []
 var last_drop := Vector2.INF
 var wet_tick := 0.0
 var arc_cooldown := 0.0
+var current_tick := 0.0
+var current_phase := 0.0
 var loop_cooldown := 0.0
 var loop: Dictionary = {}
 var ground_cooldown := 0.0
@@ -60,6 +69,8 @@ func reset_wave() -> void:
 	last_drop = Vector2.INF
 	wet_tick = 0.0
 	arc_cooldown = 0.0
+	current_tick = 0.0
+	current_phase = 0.0
 	loop_cooldown = 0.0
 	loop = {}
 	ground_cooldown = 0.0
@@ -81,7 +92,8 @@ func _drop(at: Vector2) -> void:
 	last_drop = at
 	if power("skill_short") > 0.0 and loop_cooldown <= 0.0: _check_loop(at)
 
-## Kurzschluss: the new segment touches an old one, closing a loop.
+## Kurzschluss: the new segment touches an old one, closing a loop; the loop
+## explodes at once.
 func _check_loop(at: Vector2) -> void:
 	for index in trail.size() - 1:
 		var segment := trail[index]
@@ -94,13 +106,14 @@ func _check_loop(at: Vector2) -> void:
 		centre /= maxf(count, 1)
 		var radius := 0.0
 		for inner in range(index, trail.size()): radius = maxf(radius, centre.distance_to(trail[inner].at))
-		loop = {"at": centre, "radius": radius + TRAIL_RADIUS, "pulses": LOOP_PULSES, "time": 0.0}
+		loop = {"at": centre, "radius": clampf(radius + TRAIL_RADIUS, BOOM_MIN_RADIUS, BOOM_MAX_RADIUS), "time": BOOM_SECONDS}
 		loop_cooldown = LOOP_COOLDOWN
+		_boom()
 		support(&"class_rinse_loops")
 		return
 
-func _pulse() -> void:
-	var amount := scaled((PULSE_BASE + maxf(player.stats.ranged_damage, 0.0) * PULSE_RANGED) * (1.5 if power("short_power") > 0.0 else 1.0))
+func _boom() -> void:
+	var amount := scaled((BOOM_BASE + maxf(player.stats.ranged_damage, 0.0) * BOOM_RANGED) * (1.5 if power("short_power") > 0.0 else 1.0))
 	var hits := 0
 	for enemy in player.nearby_enemies(loop.at, loop.radius):
 		if not enemy.is_targetable(): continue
@@ -111,6 +124,16 @@ func _pulse() -> void:
 		ground_cooldown = GROUND_COOLDOWN
 		player.stats.grant_shield(1)
 	flash(loop.at, loop.radius, SPARK)
+	ElementImpactBatch.emit_from(player, &"electric", loop.at, Vector2.RIGHT, loop.radius * 0.5, true)
+
+## Strom: every tick zaps all enemies standing on the trail.
+func _current() -> void:
+	if on_trail.is_empty(): return
+	var amount := scaled((CURRENT_BASE + maxf(player.stats.ranged_damage, 0.0) * CURRENT_RANGED) * (1.0 + 0.1 * power("rinse_copper")))
+	for id in on_trail.keys():
+		var enemy := instance_from_id(id) as Enemy
+		if not is_instance_valid(enemy) or not enemy.is_targetable(): continue
+		enemy.take_damage(amount, null, false, &"class_rinse")
 
 func on_trail_enemy(enemy: Enemy) -> bool:
 	return on_trail.has(enemy.get_instance_id())
@@ -181,13 +204,14 @@ func advance(delta: float) -> void:
 		if wet_tick <= 0.0:
 			wet_tick = WET_TICK
 			_soak()
+		current_phase = fmod(current_phase + delta * CURRENT_FLOW, 1000.0)
+		current_tick -= delta
+		if current_tick <= 0.0:
+			current_tick = CURRENT_TICK
+			_current()
 		if not loop.is_empty():
 			loop.time -= delta
-			if loop.time <= 0.0:
-				_pulse()
-				loop.pulses -= 1
-				loop.time = LOOP_INTERVAL
-				if loop.pulses <= 0: loop = {}
+			if loop.time <= 0.0: loop = {}
 		if power("skill_shower") > 0.0 and shower_cooldown <= 0.0:
 			var threshold := SHOWER_STONE if power("shower_stone") > 0.0 else SHOWER_THRESHOLD
 			if player.stats.health <= player.stats.max_health * threshold: _shower()
@@ -212,11 +236,17 @@ func _draw() -> void:
 		for segment in trail: points.append(to_local(segment.at))
 		draw_polyline(points, Color(WATER, 0.16), TRAIL_RADIUS * 1.4, true)
 		draw_polyline(points, Color(WATER, 0.55), 3.0, true)
+		# Sparks run along the trail: current is always flowing.
+		for index in range(trail.size() - 1):
+			var t := fmod(current_phase + float(index) * 0.37, 1.0)
+			if (index + int(current_phase)) % 3 != 0: continue
+			draw_circle(points[index].lerp(points[index + 1], t), 3.0, Color(SPARK, 0.9))
 	# Foam flakes with bubbles on the wet trail.
 	for segment in trail:
 		SkillPuffs.draw_cloud(self, to_local(segment.at), TRAIL_RADIUS, FOAM_STYLE, float(segment.age), float(segment.time), SkillPuffs.seed_for(segment.at))
 	if not loop.is_empty():
-		draw_arc(to_local(loop.at), loop.radius, 0.0, TAU, 48, Color(SPARK, 0.6), 3.0, true)
+		var grow := 1.0 - clampf(float(loop.time) / BOOM_SECONDS, 0.0, 1.0)
+		draw_arc(to_local(loop.at), loop.radius * (0.6 + 0.4 * grow), 0.0, TAU, 48, Color(SPARK, 0.8 * (1.0 - grow)), 4.0, true)
 	draw_effects()
 
 func save_data() -> Dictionary:

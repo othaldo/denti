@@ -48,7 +48,7 @@ Das Projekt mit **Godot 4.7** öffnen und mit **F5** starten. Unter Linux geht e
 | Eingabe | Aktion |
 | --- | --- |
 | WASD oder Pfeiltasten | Denti bewegen |
-| Shift | Wurzelsprung: Dash in Bewegungsrichtung, sonst zuletzt verwendete Richtung |
+| Leertaste | Wurzelsprung: Dash in Bewegungsrichtung, sonst zuletzt verwendete Richtung |
 | Escape | Kartendetails schließen; sonst Pause, Stats und Einstellungen öffnen |
 | F3 (Debug-Build) | Kampf-Telemetrie ein- und ausblenden |
 | F4 (lokaler Debug-Build) | Testmenü: Klasse, Waffen, Items, Münzen, Stats und Wellen |
@@ -86,9 +86,9 @@ Jede Klasse hat eigene Wurzeln, Startwerte, einen klaren Nachteil und einen eige
 | --- | --- | --- |
 | Good Old Molar | Generalist mit 6 Wurzeln und freier Waffenwahl; Skills lassen alle Waffen gleichzeitig oder im Gleichtakt feuern. | sofort |
 | Assassine | Dash zieht eine Giftschneise; 4 Wurzeln. | Run ab Welle 10 mit Gift-Waffe beenden |
-| Spültechniker | Nasse Laufspur, Strom folgt ihr. | … mit Wasser-Waffe |
+| Spültechniker | Nasse Laufspur, durch die ständig Strom fließt. | … mit Wasser-Waffe |
 | Glutzahn | Hitze aufbauen und in der Horde ausbrechen. | … mit Feuer-Waffe |
-| Frostwächter | Dash zieht eine Eiswand. | … mit Eis-Waffe |
+| Frostwächter | Dash stellt eine Eiswand quer hinter Denti. | … mit Eis-Waffe |
 | Zahnfee | Eingesammelte Beute feuert Lichtsplitter. | … mit Elektro-Waffe |
 | Kräuterzahn | Der Pflanzstab setzt Salbei, Kamille und Nelke, die selbst kämpfen; bis zu drei Stäbe mit eigenem Garten. [Konzept](docs/CLASS_HERB_DRUID.md) | Run ab Welle 15 mit drei Fernkampfwaffen beenden |
 | Nekrodent | Kämpft nicht selbst, sondern führt mit dem Extraktionsstab ein Gefolge aus Milch-, Backen- und Wachzähnen. | Welle 20 auf Normal oder höher mit Blutungs- oder Gift-Waffe gewinnen |
@@ -113,6 +113,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.11.0** – Story-Arenen, Build-Items mit fremden Nachteilen, Waffenränge und 204 Achievements, Frostwächter und Spültechniker überarbeitet, Dash auf der Leertaste.
 - **0.10.0** – Laufanimation in acht Richtungen, Elementpflanzen des Kräuterzahns, neuer Soundtrack, PC-Anzeigeeinstellungen.
 - **0.9.0** – Bonusklasse Nekrodent, neue Klasse Kräuterzahn, 14 Synergie-Items, Freischaltungen über Run-Zähler und Klassensiege.
 - **0.8.x** – Sechs Klassen mit eigenem Spielprinzip, Talentbaum mit Skills und Schlüsselsteinen, Bosse geben Levelpunkte; Autosave im Hintergrund, Treffer- und Skill-Effekte.

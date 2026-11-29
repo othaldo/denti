@@ -33,6 +33,9 @@ func _run() -> void:
 			if not primary.has_focus() or primary.get_theme_stylebox("normal").bg_color != DentiUIStyle.GOLD:
 				_fail("run result does not focus its primary action")
 				return
+			if panel.title_label.text != ["Strahlend sauber!", "Endlich Feierabend!", "Denti ist ausgefallen!"][state] or not panel.result_view.visible:
+				_fail("run result lost its outcome title or stat tiles")
+				return
 			if panel.subtitle_label.text.contains("freigeschaltet") or panel.subtitle_label.text.contains("Neu:"):
 				_fail("run statistics repeat the rewards from the notices")
 				return
@@ -58,7 +61,7 @@ func _run() -> void:
 				if not last.has_focus() or not notice_bounds.encloses(last.get_global_rect()):
 					_fail("focus did not reveal the last end notice at %s" % extent)
 					return
-			for control in [panel.title_label, panel.subtitle_label] + panel.buttons:
+			for control in [panel.title_label, panel.subtitle_label, panel.result_view] + panel.result_view.tiles.get_children() + panel.buttons:
 				if control.visible and (not dialog.encloses(control.get_global_rect()) or control.size.y < control.get_minimum_size().y):
 					_fail("endless end content clipped at %s" % extent)
 					return
@@ -72,8 +75,8 @@ func _run() -> void:
 		_fail("return from credits replayed the end notices")
 		return
 	panel.show_end(false, 0)
-	if notices.visible or notices.has_entries():
-		_fail("end notices remained after a run without rewards")
+	if notices.visible or notices.has_entries() or panel.result_view.visible:
+		_fail("end notices or stat tiles remained after a run without rewards")
 		return
 	root.get_node("GameSession").reduced_ui_motion = false
 	paused = true

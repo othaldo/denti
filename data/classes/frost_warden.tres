@@ -13,12 +13,12 @@ recharge_rate = 18.0
 [resource]
 script = ExtResource("1")
 id = &"frost_warden"
-tagline = "Bis hierhin und nicht weiter: Dein Dash zieht eine Eiswand."
-play_style = Array[String](["Setz Eiswände quer zur Horde: Gegner stauen sich und kühlen aus", "Wer lange an der Wand steht, wird spröde", "Langsamer, nur ein Dash; Bosse brechen durch"])
+tagline = "Bis hierhin und nicht weiter: Hinter deinem Dash steht eine Eiswand."
+play_style = Array[String](["Dash von der Horde weg: Die Wand quer hinter dir staut sie", "Wer lange an der Wand steht, wird spröde", "Langsamer, nur ein Dash; Bosse brechen durch"])
 portrait = ExtResource("3")
 combat_sprite = ExtResource("3")
 display_name = "Frostwächter"
-description = "Der Frostwächter hinterlässt mit jedem Dash eine Eiswand. Gewöhnliche Gegner kommen nicht hindurch, stauen sich davor, werden verlangsamt und nach kurzer Zeit spröde. Bosse zerbrechen die Wand. Die Wand hält keine Geschosse auf."
+description = "Der Frostwächter stellt nach jedem Dash eine Eiswand quer hinter sich. Gewöhnliche Gegner kommen nicht hindurch, stauen sich davor, werden verlangsamt und nach kurzer Zeit spröde. Bosse zerbrechen die Wand. Geschosse fliegen hindurch, außer mit Bollwerk."
 root_capacity = 6
 starting_stats = {"speed_bonus": -10.0, "armor": 2.0}
 preferred_tags = Array[StringName]([&"defense", &"shield", &"area", &"crit"])

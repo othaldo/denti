@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"rinser"
-tagline = "Erst wischen, dann zünden: Deine Laufspur macht nass, Strom folgt ihr."
-play_style = Array[String](["Lauf Schleifen: Gegner auf deiner Spur werden nass", "Treffer springen als Strom zu allen auf der Spur, der Dash lädt sie ganz auf", "Weniger Waffenschaden; wer stehen bleibt, hat keine Spur"])
+tagline = "Erst wischen, dann zünden: Durch deine nasse Laufspur fließt Strom."
+play_style = Array[String](["Lauf Schleifen: Gegner auf deiner Spur werden nass", "Strom trifft laufend alle auf der Spur, Treffer springen weiter, der Dash lädt sie ganz auf", "Weniger Waffenschaden; wer stehen bleibt, hat keine Spur"])
 portrait = ExtResource("3")
 combat_sprite = ExtResource("3")
 display_name = "Spültechniker"
-description = "Der Spültechniker zieht beim Laufen eine kurze Spülspur. Gegner darauf sind nass; ein Waffentreffer auf einen von ihnen springt als Strom zu den anderen. Jeder Dash lädt die ganze Spur auf einmal auf."
+description = "Der Spültechniker zieht beim Laufen eine kurze Spülspur. Gegner darauf sind nass und stehen ständig unter Strom; ein Waffentreffer auf einen von ihnen springt zu den anderen. Jeder Dash lädt die ganze Spur auf einmal auf."
 root_capacity = 6
 starting_stats = {"damage_bonus": -15.0}
 preferred_tags = Array[StringName]([&"chain", &"area", &"ranged"])

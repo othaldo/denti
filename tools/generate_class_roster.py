@@ -111,9 +111,9 @@ CLASSES = {
     },
     "rinser": {
         "name": "Spültechniker",
-        "tagline": "Erst wischen, dann zünden: Deine Laufspur macht nass, Strom folgt ihr.",
-        "style": ["Lauf Schleifen: Gegner auf deiner Spur werden nass", "Treffer springen als Strom zu allen auf der Spur, der Dash lädt sie ganz auf", "Weniger Waffenschaden; wer stehen bleibt, hat keine Spur"],
-        "description": "Der Spültechniker zieht beim Laufen eine kurze Spülspur. Gegner darauf sind nass; ein Waffentreffer auf einen von ihnen springt als Strom zu den anderen. Jeder Dash lädt die ganze Spur auf einmal auf.",
+        "tagline": "Erst wischen, dann zünden: Durch deine nasse Laufspur fließt Strom.",
+        "style": ["Lauf Schleifen: Gegner auf deiner Spur werden nass", "Strom trifft laufend alle auf der Spur, Treffer springen weiter, der Dash lädt sie ganz auf", "Weniger Waffenschaden; wer stehen bleibt, hat keine Spur"],
+        "description": "Der Spültechniker zieht beim Laufen eine kurze Spülspur. Gegner darauf sind nass und stehen ständig unter Strom; ein Waffentreffer auf einen von ihnen springt zu den anderen. Jeder Dash lädt die ganze Spur auf einmal auf.",
         "roots": 6,
         "starting": {"damage_bonus": -15.0},
         "tags": ["chain", "area", "ranged"],
@@ -122,7 +122,7 @@ CLASSES = {
             [a("ranged_damage", 8), t("rinse_copper", "Kupferader", "Strom auf der Spur +10 % Schaden je Rang.", 3, {"rinse_copper": 1}), a("damage_bonus", 8),
              a("attack_speed", 4), t("rinse_conductor", "Mehrleiter", "Strom springt auf einen weiteren Gegner je Rang.", 2, {"rinse_conductor": 1}, parent="rinse_copper"), a("crit_chance", 3),
              f(), f(), f(),
-             f(), s("rinse_short", "Kurzschluss", "Schließt deine Spur eine Schleife, entlädt sie sich zweimal in alles darin.", {"skill_short": 1}), a("ranged_damage", 6),
+             f(), s("rinse_short", "Kurzschluss", "Schließt deine Spur eine Schleife, explodiert sie in alles darin.", {"skill_short": 1}), a("ranged_damage", 6),
              m("short_power", "Starkstrom", "Kurzschluss +50 % Schaden.", {"short_power": 1}), m("short_rain", "Funkenregen", "Jeder Kurzschluss lädt auch die ganze Spur auf.", {"short_rain": 1}), m("short_ground", "Erdung", "Trifft ein Kurzschluss fünf Gegner, gibt er 1 Schild (alle 8 s).", {"short_ground": 1}),
              f(), k("rinse_pressure", "Hochdruck", "Spülstoß 50 % stärker, −20 Schmelz.", {"rinse_pressure": 1}, {"max_health": -20}), f()],
             [a("speed_bonus", 6), t("rinse_hose", "Langer Schlauch", "Längere Spur je Rang.", 2, {"rinse_hose": 1}), a("luck", 8),
@@ -141,9 +141,9 @@ CLASSES = {
     },
     "frost_warden": {
         "name": "Frostwächter",
-        "tagline": "Bis hierhin und nicht weiter: Dein Dash zieht eine Eiswand.",
-        "style": ["Setz Eiswände quer zur Horde: Gegner stauen sich und kühlen aus", "Wer lange an der Wand steht, wird spröde", "Langsamer, nur ein Dash; Bosse brechen durch"],
-        "description": "Der Frostwächter hinterlässt mit jedem Dash eine Eiswand. Gewöhnliche Gegner kommen nicht hindurch, stauen sich davor, werden verlangsamt und nach kurzer Zeit spröde. Bosse zerbrechen die Wand. Die Wand hält keine Geschosse auf.",
+        "tagline": "Bis hierhin und nicht weiter: Hinter deinem Dash steht eine Eiswand.",
+        "style": ["Dash von der Horde weg: Die Wand quer hinter dir staut sie", "Wer lange an der Wand steht, wird spröde", "Langsamer, nur ein Dash; Bosse brechen durch"],
+        "description": "Der Frostwächter stellt nach jedem Dash eine Eiswand quer hinter sich. Gewöhnliche Gegner kommen nicht hindurch, stauen sich davor, werden verlangsamt und nach kurzer Zeit spröde. Bosse zerbrechen die Wand. Geschosse fliegen hindurch, außer mit Bollwerk.",
         "roots": 6,
         "starting": {"speed_bonus": -10.0, "armor": 2.0},
         "tags": ["defense", "shield", "area", "crit"],
@@ -164,7 +164,7 @@ CLASSES = {
              f(), k("frost_glass", "Glasschmelz", "+15 % Schaden, −20 Schmelz.", stats={"damage_bonus": 15, "max_health": -20}), f()],
             [a("max_health", 15), t("frost_layer", "Eisschicht", "+2 Härte je Rang.", 3, stats={"armor": 2}), a("armor", 15),
              a("regen", 15), t("frost_coat", "Frostmantel", "Zu Wellenbeginn 1 Schild.", 1, {"wave_shield": 1}), f(),
-             f(), a("dodge_chance", 4), f(),
+             f(), a("dodge_chance", 4), t("frost_bulwark", "Bollwerk", "Eiswände halten auch gegnerische Geschosse auf.", 1, {"wall_bulwark": 1}, icon=156),
              f(), s("frost_armor", "Eispanzer", "Eine neue Eiswand gibt 1 Schild, höchstens alle 8 s.", {"skill_icearmor": 1}), f(),
              m("armor_rime", "Raureif", "Eispanzer schon alle 5 s.", {"armor_rime": 1}), m("armor_breath", "Frostatem", "Blockt ein Schild, werden nahe Gegner stark unterkühlt.", {"armor_breath": 1}), m("armor_stare", "Kältestarre", "Blockt ein Schild, werden nahe Gegner weggestoßen.", {"armor_stare": 1}),
              f(), k("frost_fortress", "Festung", "+6 Härte, −15 % Bewegung.", stats={"armor": 6, "speed_bonus": -15}), f()],
@@ -239,6 +239,9 @@ def tree_nodes(class_id, spec):
             elif kind == "k":
                 _, id, name, desc, effects, stats, icon = cell
                 nodes.append(dict(cell_base, id=id, name=name, desc=desc, max_ranks=1, effects=effects, stats=stats, kind="keystone", icon=icon))
+            # An explicit icon keeps its cell (nodes added later use free cells
+            # so the tree order of existing art stays put).
+            if kind in "tsmk" and cell[-1] >= 0: continue
             if kind in "tsmk" and atlas is not None:
                 assert painted < ATLAS_COLUMNS, (class_id, branch, painted)
                 nodes[-1]["icon"] = atlas + branch * ATLAS_COLUMNS + painted

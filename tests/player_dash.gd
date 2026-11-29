@@ -131,22 +131,31 @@ func _run() -> void:
 	player._physics_process(5)
 	check(player.try_dash() and player.dash.direction == Vector2.LEFT, "stationary dash forgot last movement")
 	_reset()
+	# Shift stays free: pressed often it opens Windows' Sticky Keys prompt.
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	shift.keycode = KEY_SHIFT
+	shift.pressed = true
+	root.push_input(shift, true)
+	check(not player.dash.active, "Shift still triggers dash")
+	shift.pressed = false
+	root.push_input(shift, true)
 	var press := InputEventKey.new()
-	press.physical_keycode = KEY_SHIFT
-	press.keycode = KEY_SHIFT
+	press.physical_keycode = KEY_SPACE
+	press.keycode = KEY_SPACE
 	press.pressed = true
 	root.push_input(press, true)
-	check(player.dash.active, "physical Shift did not trigger dash")
+	check(player.dash.active, "physical Space did not trigger dash")
 	player._physics_process(5)
 	press.echo = true
 	root.push_input(press, true)
-	check(not player.dash.active, "held Shift repeated dash")
+	check(not player.dash.active, "held Space repeated dash")
 	press.echo = false
 	press.pressed = false
 	root.push_input(press, true)
 	press.pressed = true
 	root.push_input(press, true)
-	check(player.dash.active, "released Shift could not dash again")
+	check(player.dash.active, "released Space could not dash again")
 	press.pressed = false
 	root.push_input(press, true)
 	for protection in ["none", "shield", "dodge", "roll", "hurt"]:

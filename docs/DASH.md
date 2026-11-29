@@ -1,6 +1,6 @@
 # Wurzelsprung und Wurzelkraft
 
-Der erste Dash-Prototyp ist spielbar: **Shift** am Desktop oder der eigene
+Der erste Dash-Prototyp ist spielbar: **Leertaste** am Desktop oder der eigene
 **Dash-Button unten rechts** auf Touchscreens. Die Richtung ist die aktuelle
 Bewegungsrichtung, sonst die zuletzt verwendete; vor der ersten Bewegung nach
 unten. Gedrückthalten wiederholt den Dash nicht. Waffen und Mausziel ändern

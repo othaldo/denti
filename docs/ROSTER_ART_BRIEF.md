@@ -91,7 +91,7 @@ braucht keine Rahmenform.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Gletscher | Dicke Wand: dicker Eisblock | Weite Wand: lange Eismauer in Perspektive | Zackenwand: Eiswand mit Zacken | **Frostwelle**: zerspringende Eiswand mit Splittern | Dauerfrost: Eis mit Schneeflocke und Uhr | Rutschbahn: glatte Eisrutsche mit Pfeil | Lawine: Schneelawine | *(Schlüsselstein)* Permafrost: tiefgefrorener Boden mit Eiskristall |
 | Bruch | Kältebiss: Eiszahn mit Frostbiss-Spur | Eispickel: Eispickel | **Zerschmettern**: zerberstender Eisblock | Schwerer Hammer: schwerer Hammer mit Frost | Kettenbruch: drei zerspringende Eiskristalle in Kette | Eiszapfen: drei Eiszapfen | Schockfrost: Eiskristall mit Kritfunken | *(Schlüsselstein)* Glasschmelz: gläserner Zahn mit Sprüngen |
-| Wacht | Eisschicht: Zahn mit Eisüberzug | Frostmantel: kurzer Frostumhang | **Eispanzer**: Schild aus klarem Eis | Raureif: Zweig mit Raureif | Frostatem: kalter Atemhauch mit Kristallen | Kältestarre: erstarrte Eisfigur mit Stoßlinien | Festung: kleine Eisfestung | *(leer)* |
+| Wacht | Eisschicht: Zahn mit Eisüberzug | Frostmantel: kurzer Frostumhang | **Eispanzer**: Schild aus klarem Eis | Raureif: Zweig mit Raureif | Frostatem: kalter Atemhauch mit Kristallen | Kältestarre: erstarrte Eisfigur mit Stoßlinien | Festung: kleine Eisfestung | Bollwerk: Eiswand, an der grüne Säuregeschosse zerplatzen |
 
 ---
 
