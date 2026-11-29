@@ -36,9 +36,3 @@ static func density_factor(wave_number: int) -> float:
 
 static func extra_elites(wave_number: int) -> int:
 	return maxi(ceili((float(wave_number) - 20.0) / 10.0), 0)
-
-static func shop_reroll_start(wave_number: int) -> int:
-	return maxi(ceili(2.0 * price_factor(wave_number)), 2)
-
-static func shop_reroll_step(wave_number: int) -> int:
-	return maxi(roundi(sqrt(1.0 + factor(wave_number))), 1)

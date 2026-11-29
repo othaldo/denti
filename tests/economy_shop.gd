@@ -88,7 +88,7 @@ func _run() -> void:
 	game._on_shop_continue()
 	game.wave.active = false
 	game._open_shop()
-	if game.shop.offers[0].price != 10 or game.shop.offers[0].id != brush.id or game.shop.reroll_cost != 2:
+	if game.shop.offers[0].price != 10 or game.shop.offers[0].id != brush.id or game.shop.reroll_cost != EconomyRules.shop_reroll_start(game.wave.current_wave):
 		_fail("next wave repriced a reservation or failed to reset rerolls")
 		return
 	game._on_shop_reserve(1)

@@ -11,7 +11,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	var rows: Array[Dictionary] = []
 	for number in [21, 25, 30, 35, 40, 50]:
-		rows.append({"wave": number, "factor": EndlessRules.factor(number), "hp_factor": EndlessRules.health_factor(number), "damage_factor": EndlessRules.damage_factor(number), "speed_factor": EndlessRules.speed_factor(number), "density_factor": EndlessRules.density_factor(number), "brush_i_price": EconomyRules.shop_price(9, number), "gold_chance": EconomyRules.gold_drop_factor(number), "reroll_start": EndlessRules.shop_reroll_start(number), "reroll_step": EndlessRules.shop_reroll_step(number)})
+		rows.append({"wave": number, "factor": EndlessRules.factor(number), "hp_factor": EndlessRules.health_factor(number), "damage_factor": EndlessRules.damage_factor(number), "speed_factor": EndlessRules.speed_factor(number), "density_factor": EndlessRules.density_factor(number), "brush_i_price": EconomyRules.shop_price(9, number), "gold_chance": EconomyRules.gold_drop_factor(number), "reroll_start": EconomyRules.shop_reroll_start(number), "reroll_step": EconomyRules.shop_reroll_step(number)})
 	var samples: Array[Dictionary] = []
 	for number in [21, 30, 40]:
 		for sample_seed in [13579, 24680, 112233]:

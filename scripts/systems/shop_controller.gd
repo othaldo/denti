@@ -52,8 +52,8 @@ func _ready() -> void:
 func open_shop(wave_number: int, luck: float, loadout: WeaponLoadout, items: ItemInventory = null) -> void:
 	rerolls = 0
 	free_rerolls = roundi(items.power(&"free_reroll")) if items != null else 0
-	reroll_cost = EndlessRules.shop_reroll_start(wave_number)
-	reroll_step = EndlessRules.shop_reroll_step(wave_number)
+	reroll_cost = EconomyRules.shop_reroll_start(wave_number)
+	reroll_step = EconomyRules.shop_reroll_step(wave_number)
 	_roll_offers(wave_number, luck, loadout, items)
 
 
@@ -226,9 +226,9 @@ func save_state() -> Dictionary:
 func restore_state(saved: Dictionary, wave_number: int) -> void:
 	reroll_cost = maxi(int(saved.get("reroll_cost", 2)), 2)
 	free_rerolls = clampi(int(saved.get("free_rerolls", 0)), 0, 9)
-	reroll_step = EndlessRules.shop_reroll_step(wave_number)
+	reroll_step = EconomyRules.shop_reroll_step(wave_number)
 	# Honor an already displayed legacy quote, then continue the new curve.
-	rerolls = clampi(int(saved.get("shop_rerolls", maxi((reroll_cost - EndlessRules.shop_reroll_start(wave_number)) / reroll_step, 0))), 0, 10000)
+	rerolls = clampi(int(saved.get("shop_rerolls", maxi((reroll_cost - EconomyRules.shop_reroll_start(wave_number)) / reroll_step, 0))), 0, 10000)
 	offers.clear()
 	reserved = [false, false, false, false]
 	for value in saved.get("offers", []):
