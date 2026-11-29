@@ -151,6 +151,9 @@ func _begin_fade(release_time: float) -> void:
 func _make_player() -> AudioStreamPlayer:
 	var deck := AudioStreamPlayer.new()
 	deck.bus = BUS
+	# Web defaults to sample playback, which decodes a whole track into a browser
+	# audio buffer on every switch; long crossfaded music must stream instead.
+	deck.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(deck)
 	return deck
 

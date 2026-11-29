@@ -19,6 +19,7 @@ func _run() -> void:
 	choose_panel(game.choice_panel, 0)
 	var arena_deck := music.player
 	check(music.current_cue == &"arena" and arena_deck.playing and music.outgoing.playing, "wave one did not crossfade from the starter menu")
+	check(music.player.playback_type == AudioServer.PLAYBACK_TYPE_STREAM and music.outgoing.playback_type == AudioServer.PLAYBACK_TYPE_STREAM, "music decks must stream; Web sample playback decodes whole tracks on every switch")
 	_settle(music)
 	check(is_equal_approx(arena_deck.volume_db, MusicController.PLAY_DB) and not music.outgoing.playing, "crossfade did not settle")
 
