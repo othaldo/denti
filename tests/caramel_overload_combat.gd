@@ -54,6 +54,16 @@ func _run() -> void:
 			distance += before.distance_to(game.player.position)
 		paused = true
 		var passed := ritual.state == CaramelOverload.State.RECOVERY
+		if passed:
+			# Spending the whole opening ends it early; cached pylon art must clear.
+			var redrawn := [false]
+			var on_draw := func() -> void: redrawn[0] = true
+			ritual.draw.connect(on_draw)
+			ritual.opening_left = 0
+			ritual.advance(0.001)
+			await process_frame
+			ritual.draw.disconnect(on_draw)
+			check(not ritual.busy() and redrawn[0], "finished overload opening left stale pylon art drawn on the walking Prince")
 		var row := {"build": case[0], "difficulty": case[2], "kind": "hearts" if ritual.trial().kind == CaramelTrialData.Kind.HEARTS else "couriers", "speed_bonus": case[1], "success": passed, "seconds": snappedf(frames / 60.0, 0.01), "deadline": ritual.duration, "distance": snappedf(distance, 1), "remaining_hearts": ritual.live_pylons().size(), "damage_taken": 10000 - game.player.stats.health}
 		results.append(row)
 		if not passed:

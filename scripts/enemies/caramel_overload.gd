@@ -60,6 +60,8 @@ func _finish_opening() -> void:
 	opening_left = 0
 	encounter.enemy.boss_damage_budget = 0
 	encounter._recover()
+	# Pylon remnants are cached in this child of the Prince; clear them before he walks on.
+	queue_redraw()
 
 func pending() -> bool:
 	return next_trial() >= 0

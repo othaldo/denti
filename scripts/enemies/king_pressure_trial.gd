@@ -67,6 +67,8 @@ func _finish_opening() -> void:
 	encounter.enemy.boss_damage_budget = 0
 	encounter.state = AcidKingEncounter.State.RECOVERY
 	encounter.remaining = encounter.profile.recovery_seconds
+	# Shield, valves and floor marks are cached in this child of the King; clear them before he walks on.
+	queue_redraw()
 
 func valve_count() -> int:
 	return maxi(2, profile.valves - (profile.health_thresholds.size() - 1 - trial_index))

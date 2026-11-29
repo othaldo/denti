@@ -82,6 +82,16 @@ func _run() -> void:
 		var before := trial.save_data()
 		EnemySnapshot.restore(boss, EnemySnapshot.capture(boss))
 		check(trial.save_data() == before, "save/resume changed the earned opening or broken valves")
+		# Spending the whole opening ends it early; the cached shield/valve art must clear.
+		await process_frame # flush redraws queued by the restore above
+		var redrawn := [false]
+		var on_draw := func() -> void: redrawn[0] = true
+		trial.draw.connect(on_draw)
+		trial.spend_opening_damage(trial.opening_damage_remaining)
+		attack.advance(0.001)
+		await process_frame
+		trial.draw.disconnect(on_draw)
+		check(not trial.busy() and redrawn[0], "finished shield opening left stale valves drawn on the walking King")
 		attack.advance(trial.remaining + 0.01)
 		check(trial.completed_mask == 1 and not trial.busy() and boss.is_targetable(), "completed examination repeated or left permanent immunity")
 	# All Hell shields trigger at their exact HP checkpoints, even under huge
