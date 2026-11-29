@@ -67,7 +67,7 @@ func _next(seconds: float) -> void:
 			state = State.FLIGHT
 			remaining = profile.flight_seconds
 		State.FLIGHT:
-			if HazardGeometry.swept_capsule(enemy.target, destination, destination, profile.impact_radius, seconds, seconds): enemy.target.take_hit(enemy.attack_damage * profile.impact_damage_factor)
+			if HazardGeometry.swept_capsule(enemy.target, destination, destination, profile.impact_radius, seconds, seconds): enemy.target.take_hit(enemy.attack_damage * profile.impact_damage_factor, [], &"elite_acid_collector")
 			while pools.size() >= profile.max_pools: pools.pop_front()
 			pools.append({"at": destination, "life": profile.pool_seconds, "cooldown": profile.pool_tick_seconds})
 			state = State.RECOVERY
@@ -80,7 +80,7 @@ func _tick_pools(delta: float, first: float) -> void:
 		while left > 0.000001:
 			var step := minf(left, pool.cooldown if pool.cooldown > 0.000001 else profile.pool_tick_seconds)
 			if pool.cooldown <= 0.000001 and HazardGeometry.swept_capsule(enemy.target, pool.at, pool.at, profile.impact_radius, spent, spent + step):
-				enemy.target.take_hit(enemy.attack_damage * profile.pool_damage_factor)
+				enemy.target.take_hit(enemy.attack_damage * profile.pool_damage_factor, [], &"elite_acid_collector")
 				pool.cooldown = profile.pool_tick_seconds
 			pool.cooldown = maxf(pool.cooldown - step, 0)
 			pool.life = maxf(pool.life - step, 0)

@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		var hit_statuses := inflicted_statuses
 		var hit_damage := damage
 		_retire()
-		hit_target.take_hit(hit_damage, hit_statuses)
+		hit_target.take_hit(hit_damage, hit_statuses, &"projectile")
 		return
 	elif lifetime <= 0.0:
 		_retire()

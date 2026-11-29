@@ -100,7 +100,7 @@ func advance(delta: float) -> void:
 func _hit(bit: int, amount: float) -> void:
 	if hit_mask & (1 << bit): return
 	hit_mask |= 1 << bit
-	enemy.target.take_hit(amount, enemy.inflicted_statuses)
+	enemy.target.take_hit(amount, enemy.inflicted_statuses, &"boss_pillow")
 
 func lane_origin(lane: int) -> Vector2:
 	return origin + Vector2(forward.y, forward.x) * second_offset * lane

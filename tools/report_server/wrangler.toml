@@ -1,0 +1,10 @@
+name = "denti-reports"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Created once with: npx wrangler r2 bucket create denti-run-reports
+[[r2_buckets]]
+binding = "REPORTS"
+bucket_name = "denti-run-reports"
+
+# READ_TOKEN is a secret, never committed: npx wrangler secret put READ_TOKEN

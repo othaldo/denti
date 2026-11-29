@@ -1,0 +1,4 @@
+# Local wrangler state and dependencies; secrets live only in Cloudflare.
+.wrangler/
+node_modules/
+.dev.vars

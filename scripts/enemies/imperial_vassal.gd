@@ -97,7 +97,7 @@ func _active(delta: float, first: float) -> void:
 		struck = HazardGeometry.swept_capsule(enemy.target, destination, destination, profile.slam_radius, first, first + delta)
 	if struck and not hit:
 		hit = true
-		enemy.target.take_hit(enemy.attack_damage * profile.damage_factor)
+		enemy.target.take_hit(enemy.attack_damage * profile.damage_factor, [], &"elite_imperial_vassal")
 
 func save_data() -> Dictionary:
 	return {"state": int(state), "remaining": remaining, "elapsed": elapsed, "budget": budget, "aim": SnapshotValues.vector_data(aim), "origin": SnapshotValues.vector_data(origin), "destination": SnapshotValues.vector_data(destination), "hit": hit, "fired": fired, "shots": shots.save_data()}

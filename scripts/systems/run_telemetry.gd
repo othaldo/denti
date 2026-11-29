@@ -63,6 +63,23 @@ var wave_boss_ttk: float = 0.0
 var wave_peak_enemies: int = 0
 var wave_enemy_seconds: float = 0.0
 var wave_peak_enemy_projectiles: int = 0
+## Lowest health share this wave/run (1 = never hit) and hits that left Denti below 25 %.
+var wave_min_health: float = 1.0
+var min_health: float = 1.0
+var wave_close_calls: int = 0
+var close_calls: int = 0
+const CLOSE_CALL := 0.25
+## Behaviour sampling: Denti counts as moving above this distance per second,
+## as "at the edge" inside this share of the arena border and as "crowded"
+## when an enemy is closer than CROWDED_DISTANCE.
+const MOVING_SPEED := 40.0
+const EDGE_SHARE := 0.12
+const CROWDED_DISTANCE := 140.0
+## Per source: [hits that reached Denti's defenses, health lost].
+var hits_by_source: Dictionary = {}
+var wave_hits_by_source: Dictionary = {}
+var wave_behaviour: Dictionary = {}
+var behaviour_position: Vector2 = Vector2.INF
 var boss_started_at: float = -1.0
 var last_boss_ttk: float = 0.0
 var damage_events: Array[Dictionary] = []
@@ -113,6 +130,11 @@ func begin_wave(number: int, profile_id: StringName = &"", build: Dictionary = {
 	wave_peak_enemies = 0
 	wave_enemy_seconds = 0.0
 	wave_peak_enemy_projectiles = 0
+	wave_min_health = 1.0
+	wave_close_calls = 0
+	wave_hits_by_source.clear()
+	wave_behaviour.clear()
+	behaviour_position = Vector2.INF
 	damage_events.clear()
 	kill_events.clear()
 	taken_events.clear()
@@ -233,6 +255,59 @@ func record_taken(amount: float) -> void:
 	_append_amount(taken_events, amount)
 
 
+func record_health(ratio: float) -> void:
+	if not is_finite(ratio): return
+	ratio = clampf(ratio, 0.0, 1.0)
+	if ratio < CLOSE_CALL and wave_min_health >= CLOSE_CALL:
+		wave_close_calls += 1
+		close_calls += 1
+	wave_min_health = minf(wave_min_health, ratio)
+	min_health = minf(min_health, ratio)
+
+
+func record_hit_attempt(source: StringName) -> void:
+	for target: Dictionary in [hits_by_source, wave_hits_by_source]:
+		var entry: Array = target.get(str(source), [0, 0.0])
+		target[str(source)] = [int(entry[0]) + 1, float(entry[1])]
+
+
+func record_hit_damage(source: StringName, amount: float) -> void:
+	if amount <= 0.0: return
+	for target: Dictionary in [hits_by_source, wave_hits_by_source]:
+		var entry: Array = target.get(str(source), [0, 0.0])
+		target[str(source)] = [int(entry[0]), float(entry[1]) + amount]
+
+
+## Called a few times per second during combat; accumulates seconds, so the
+## shares stay correct for any sampling rate.
+func sample_behaviour(seconds: float, at: Vector2, arena_size: Vector2, nearest_enemy: float) -> void:
+	if seconds <= 0.0: return
+	var b := wave_behaviour
+	var moved := 0.0 if behaviour_position == Vector2.INF else at.distance_to(behaviour_position)
+	behaviour_position = at
+	b["seconds"] = float(b.get("seconds", 0.0)) + seconds
+	b["distance"] = float(b.get("distance", 0.0)) + moved
+	if moved / seconds >= MOVING_SPEED: b["moving"] = float(b.get("moving", 0.0)) + seconds
+	var margin := arena_size * EDGE_SHARE
+	if at.x < margin.x or at.y < margin.y or at.x > arena_size.x - margin.x or at.y > arena_size.y - margin.y:
+		b["edge"] = float(b.get("edge", 0.0)) + seconds
+	if is_finite(nearest_enemy):
+		b["enemy_distance"] = float(b.get("enemy_distance", 0.0)) + nearest_enemy * seconds
+		b["enemy_seconds"] = float(b.get("enemy_seconds", 0.0)) + seconds
+		if nearest_enemy < CROWDED_DISTANCE: b["crowded"] = float(b.get("crowded", 0.0)) + seconds
+
+
+func behaviour_summary() -> Dictionary:
+	var b := wave_behaviour
+	var total := maxf(float(b.get("seconds", 0.0)), 0.001)
+	var enemy_seconds := float(b.get("enemy_seconds", 0.0))
+	return {"distance": roundi(float(b.get("distance", 0.0))),
+		"moving_share": snappedf(float(b.get("moving", 0.0)) / total, 0.01),
+		"edge_share": snappedf(float(b.get("edge", 0.0)) / total, 0.01),
+		"crowded_share": snappedf(float(b.get("crowded", 0.0)) / total, 0.01),
+		"avg_enemy_distance": roundi(float(b.get("enemy_distance", 0.0)) / enemy_seconds) if enemy_seconds > 0.0 else -1}
+
+
 func record_goblin(event: StringName, amount: int = 1) -> void:
 	goblin_stats[str(event)] = int(goblin_stats.get(str(event), 0)) + maxi(amount, 0)
 	wave_goblin_stats[str(event)] = int(wave_goblin_stats.get(str(event), 0)) + maxi(amount, 0)
@@ -307,6 +382,8 @@ func current_wave_summary() -> Dictionary:
 		"goblin": wave_goblin_stats.duplicate(),
 		"chests_found": wave_chests_found, "chests_kept": wave_chests_kept, "chests_scrapped": wave_chests_scrapped,
 		"boss_ttk": wave_boss_ttk,
+		"min_health": wave_min_health, "close_calls": wave_close_calls,
+		"hits_by_source": wave_hits_by_source.duplicate(true), "behaviour": behaviour_summary(),
 	}
 
 
@@ -348,6 +425,10 @@ func save_data() -> Dictionary:
 		"wave_peak_dps": wave_peak_dps, "wave_boss_ttk": wave_boss_ttk,
 		"wave_peak_enemies": wave_peak_enemies, "wave_enemy_seconds": wave_enemy_seconds,
 		"wave_peak_enemy_projectiles": wave_peak_enemy_projectiles,
+		"wave_min_health": wave_min_health, "min_health": min_health,
+		"wave_close_calls": wave_close_calls, "close_calls": close_calls,
+		"hits_by_source": hits_by_source.duplicate(true), "wave_hits_by_source": wave_hits_by_source.duplicate(true),
+		"wave_behaviour": wave_behaviour.duplicate(),
 		"boss_started_at": boss_started_at, "last_boss_ttk": last_boss_ttk,
 		"damage_events": damage_events.slice(damage_head).duplicate(true), "kill_events": kill_events.slice(kill_head),
 		"taken_events": taken_events.slice(taken_head).duplicate(true),
@@ -415,6 +496,18 @@ func restore(saved: Dictionary, wave_number: int) -> void:
 	wave_peak_enemies = maxi(int(saved.get("wave_peak_enemies", 0)), 0)
 	wave_enemy_seconds = maxf(float(saved.get("wave_enemy_seconds", 0.0)), 0.0)
 	wave_peak_enemy_projectiles = maxi(int(saved.get("wave_peak_enemy_projectiles", 0)), 0)
+	wave_min_health = clampf(float(saved.get("wave_min_health", 1.0)), 0.0, 1.0)
+	min_health = clampf(float(saved.get("min_health", 1.0)), 0.0, 1.0)
+	wave_close_calls = maxi(int(saved.get("wave_close_calls", 0)), 0)
+	close_calls = maxi(int(saved.get("close_calls", 0)), 0)
+	hits_by_source = _hit_map(saved.get("hits_by_source", {}))
+	wave_hits_by_source = _hit_map(saved.get("wave_hits_by_source", {}))
+	wave_behaviour.clear()
+	var behaviour: Variant = saved.get("wave_behaviour", {})
+	if behaviour is Dictionary:
+		for key in behaviour:
+			if behaviour[key] is float or behaviour[key] is int: wave_behaviour[str(key)] = float(behaviour[key])
+	behaviour_position = Vector2.INF
 	boss_started_at = float(saved.get("boss_started_at", -1.0))
 	last_boss_ttk = maxf(float(saved.get("last_boss_ttk", 0.0)), 0.0)
 	damage_events.assign(saved.get("damage_events", []))
@@ -470,3 +563,12 @@ func _prune_events() -> void:
 		taken_head = 0
 	recent_damage = maxf(recent_damage, 0.0)
 	recent_taken = maxf(recent_taken, 0.0)
+
+
+static func _hit_map(value: Variant) -> Dictionary:
+	var result := {}
+	if not value is Dictionary: return result
+	for key in value:
+		var entry: Variant = value[key]
+		if entry is Array and entry.size() == 2: result[str(key)] = [int(entry[0]), float(entry[1])]
+	return result

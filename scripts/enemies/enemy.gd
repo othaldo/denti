@@ -391,7 +391,7 @@ func try_contact_hit(during_dash: bool = false) -> void:
 	var charging := special_phase == SpecialPhase.ACTIVE and (active_special_attack == EnemyData.SpecialAttack.DASH or active_special_attack == EnemyData.SpecialAttack.BOSS and boss_move == BossMove.CHARGE)
 	charging = charging or encounter != null and encounter.charging()
 	contact_timer = 0.8 / overtime_attack_factor()
-	target.take_contact_hit(attack_damage if charging else contact_damage, inflicted_statuses, during_dash)
+	target.take_contact_hit(attack_damage if charging else contact_damage, inflicted_statuses, during_dash, &"charge" if charging else &"contact")
 
 
 func _update_sprite_facing(direction: Vector2) -> void:
@@ -549,7 +549,7 @@ func _activate_special(seconds_into_frame: float = -1.0) -> void:
 			attack_performed.emit(&"boss_charge")
 		else:
 			if target.damage_circle_at(global_position, data.attack_radius, seconds_into_frame):
-				target.take_hit(attack_damage, inflicted_statuses)
+				target.take_hit(attack_damage, inflicted_statuses, &"boss_pulse")
 			pulse_flash_time = PULSE_FLASH_DURATION
 			attack_performed.emit(&"boss_pulse")
 			_reset_special()
@@ -582,7 +582,7 @@ func _activate_special(seconds_into_frame: float = -1.0) -> void:
 		_reset_special()
 	else:
 		if target.damage_circle_at(global_position, data.attack_radius, seconds_into_frame):
-			target.take_hit(attack_damage, inflicted_statuses)
+			target.take_hit(attack_damage, inflicted_statuses, &"pulse")
 		pulse_flash_time = PULSE_FLASH_DURATION
 		_reset_special()
 	queue_redraw()
@@ -601,7 +601,7 @@ func _reset_special() -> void:
 
 func _dash_impact(seconds_into_frame: float = -1.0) -> void:
 	if target.damage_circle_at(global_position, data.dash_impact_radius, seconds_into_frame):
-		target.take_hit(attack_damage, inflicted_statuses)
+		target.take_hit(attack_damage, inflicted_statuses, &"dash_impact")
 	pulse_flash_time = PULSE_FLASH_DURATION
 	queue_redraw()
 

@@ -25,6 +25,7 @@ var shake_toggle: CheckButton
 var damage_numbers_option: OptionButton
 var ui_sound_toggle: CheckButton
 var motion_toggle: CheckButton
+var report_toggle: CheckButton
 var controller_option: OptionButton
 var controller_row: BoxContainer
 
@@ -105,6 +106,9 @@ func _build() -> void:
 	var controls := _section("Bedienung", other_sections)
 	ui_sound_toggle = _toggle(controls, "UI-Klänge", "set_ui_sounds")
 	motion_toggle = _toggle(controls, "Reduzierte Bewegung", "set_reduced_ui_motion")
+	if ReportUploader.configured():
+		report_toggle = _toggle(controls, "Run-Daten teilen", "set_report_upload")
+		report_toggle.tooltip_text = "Anonyme Run-Berichte an die Entwicklung senden"
 	_controller_row(controls)
 	_update_columns()
 
@@ -324,6 +328,8 @@ func _sync_values() -> void:
 		vsync_toggle.set_pressed_no_signal(bool(session.get("vsync")))
 	ui_sound_toggle.set_pressed_no_signal(bool(session.get("ui_sounds")))
 	motion_toggle.set_pressed_no_signal(bool(session.get("reduced_ui_motion")))
+	if report_toggle != null:
+		report_toggle.set_pressed_no_signal(bool(session.get("report_upload")))
 	graphics_option.select(clampi(int(session.get("graphics_mode")), 0, 2))
 	controller_option.select(clampi(int(session.get("controller_symbols")), 0, SessionSettings.ControllerMode.DISABLED))
 	for control in setting_controls():
@@ -336,7 +342,7 @@ func setting_controls() -> Array[Control]:
 	var controls: Array[Control] = []
 	for control: Control in [master_slider, music_slider, sfx_slider, graphics_option, damage_numbers_option,
 			shake_toggle, fps_toggle, fullscreen_toggle, window_mode_option, window_size_option, monitor_option,
-			vsync_toggle, fps_limit_option, ui_sound_toggle, motion_toggle, controller_option]:
+			vsync_toggle, fps_limit_option, ui_sound_toggle, motion_toggle, report_toggle, controller_option]:
 		if control != null:
 			controls.append(control)
 	return controls

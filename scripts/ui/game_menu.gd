@@ -75,6 +75,7 @@ func _ready() -> void:
 		setup_selector.next_requested.connect(_advance_setup)
 		setup_selector.step_requested.connect(_visit_setup_step)
 		_show_home()
+		if session.should_ask_report_consent() and not session.setup_requested: _show_report_consent()
 		get_node("/root/GameUpdates").confirm_startup()
 		get_node("/root/GameUpdates").check_for_updates.call_deferred()
 		if session.setup_requested:
@@ -305,6 +306,9 @@ func _home_action(id: StringName) -> void:
 
 
 func _return_home() -> void:
+	if page == &"report_consent":
+		_answer_report_consent(false)
+		return
 	if page in [&"weapon_details", &"boss_details"]:
 		_show_stats()
 		_restore_build_focus.call_deferred()
@@ -674,6 +678,10 @@ func _show_code_entry() -> void:
 func _activate_test_code(code: String) -> void:
 	if overlay or not session.code_entry_unlocked or code_input == null:
 		return
+	if code.strip_edges().to_lower() in ["berichte", "run reports"]:
+		var count := RunReport.export_all(session.report_dir)
+		code_error.text = "Keine Berichte." if count == 0 else "%d Berichte" % count
+		return
 	var scenario := TestArenaCatalog.by_code(code)
 	if scenario == null or not session.begin_test_run(scenario.id):
 		code_error.text = "Code nicht erkannt."
@@ -739,6 +747,40 @@ func _show_new_game_confirmation() -> void:
 		actions[id] = button
 	stage._refresh_focus()
 	stage.back_button.grab_focus()
+
+
+## One-time playtest question on a fresh install; the settings toggle changes it later.
+func _show_report_consent() -> void:
+	page = &"report_consent"
+	_clear_rows()
+	menu_stage.visible = false
+	var content := VBoxContainer.new()
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 24)
+	stage.present("Denti mitverbessern?", content, "", 640)
+	var explanation := Label.new()
+	explanation.text = "Nach jedem Run einen anonymen Bericht senden: Wellen, Käufe und Build. Keine Namen, keine IP-Adresse.
+Ändern unter Einstellungen → Bedienung → Run-Daten teilen."
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explanation.add_theme_font_size_override("font_size", 18)
+	content.add_child(explanation)
+	var choices := VBoxContainer.new()
+	choices.add_theme_constant_override("separation", 12)
+	content.add_child(choices)
+	for id in [&"consent_yes", &"consent_no"]:
+		var button := Button.new()
+		button.text = "Ja, senden" if id == &"consent_yes" else "Nein, danke"
+		MenuStyle.action(button, id == &"consent_yes", id == &"consent_no")
+		choices.add_child(button)
+		button.pressed.connect(_answer_report_consent.bind(id == &"consent_yes"))
+		actions[id] = button
+	stage._refresh_focus()
+	(actions[&"consent_yes"] as Button).grab_focus()
+
+
+func _answer_report_consent(enabled: bool) -> void:
+	session.answer_report_consent(enabled)
+	_show_home()
 
 
 func _draft_path() -> String:

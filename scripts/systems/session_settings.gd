@@ -28,6 +28,12 @@ var fps_limit: int = 0
 var screen_shake: bool = true
 var damage_numbers: int = DamageNumbers.ALL
 var controller_symbols: int = 0
+## Playtest opt-in: send finished run reports (ReportUploader). Off by default.
+var report_upload: bool = false
+## The one-time playtest question was answered (either way).
+var report_consent_asked: bool = false
+## Random anonymous install id for grouping one player's reports; no hardware link.
+var player_id: String = ""
 
 var fullscreen: bool:
 	get: return window_mode != WindowMode.WINDOWED
@@ -58,6 +64,10 @@ func load_from(path: String) -> void:
 		screen_shake = bool(config.get_value("display", "screen_shake", true))
 		damage_numbers = clampi(int(config.get_value("display", "damage_numbers", DamageNumbers.ALL)), 0, DamageNumbers.OFF)
 		controller_symbols = clampi(int(config.get_value("input", "controller_symbols", 0)), 0, ControllerMode.DISABLED)
+		report_upload = bool(config.get_value("privacy", "report_upload", false))
+		report_consent_asked = bool(config.get_value("privacy", "consent_asked", false))
+		var stored_id := str(config.get_value("privacy", "player_id", ""))
+		player_id = stored_id if stored_id.is_valid_hex_number() and stored_id.length() == 32 else ""
 
 
 ## Mit VSync deckelt der Monitor die Bildrate; Limits ab seiner Frequenz entfallen.
@@ -92,4 +102,7 @@ func save_to(path: String) -> Error:
 	config.set_value("ui", "reduced_motion", reduced_ui_motion)
 	config.set_value("debug", "code_entry_unlocked", code_entry_unlocked)
 	config.set_value("input", "controller_symbols", controller_symbols)
+	config.set_value("privacy", "report_upload", report_upload)
+	config.set_value("privacy", "consent_asked", report_consent_asked)
+	config.set_value("privacy", "player_id", player_id)
 	return config.save(path)

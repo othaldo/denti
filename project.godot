@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Denti: Divine Dentistry"
-config/version="0.11.0"
+config/version="0.12.0"
 run/main_scene="res://scenes/ui/game_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -37,6 +37,7 @@ gdscript/warnings/integer_division=0
 [denti]
 
 build="dev"
+playtest/report_url="https://denti-reports.denti-reports.workers.dev"
 
 [display]
 

@@ -1,7 +1,7 @@
 extends "res://tests/support/test_runtime.gd"
 
 ## Audio 3, Anzeige 4 (ein Monitor), Grafik 4, Bedienung 3.
-const DESKTOP_CONTROLS := 14
+var DESKTOP_CONTROLS := 14 + (1 if ReportUploader.configured() else 0)
 
 
 func _initialize() -> void:
@@ -267,7 +267,7 @@ func _check_profiles(session: Node) -> bool:
 		var desktop_only := view.window_mode_option != null or view.window_size_option != null or view.vsync_toggle != null
 		var count := view.setting_controls().size()
 		view.free()
-		if has_fullscreen != bool(expected[profile][0]) or has_limit != bool(expected[profile][1]) or desktop_only or count != 11:
+		if has_fullscreen != bool(expected[profile][0]) or has_limit != bool(expected[profile][1]) or desktop_only or count != 11 + (1 if ReportUploader.configured() else 0):
 			session.display_profile_override = &""
 			_fail("%s options show the wrong display settings" % profile)
 			return false

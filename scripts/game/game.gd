@@ -80,9 +80,12 @@ var collecting_wave_loot: bool:
 	set(value): run_flow.set_phase_flag(RunFlow.Phase.COLLECTING, value)
 var wave_loot_remaining: int = 0
 var autosave_timer: float = 0.0
+var behaviour_sample_timer: float = 0.0
+const BEHAVIOUR_SAMPLE_SECONDS := 0.25
 var camera_shake_time: float = 0.0
 var hud_refresh_time: float = 0.0
 var telemetry := RunTelemetry.new()
+var journal := RunJournal.new()
 var rewards := PostWaveRewards.new()
 var weapon_chest_panel: WeaponChestPanel
 var weapon_enchantment_panel: WeaponEnchantmentPanel
@@ -165,6 +168,7 @@ func _ready() -> void:
 	player.stats.healed.connect(telemetry.record_healing)
 	player.stats.dodged.connect(items.on_player_dodged)
 	player.stats.dodged.connect(telemetry.record_dodge)
+	player.hit_attempted.connect(telemetry.record_hit_attempt)
 	player.stats.status_damage_taken.connect(_on_status_damage_taken)
 	player.status_effects.applied.connect(_on_status_applied)
 	player.attack_performed.connect(sound.play_attack)
@@ -338,6 +342,8 @@ func _on_starter_chosen(weapon: WeaponData) -> void:
 		return
 	starter_pending = false
 	weapon_mastery.begin(weapon.id, session.test_scenario_id == &"")
+	_journal(&"run_start", {"class": str(player.stats.class_data.id), "difficulty": str(wave.difficulty_id),
+		"story": story.enabled, "starter": str(weapon.id), "talents": talents.enabled})
 	_start_combat_wave()
 
 
@@ -354,6 +360,8 @@ func _start_combat_wave() -> void:
 	player.reset_skill_modules()
 	var profile_id := wave.prepare_next_wave_profile()
 	telemetry.begin_wave(wave.current_wave + 1, profile_id, _combat_build_snapshot())
+	journal.add(&"wave_start", wave.current_wave + 1, telemetry.elapsed, {"profile": str(profile_id), "coins": coins, "level": level,
+		"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health)})
 	wave.start_next_wave()
 	if not story.enabled:
 		arena.set_free_run_wave(wave.current_wave)
@@ -376,6 +384,10 @@ func _process(delta: float) -> void:
 	session.update_graphics_performance(combat_active)
 	if not ended and (wave.active or boss_pending):
 		telemetry.tick(delta, $Enemies.get_child_count(), _enemy_projectile_count())
+		behaviour_sample_timer += delta
+		if behaviour_sample_timer >= BEHAVIOUR_SAMPLE_SECONDS:
+			telemetry.sample_behaviour(behaviour_sample_timer, player.global_position, arena.arena_size, _nearest_enemy_distance())
+			behaviour_sample_timer = 0.0
 	hud_refresh_time -= delta
 	if hud_refresh_time <= 0.0:
 		hud_refresh_time = 0.1
@@ -772,6 +784,8 @@ func _on_status_damage_taken(kind: DentiStatus.Type, amount: float) -> void:
 
 func _record_player_damage(amount: float) -> void:
 	telemetry.record_taken(amount)
+	telemetry.record_hit_damage(player.hit_source, amount)
+	telemetry.record_health(player.stats.health / maxf(player.stats.max_health, 1.0))
 	if player.dash.active or player.swept_dash_this_frame():
 		telemetry.record_dash_damage(amount)
 
@@ -888,7 +902,9 @@ func _sync_talents() -> void:
 func _on_talents_completed() -> void:
 	if rewards.step != PostWaveRewards.Step.LEVELS or not talent_panel.visible: return
 	var count := rewards.pending_levels
+	var planned := talents.actions.duplicate(true)
 	if not talents.commit(player.stats, UPGRADES, count): return
+	_journal(&"talents", {"levels": count, "picks": planned})
 	_sync_talents()
 	for index in count: rewards.resolve_level()
 	talent_panel.hide()
@@ -905,12 +921,16 @@ func _on_level_reroll() -> void:
 	coins -= cost
 	rewards.level_rerolls += 1
 	telemetry.record_shop_spending(&"level_reroll", cost)
+	_journal(&"level_reroll", {"price": cost})
 	achievement_tracker.add(&"rerolls")
 	_show_level_choice()
 
 
 func _on_upgrade_chosen(upgrade: UpgradeData) -> void:
 	if talents.enabled: return
+	var offered: Array[String] = []
+	for choice in choice_panel.current_upgrades: offered.append(str(choice.stat))
+	_journal(&"level_pick", {"stat": str(upgrade.stat), "amount": upgrade.amount, "offered": offered})
 	player.stats.apply_upgrade(upgrade.stat, upgrade.amount)
 	rewards.resolve_level()
 	_advance_post_wave_rewards()
@@ -921,6 +941,7 @@ func _on_chest_resolved(keep: bool) -> void:
 	if chest.is_empty():
 		return
 	var item := ShopController.by_id(StringName(str(chest["item_id"])))
+	_journal(&"chest", {"item": str(chest["item_id"]), "keep": keep})
 	if keep and item != null and items.acquire(item):
 		telemetry.record_chest_kept()
 	else:
@@ -956,8 +977,10 @@ func _on_weapon_ascension_requested(uid: String) -> void:
 
 func _on_weapon_upgrades_completed() -> void:
 	var gold := rewards.weapon_upgrades.gold_spent()
+	var planned := _enchantment_actions()
 	if in_shop and weapon_enchantment_panel.visible:
 		if not rewards.weapon_upgrades.commit(player.loadout, coins, wave.current_wave): return
+		_journal_enchantments(planned, gold, true)
 		coins -= gold
 		telemetry.record_shop_spending(&"mk_upgrade", gold)
 		weapon_enchantment_panel.hide()
@@ -965,6 +988,7 @@ func _on_weapon_upgrades_completed() -> void:
 		_save_run()
 		return
 	if not rewards.resolve_weapons(player.loadout, coins, wave.current_wave): return
+	_journal_enchantments(planned, gold, false)
 	coins -= gold
 	telemetry.record_shop_spending(&"mk_upgrade", gold)
 	weapon_enchantment_panel.hide()
@@ -983,6 +1007,7 @@ func _on_affix_chosen(uid: String, option_index: int, replace: int) -> void:
 		return
 	for weapon in player.loadout.equipped():
 		if weapon.instance_uid == uid and WeaponAffixes.apply(weapon, chest.options[option_index], replace):
+			_journal(&"affix_chest", {"keep": true, "weapon": str(weapon.data.id), "affix": str(chest.options[option_index].get("id", "")), "replace": replace})
 			telemetry.record_chest_kept()
 			weapon_chest_panel.hide()
 			rewards.resolve_chest()
@@ -995,6 +1020,7 @@ func _on_affix_scrapped() -> void:
 	if rewards.step != PostWaveRewards.Step.CHESTS or chest.get("kind", "") != "affix":
 		return
 	var amount := items.scrap_value(int(chest.scrap_coins))
+	_journal(&"affix_chest", {"keep": false, "coins": amount})
 	coins += amount
 	telemetry.record_loot(&"coin", amount, &"chest_scrap")
 	telemetry.record_chest_scrapped()
@@ -1008,6 +1034,7 @@ func _on_relic_chosen(id: StringName) -> void:
 	if rewards.step != PostWaveRewards.Step.RELICS or not rewards.pending_relics.has(str(id)):
 		return
 	if relics.acquire(id):
+		_journal(&"relic", {"id": str(id), "offered": rewards.pending_relics.duplicate()})
 		achievement_tracker.add(&"relics")
 		rewards.resolve_relic()
 		_advance_post_wave_rewards()
@@ -1047,6 +1074,8 @@ func _begin_loot_collection() -> void:
 	if collecting_wave_loot or ended:
 		return
 	collecting_wave_loot = true
+	_journal(&"wave_end", {"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health), "coins": coins, "level": level,
+		"min_health": snappedf(telemetry.wave_min_health, 0.001), "taken": roundi(telemetry.wave_taken), "kills": telemetry.wave_kills})
 	player.status_effects.clear()
 	player.expressions.celebrate()
 	rewards.begin_collection()
@@ -1192,6 +1221,7 @@ func _finish_run() -> void:
 	if mastery_notice != null: mastery_notice.hide()
 	get_node("/root/SceneTransitions").present(&"end")
 	rewards.step = PostWaveRewards.Step.END
+	_journal(&"victory", {"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health), "coins": coins})
 	ended = true
 	player.status_effects.clear()
 	base_victory = true
@@ -1225,6 +1255,7 @@ func _on_endless_requested() -> void:
 	if not ended or not base_victory or wave.endless_enabled or wave.current_wave != WaveController.MAX_WAVES:
 		return
 	wave.endless_enabled = true
+	_journal(&"endless", {})
 	ended = false
 	new_fusion_discoveries.clear()
 	choice_panel.visible = false
@@ -1267,6 +1298,7 @@ func _on_shop_buy(index: int) -> void:
 	if not acquired:
 		return
 	coins -= offer.price
+	_journal(&"buy", RunJournal.offer(offer).merged({"coins_left": coins}))
 	var purchase_source: Rect2 = shop_panel.offer_buttons[index].icon_rect.get_global_rect()
 	telemetry.record_shop_spending(&"weapon" if offer.weapon_data != null else &"item", offer.price)
 	achievement_tracker.count_run(&"purchases")
@@ -1280,7 +1312,10 @@ func _on_shop_buy(index: int) -> void:
 func _on_shop_sell(index: int) -> void:
 	if not in_shop:
 		return
+	var weapons := player.loadout.equipped()
+	var sold := RunJournal.weapon(weapons[index]) if index >= 0 and index < weapons.size() else {}
 	var refund := player.loadout.sell(index)
+	if refund > 0: _journal(&"sell", sold.merged({"refund": refund}))
 	coins += refund
 	telemetry.record_loot(&"coin", refund, &"weapon_sale")
 	_update_shop_panel()
@@ -1293,7 +1328,9 @@ func _on_shop_merge(index: int) -> void:
 		var plan := player.loadout.fusion_plan(index)
 		if plan != null: weapon_fusion_panel.show_plan(plan)
 		return
+	var merged_id := str(player.loadout.equipped()[index].data.id) if index >= 0 and index < player.loadout.equipped().size() else ""
 	if not player.loadout.merge(index): return
+	_journal(&"merge", {"weapon": merged_id})
 	achievement_tracker.add(&"fusions")
 	_track_weapon_tier()
 	_update_shop_panel()
@@ -1319,6 +1356,8 @@ func _on_fusion_confirmed(plan: WeaponFusionPlan) -> void:
 		return
 	weapon_fusion_panel.hide()
 	weapon_fusion_panel.plan = null
+	var fused := player.loadout.equipped()
+	_journal(&"evolve" if plan.recipe_id != &"" else &"merge", {"recipe": str(plan.recipe_id), "result": RunJournal.weapon(fused[-1]) if not fused.is_empty() else {}})
 	achievement_tracker.add(&"evolutions" if plan.recipe_id != &"" else &"fusions")
 	_track_weapon_tier()
 	if plan.recipe_id != &"" and session.discover_fusion(plan.recipe_id):
@@ -1345,6 +1384,7 @@ func _on_shop_reroll() -> void:
 	if not in_shop or coins < shop.reroll_price() or not shop.can_reroll():
 		return
 	var price := shop.reroll_price()
+	_journal(&"reroll", {"price": price, "rejected": RunJournal.offers(shop.offers)})
 	coins -= price
 	telemetry.record_shop_spending(&"reroll", price)
 	achievement_tracker.add(&"rerolls")
@@ -1365,6 +1405,8 @@ func _on_shop_continue() -> void:
 		return
 	if player.loadout.equipped().is_empty():
 		return
+	_journal(&"shop_leave", {"coins": coins, "left": RunJournal.offers(shop.offers), "weapons": _journal_weapons(),
+		"items": items.owned.duplicate()})
 	shop_panel.visible = false
 	in_shop = false
 	boss_pending = false
@@ -1385,6 +1427,9 @@ func _on_player_died() -> void:
 		return
 	if mastery_notice != null: mastery_notice.hide()
 	get_node("/root/SceneTransitions").present(&"end")
+	_journal(&"death", {"killer": str(player.hit_source), "wave_time": snappedf(telemetry.elapsed - telemetry.wave_started_at, 0.1), "enemies": $Enemies.get_child_count(),
+		"enemy_projectiles": _enemy_projectile_count(), "boss": BossEncounter.primary($Enemies) != null,
+		"recent_taken_per_min": roundi(telemetry.taken_per_minute()), "statuses": player.status_effects.save_data()})
 	ended = true
 	player.status_effects.clear()
 	hud.chests_label.text = str(telemetry.wave_chests_found)
@@ -1423,7 +1468,7 @@ func _add_meta_recap(recap: Dictionary) -> void:
 
 
 func _save_completed_report(won: bool) -> void:
-	var report := _run_recap_data()
+	var report := RunReport.wrap(_run_recap_data(), story.enabled)
 	report["outcome"] = "victory" if won or base_victory else "death"
 	report["ended_by"] = "completion" if won else "death"
 	session.save_run_report(report)
@@ -1447,7 +1492,43 @@ func _run_recap_data() -> Dictionary:
 		"talents": talents.save_data(),
 		"telemetry": telemetry.save_data(),
 		"waves": telemetry.wave_summaries(),
+		"journal": journal.save_data(),
+		"arena_size": [arena.arena_size.x, arena.arena_size.y],
 	}
+
+
+func _nearest_enemy_distance() -> float:
+	var best := INF
+	var at := player.global_position
+	for enemy: Enemy in $Enemies.get_children():
+		if enemy.death_resolved or enemy.data.is_boss_objective or enemy.loot_goblin != null: continue
+		best = minf(best, at.distance_squared_to(enemy.global_position))
+	return sqrt(best) if best < INF else INF
+
+
+func _journal(kind: StringName, data: Dictionary = {}) -> void:
+	journal.add(kind, wave.current_wave, telemetry.elapsed, data)
+
+
+func _journal_weapons() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for weapon in player.loadout.equipped(): result.append(RunJournal.weapon(weapon))
+	return result
+
+
+func _enchantment_actions() -> Array[Dictionary]:
+	var by_uid := {}
+	for weapon in player.loadout.equipped(): by_uid[weapon.instance_uid] = str(weapon.data.id)
+	var result: Array[Dictionary] = []
+	for action in rewards.weapon_upgrades.actions:
+		result.append({"weapon": by_uid.get(str(action.uid), ""), "id": str(action.id), "coins": int(action.get("coins", 0))})
+	return result
+
+
+func _journal_enchantments(planned: Array[Dictionary], gold: int, in_shop_panel: bool) -> void:
+	if planned.is_empty(): return
+	_journal(&"enchant", {"actions": planned, "coins": gold, "shop": in_shop_panel,
+		"weapons": _journal_weapons(), "points_left": rewards.weapon_upgrades.points})
 
 
 func _combat_build_snapshot() -> Dictionary:
@@ -1511,6 +1592,8 @@ func debug_start_wave(number: int) -> void:
 	wave.next_profile_id = &""
 	var profile_id := wave.prepare_next_wave_profile()
 	telemetry.begin_wave(wave.current_wave + 1, profile_id, _combat_build_snapshot())
+	journal.add(&"wave_start", wave.current_wave + 1, telemetry.elapsed, {"profile": str(profile_id), "coins": coins, "level": level,
+		"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health)})
 	wave.start_next_wave()
 	if not story.enabled:
 		arena.set_free_run_wave(wave.current_wave)

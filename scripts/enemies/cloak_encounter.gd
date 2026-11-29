@@ -105,7 +105,7 @@ func advance(delta: float) -> void:
 			if first < last and (hit_mask & (1 << strike_index)) == 0:
 				if _hits(spent + first - before, spent + last - before):
 					hit_mask |= 1 << strike_index
-					enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses)
+					enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses, &"boss_cloak")
 		spent += step
 		dt -= step
 		if remaining <= 0.000001:

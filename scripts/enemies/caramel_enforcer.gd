@@ -59,7 +59,7 @@ func advance(delta: float) -> void:
 func _strike(touched: bool) -> void:
 	if touched and not hit:
 		hit = true
-		enemy.target.take_hit(enemy.attack_damage * profile.damage_factor)
+		enemy.target.take_hit(enemy.attack_damage * profile.damage_factor, [], &"elite_caramel_enforcer")
 
 func _bounded(at: Vector2) -> Vector2:
 	return bounded_to(at, enemy.boss_objective_owner.caramel_encounter._cooking_bounds())

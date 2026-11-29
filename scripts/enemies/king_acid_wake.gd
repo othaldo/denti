@@ -39,7 +39,7 @@ func advance(delta: float, first: float = 0) -> void:
 			else: step = minf(step, profile.acid_tick_seconds)
 			if entry.age >= profile.acid_arm_seconds - 0.000001 and entry.cooldown <= 0.000001:
 				if HazardGeometry.swept_capsule(encounter.enemy.target, entry.from, entry.to, profile.beam_half_width, spent, spent + step):
-					encounter.enemy.target.take_hit(encounter.enemy.attack_damage * profile.acid_damage_factor)
+					encounter.enemy.target.take_hit(encounter.enemy.attack_damage * profile.acid_damage_factor, [], &"boss_acid_king")
 					entry.cooldown = profile.acid_tick_seconds
 			entry.age += step
 			entry.cooldown = maxf(entry.cooldown - step, 0)

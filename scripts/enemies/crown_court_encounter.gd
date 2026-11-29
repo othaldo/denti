@@ -348,7 +348,7 @@ func _hit_verdict(delta: float, first: float) -> void:
 	for side in [0, 1]:
 		if HazardGeometry.swept_sector(enemy.target, origin, Vector2.from_angle(edict_angle + side * PI), profile.court_radius, deg_to_rad(profile.court_half_angle), first, first + delta):
 			var before := enemy.target.stats.health
-			enemy.target.take_hit(enemy.attack_damage * profile.verdict_damage_factor, enemy.inflicted_statuses)
+			enemy.target.take_hit(enemy.attack_damage * profile.verdict_damage_factor, enemy.inflicted_statuses, &"boss_court")
 			floor_damage += maxf(before - enemy.target.stats.health, 0)
 			verdict_hit = true
 			break

@@ -167,7 +167,7 @@ func advance(delta: float) -> bool:
 			if trial().aimed_lanes: step = minf(step, lane_remaining)
 			step = minf(step, pressure.next_event())
 			if trial().aimed_lanes and lane_state == 2 and HazardGeometry.swept_capsule(encounter.enemy.target, lane_start(), lane_end(), profile.lane_half_width, spent, spent + step):
-				encounter.enemy.target.take_hit(encounter.enemy.attack_damage * 0.65)
+				encounter.enemy.target.take_hit(encounter.enemy.attack_damage * 0.65, [], &"boss_caramel")
 			if trial().aimed_lanes: lane_remaining = maxf(lane_remaining - step, 0)
 			pressure.move_couriers(step)
 		encounter.hearts.advance(step, spent)

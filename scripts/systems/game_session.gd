@@ -69,6 +69,11 @@ var screen_shake: bool:
 	get: return settings_data.screen_shake
 var damage_numbers: int:
 	get: return settings_data.damage_numbers
+var report_upload: bool:
+	get: return settings_data.report_upload
+var report_uploader: ReportUploader
+## Scripted main loops (tests, bots) skip the first-start playtest question.
+var consent_prompt_enabled := true
 ## Leer = aus der Plattform abgeleitet; Tests und Vorschauen setzen &"desktop",
 ## &"web" oder &"mobile", um die jeweilige Einstellungsseite zu prüfen.
 var display_profile_override: StringName = &""
@@ -88,6 +93,7 @@ var protected_run_context: Dictionary = {}
 
 func _ready() -> void:
 	weapon_locks_enabled = get_tree().get_script() == null
+	consent_prompt_enabled = weapon_locks_enabled
 	if DisplayServer.is_touchscreen_available():
 		_update_mobile_scale()
 		get_tree().root.size_changed.connect(_update_mobile_scale)
@@ -99,6 +105,9 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		add_child(BOSS_PROJECTILE_WARMUP.new())
 	fps_display_changed.emit(show_fps)
+	report_uploader = ReportUploader.new()
+	report_uploader.enabled = report_upload
+	add_child(report_uploader)
 	if ui_voice == null:
 		ui_voice = AudioStreamPlayer.new()
 		ui_voice.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -526,7 +535,38 @@ func save_run_report(report: Dictionary) -> String:
 		push_warning("Run-Bericht konnte nicht gespeichert werden: %s" % path)
 		return ""
 	file.store_string(JSON.stringify(report, "\t"))
+	file.close()
+	if report_uploader != null and report_upload:
+		report_uploader.enqueue(report.merged({"player_id": player_id()}))
 	return path
+
+
+## Anonymous random id, created on first use and kept in the settings file.
+func player_id() -> String:
+	if settings_data.player_id == "":
+		settings_data.player_id = Crypto.new().generate_random_bytes(16).hex_encode()
+		_save_settings()
+	return settings_data.player_id
+
+
+## True once on a fresh install while a report server is configured.
+func should_ask_report_consent() -> bool:
+	return consent_prompt_enabled and ReportUploader.configured() and not settings_data.report_consent_asked and test_scenario_id == &""
+
+
+func answer_report_consent(enabled: bool) -> void:
+	set_report_upload(enabled)
+
+
+## Any explicit choice, in the prompt or the settings, answers the question.
+func set_report_upload(enabled: bool) -> void:
+	settings_data.report_upload = enabled
+	settings_data.report_consent_asked = true
+	if report_uploader != null:
+		report_uploader.enabled = enabled
+		if enabled: report_uploader.flush()
+		else: report_uploader.clear()
+	_save_settings()
 
 
 func set_master_volume(value: int) -> void:

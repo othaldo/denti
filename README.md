@@ -2,7 +2,7 @@
 
 Ein kleiner 2D-Arena-Survivor über einen göttlichen Backenzahn, der Plaque, Zucker und Karies den Kampf ansagt. Du steuerst Denti direkt; seine Waffen greifen automatisch an. Zwischen den Wellen entscheiden Levelpunkte, Verzauberungen, Relikte und Einkäufe, wie der nächste Kampf läuft.
 
-**Aktuelle Version: 0.10.0** (28.11.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
+**Aktuelle Version: 0.12.0** (29.11.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
 
 GitHub Actions testet und baut **Web und Windows**. Testpakete stehen bei den
 [Actions-Läufen](https://github.com/othaldo/denti/actions) zum Download bereit;
@@ -59,7 +59,7 @@ Das Projekt mit **Godot 4.7** öffnen und mit **F5** starten. Unter Linux geht e
 
 Unter **Einstellungen → Controller-Modus** lässt sich **Automatisch, Xbox, PlayStation oder Aus** speichern. Lenkräder und Simulator-Panels übernehmen nicht automatisch die Steuerung; verliert das aktive Gamepad im Kampf die Verbindung, öffnet sich die Pause. [Controller-Steuerung und Prüfungen](docs/CONTROLLER_SUPPORT.md).
 
-Für Performance-Tests im Web-Build: Im Hauptmenü siebenmal **Einstellungen → Zurück**, dann **Code eingeben**. `debug map` startet die volle Welle-17-Testarena, `boss charge` den Boss-Test. Der normale Spielstand bleibt erhalten. [Testarenen und Messwerte](docs/TEST_ARENAS.md).
+Für Performance-Tests im Web-Build: Im Hauptmenü siebenmal **Einstellungen → Zurück**, dann **Code eingeben**. `debug map` startet die volle Welle-17-Testarena, `boss charge` den Boss-Test. Der normale Spielstand bleibt erhalten. [Testarenen und Messwerte](docs/TEST_ARENAS.md). `berichte` exportiert die Run-Berichte (Käufe, Verzauberungen, Wellenverlauf); `tools/run_viewer.html` wertet sie aus. [Run-Berichte](docs/RUN_REPORTS.md).
 
 ## Ablauf eines Runs
 
@@ -113,6 +113,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.12.0** – Run-Berichte mit Entscheidungen, knappen Momenten, Trefferquellen und Bewegung; freiwilliges Senden an die Entwicklung für Balance-Auswertungen.
 - **0.11.0** – Story-Arenen, Build-Items mit fremden Nachteilen, Waffenränge und 204 Achievements, Frostwächter und Spültechniker überarbeitet, Dash auf der Leertaste.
 - **0.10.0** – Laufanimation in acht Richtungen, Elementpflanzen des Kräuterzahns, neuer Soundtrack, PC-Anzeigeeinstellungen.
 - **0.9.0** – Bonusklasse Nekrodent, neue Klasse Kräuterzahn, 14 Synergie-Items, Freischaltungen über Run-Zähler und Klassensiege.

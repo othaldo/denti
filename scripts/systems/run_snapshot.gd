@@ -53,6 +53,7 @@ static func capture(game) -> Dictionary:
 		"poison_build": game.items.effect_context.poison_build.save_data(enemy_indices),
 		"relics": game.relics.save_data(),
 		"telemetry": game.telemetry.save_data(),
+		"journal": game.journal.save_data(),
 		"rewards": game.rewards.save_data(),
 		"story": game.story.save_data(),
 		"arena_seed": game.arena.layout_seed,
@@ -210,6 +211,7 @@ static func restore(game, saved: Dictionary) -> void:
 	game.boss_pending = bool(saved.get("boss_pending", false))
 	game.starter_pending = bool(saved.get("starter_pending", false))
 	game.telemetry.restore(saved.get("telemetry", {}), wave.current_wave)
+	game.journal.restore(saved.get("journal", {}))
 	if game.telemetry.current_profile_id == &"":
 		game.telemetry.current_profile_id = wave.current_profile_id
 	game.restore_intermission(saved)

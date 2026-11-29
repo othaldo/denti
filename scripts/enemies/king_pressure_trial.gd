@@ -166,7 +166,7 @@ func advance(delta: float) -> bool:
 			if not fired: _fire()
 			if not beam_hit and HazardGeometry.swept_capsule(encounter.enemy.target, origin + aim * 30, destination, profile.beam_half_width, spent, spent + step):
 				beam_hit = true
-				encounter.enemy.target.take_hit(encounter.enemy.attack_damage * profile.beam_damage_factor)
+				encounter.enemy.target.take_hit(encounter.enemy.attack_damage * profile.beam_damage_factor, [], &"boss_acid_king")
 		remaining = maxf(remaining - step, 0)
 		elapsed += step
 		spent += step

@@ -314,7 +314,7 @@ func _land(seconds_in_frame: float) -> void:
 
 func land_bomb_at(at: Vector2, seconds_in_frame: float) -> void:
 	if enemy.target.damage_circle_at(at, profile.impact_radius + HazardGeometry.PLAYER_RADIUS, seconds_in_frame):
-		enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses)
+		enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses, &"boss_caramel")
 	splash_at = at
 	splash_remaining = 0.30
 	_make_pool_room()

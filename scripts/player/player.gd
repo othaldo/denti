@@ -4,6 +4,8 @@ extends CharacterBody2D
 signal attack_performed(kind: StringName)
 signal dash_finished
 signal damaged(position: Vector2, amount: float)
+## A hit reached Denti's defenses (before dodge, shield and armor).
+signal hit_attempted(source: StringName)
 
 const MIN_IFRAMES := 0.2
 const MAX_IFRAMES := 0.4
@@ -30,6 +32,8 @@ static var used_rects: Dictionary = {}
 @onready var enemy_index: EnemySpatialIndex = get_node("../Enemies") as EnemySpatialIndex
 
 var hurt_time: float = 0.0
+## Label of the hit currently being resolved; health loss outside take_hit() is a status tick.
+var hit_source: StringName = &"status"
 var dodge_time: float = 0.0
 var attack_time: float = 0.0
 var attack_direction: Vector2 = Vector2.RIGHT
@@ -344,19 +348,23 @@ func play_attack_animation(aim: Vector2, kind: StringName = &"brush") -> void:
 	attack_performed.emit(kind)
 
 
-func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], during_dash: bool = false) -> float:
+func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], during_dash: bool = false, source: StringName = &"contact") -> float:
 	if during_dash or dash.active:
 		dash.contacted.emit()
 		# A zero multiplier means a true pass-through: no damage, no shield or dodge roll.
 		if dash.config.contact_damage_multiplier <= 0.0: return 0.0
 		amount *= dash.config.contact_damage_multiplier
-	return take_hit(amount, inflicted_statuses)
+	return take_hit(amount, inflicted_statuses, source)
 
 
-func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = []) -> float:
+## `source` only labels telemetry ("what hit Denti"); it never changes damage.
+func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], source: StringName = &"hazard") -> float:
 	if hurt_time > 0.0 or dodge_time > 0.0 or stats.health <= 0.0:
 		return 0.0
+	hit_source = source
+	hit_attempted.emit(source)
 	var actual := stats.take_damage(amount * items.first_hit_factor())
+	hit_source = &"status"
 	if actual > 0.0:
 		items.consume_first_hit()
 		hurt_time = clampf(MAX_IFRAMES * actual / (stats.max_health * FULL_IFRAMES_DAMAGE_FRACTION), MIN_IFRAMES, MAX_IFRAMES)

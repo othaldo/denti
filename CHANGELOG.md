@@ -2,6 +2,14 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.12.0 — 29.11.2026
+
+- **Run-Berichte für das Balancing:** Jeder beendete Run hält fest, was wann gekauft, verworfen, verzaubert und gewählt wurde, wie knapp jede Welle war (tiefstes HP, Momente unter 25 %), wovon Denti getroffen wurde (Kontakt, Ansturm, Projektile, Boss- und Elite-Angriffe, Status) und wie gespielt wurde (Bewegung, Rand, Nähe zu Gegnern). Der Bericht nennt auch, was Denti am Ende erwischt hat. [Details](docs/RUN_REPORTS.md).
+
+- **Run-Daten teilen:** Beim ersten Start fragt das Spiel einmal, ob Berichte anonym an die Entwicklung gehen dürfen – ohne Namen und IP-Adresse. Ändern unter **Einstellungen → Bedienung → Run-Daten teilen**. Ohne Netz warten Berichte und gehen beim nächsten Start raus.
+
+- **Berichte exportieren:** Der Code `berichte` lädt alle Berichte im Browser herunter bzw. öffnet auf dem PC den Ordner.
+
 ## 0.11.0 — 29.11.2026
 
 - **Dash auf der Leertaste:** Der Wurzelsprung liegt jetzt auf der Leertaste statt auf Shift. Häufiges Shift-Drücken öffnete unter Windows die Einrastfunktion.

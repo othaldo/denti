@@ -307,7 +307,7 @@ func _tick_fields(delta: float, first: float) -> void:
 		var ends := AcidKingVisuals.channel_ends(field)
 		if active_after <= step and HazardGeometry.swept_capsule(enemy.target, ends[0], ends[1], profile.channel_half_width, first + active_after, first + step):
 			var health := enemy.target.stats.health
-			enemy.target.take_hit(enemy.attack_damage * profile.field_damage_factor, enemy.inflicted_statuses)
+			enemy.target.take_hit(enemy.attack_damage * profile.field_damage_factor, enemy.inflicted_statuses, &"boss_acid_king")
 			damage_by_source.acid += maxf(health - enemy.target.stats.health, 0)
 			field.cooldown = profile.field_tick_seconds
 		if field.life <= 0: fields.remove_at(index)
@@ -384,7 +384,7 @@ func _tick_rows(delta: float, first: float) -> void:
 			var circle: float = row.get("circle_radius", 0)
 			if HazardGeometry.swept_capsule(enemy.target, row.at if circle > 0 else row.at - tangent, row.at if circle > 0 else row.at + tangent, circle if circle > 0 else profile.stomp_radius, first, first + active_end):
 				var health := enemy.target.stats.health
-				enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses)
+				enemy.target.take_hit(enemy.attack_damage, enemy.inflicted_statuses, &"boss_acid_king")
 				damage_by_source.stomp += maxf(health - enemy.target.stats.health, 0)
 				row.hit = true
 		row.delay -= delta
