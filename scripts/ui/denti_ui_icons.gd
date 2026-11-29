@@ -192,12 +192,12 @@ const RELIC_EXPANSION_ROWS := 3
 const RELIC_EXPANSION_FIRST := 6
 
 
-static func relic_icon(relic: RelicData) -> Texture2D:
-	if relic.icon_index >= RELIC_EXPANSION_FIRST:
+static func relic_icon(relic_data: RelicData) -> Texture2D:
+	if relic_data.icon_index >= RELIC_EXPANSION_FIRST:
 		if ResourceLoader.exists(RELIC_EXPANSION_PATH):
-			return _region(load(RELIC_EXPANSION_PATH), relic.icon_index - RELIC_EXPANSION_FIRST, RELIC_EXPANSION_COLUMNS, RELIC_EXPANSION_ROWS)
-		return item(maxi(relic.placeholder_item_icon, 0))
-	return relic(relic.icon_index)
+			return _region(load(RELIC_EXPANSION_PATH), relic_data.icon_index - RELIC_EXPANSION_FIRST, RELIC_EXPANSION_COLUMNS, RELIC_EXPANSION_ROWS)
+		return item(maxi(relic_data.placeholder_item_icon, 0))
+	return relic(relic_data.icon_index)
 
 
 static func relic(index: int) -> Texture2D:

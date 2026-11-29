@@ -357,8 +357,8 @@ func _sync_window() -> void:
 	window_size_option.clear()
 	if windowed:
 		_window_sizes = session.call(&"window_size_choices")
-		for size in _window_sizes:
-			window_size_option.add_item("%d × %d" % [size.x, size.y])
+		for option_size in _window_sizes:
+			window_size_option.add_item("%d × %d" % [option_size.x, option_size.y])
 		window_size_option.select(_window_sizes.find(session.call(&"current_window_size")))
 	else:
 		_window_sizes = []

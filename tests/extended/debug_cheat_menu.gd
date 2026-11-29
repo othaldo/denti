@@ -161,7 +161,7 @@ func _run() -> void:
 	finish()
 
 
-func _key(menu: DebugCheatMenu, key: Key) -> void:
+func _key(_menu: DebugCheatMenu, key: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.pressed = true

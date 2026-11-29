@@ -158,10 +158,10 @@ func _run() -> void:
 		if protection == "roll":
 			player.stats.dodge_chance = 0.6
 			player.stats.shield_charges = 1
-			for seed in 100:
-				player.stats.dodge_rng.seed = seed
+			for seed_value in 100:
+				player.stats.dodge_rng.seed = seed_value
 				if player.stats.dodge_rng.randf() < 0.6:
-					player.stats.dodge_rng.seed = seed
+					player.stats.dodge_rng.seed = seed_value
 					break
 		var before := player.stats.health
 		player.dash.request(Vector2.RIGHT, true)

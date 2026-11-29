@@ -59,7 +59,7 @@ func _route(boss: Enemy, depth: int = 0) -> bool:
 			for radius in [200, 240, 300]:
 				var goal: Vector2 = a.origin + Vector2.from_angle(a.pulse_angle() + (ray + 0.5) * TAU / a.profile.rays(boss.boss_phase)) * radius
 				if goal == goal.clamp(Vector2.ONE * 48, game.arena.arena_size - Vector2.ONE * 48): gaps.append(goal)
-		gaps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return at.distance_squared_to(a) < at.distance_squared_to(b))
+		gaps.sort_custom(func(gap_a: Vector2, b: Vector2) -> bool: return at.distance_squared_to(gap_a) < at.distance_squared_to(b))
 		goals.append_array(gaps.slice(0, 8))
 	for goal in goals:
 		_reset_trial(boss, saved, at, velocity)

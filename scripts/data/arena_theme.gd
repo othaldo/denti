@@ -161,8 +161,8 @@ func particle_texture() -> Texture2D:
 	if particle_cell < 0 or not ResourceLoader.exists(PARTICLES): return null
 	var atlas := AtlasTexture.new()
 	atlas.atlas = load(PARTICLES)
-	var cell := atlas.atlas.get_width() / float(PARTICLE_CELLS)
-	atlas.region = Rect2(cell * particle_cell, 0.0, cell, atlas.atlas.get_height())
+	var cell_width := atlas.atlas.get_width() / float(PARTICLE_CELLS)
+	atlas.region = Rect2(cell_width * particle_cell, 0.0, cell_width, atlas.atlas.get_height())
 	return atlas
 
 

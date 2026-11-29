@@ -94,9 +94,9 @@ func begin() -> void:
 	framing.begin(player.get_node("Camera2D"), enemy.get_viewport_rect().size)
 	frame_center = player.global_position
 	framing.follow(frame_center)
-	var visible := DentiArena.visible_world_rect(enemy)
-	var margin := Vector2(minf(130, visible.size.x * 0.25), minf(160, visible.size.y * 0.28))
-	var bounds := Rect2(visible.position + margin, visible.size - margin * 2).intersection(player.arena.inner_rect(90))
+	var view_rect := DentiArena.visible_world_rect(enemy)
+	var margin := Vector2(minf(130, view_rect.size.x * 0.25), minf(160, view_rect.size.y * 0.28))
+	var bounds := Rect2(view_rect.position + margin, view_rect.size - margin * 2).intersection(player.arena.inner_rect(90))
 	anchor = (player.global_position - Vector2(0, minf(140, bounds.size.y * 0.3))).clamp(bounds.position, bounds.end)
 	arrival = enemy.global_position
 	var extent := profile.spawn_extent.min(bounds.size * 0.42)

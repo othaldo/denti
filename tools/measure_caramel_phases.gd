@@ -40,7 +40,7 @@ func _run() -> void:
 				var goal := boss.global_position
 				var reach := 75.0 if build == "melee_single" else 250.0
 				if ritual.busy():
-					var nearest: Enemy
+					var nearest: Enemy = null
 					for pylon in ritual.live_pylons():
 						if nearest == null or pylon.global_position.distance_to(game.player.global_position) < nearest.global_position.distance_to(game.player.global_position): nearest = pylon
 					if nearest != null:

@@ -27,11 +27,11 @@ func _run() -> void:
 		var enemy := _enemy(direction * 200)
 		var gun := _equip(&"water_jet")
 		gun._physics_process(0.01)
-		var bullet: WeaponProjectile = game.get_node("Projectiles").get_child(-1)
-		if bullet.global_position.distance_to(gun.muzzle_position()) > 0.01 or bullet.global_position.distance_to(gun.anchor_position()) < 30:
+		var first_bullet: WeaponProjectile = game.get_node("Projectiles").get_child(-1)
+		if first_bullet.global_position.distance_to(gun.muzzle_position()) > 0.01 or first_bullet.global_position.distance_to(gun.anchor_position()) < 30:
 			_fail("water fired from its root instead of its nozzle")
 			return
-		if bullet.direction.dot(bullet.global_position.direction_to(enemy.global_position)) < 0.999:
+		if first_bullet.direction.dot(first_bullet.global_position.direction_to(enemy.global_position)) < 0.999:
 			_fail("barrel emission did not point at the target")
 			return
 		if absf(direction.x) > 0.5 and (gun.sprite.scale.y < 0) != (direction.x < 0):

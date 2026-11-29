@@ -36,7 +36,7 @@ func _run() -> void:
 		boss.boss_phase_timer = 0
 		var ritual := boss.caramel_encounter.overload
 		boss.caramel_encounter.advance(0.01)
-		var target: Enemy
+		var target: Enemy = null
 		var frames := 0
 		var distance := 0.0
 		while frames < 3000 and ritual.state not in [CaramelOverload.State.RECOVERY, CaramelOverload.State.BLAST, CaramelOverload.State.FINISHED]:

@@ -30,6 +30,10 @@ GameInput="*res://scripts/input/controller_input.gd"
 SceneTransitions="*res://scripts/ui/scene_transition.gd"
 GameUpdates="*res://scripts/systems/game_updates.gd"
 
+[debug]
+
+gdscript/warnings/integer_division=0
+
 [denti]
 
 build="dev"

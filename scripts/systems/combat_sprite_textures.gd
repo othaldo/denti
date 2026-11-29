@@ -67,7 +67,7 @@ static func rocket(tint: Color) -> Texture2D:
 		return prepared
 	return _store(key, rocket_image(tint))
 
-static func rocket_image(tint: Color) -> Image:
+static func rocket_image(_tint: Color) -> Image:
 	return ProjectilePaint.image(ProjectilePaint.Kind.ROCKET, 13.0)
 
 static func loot(kind: StringName) -> Texture2D:

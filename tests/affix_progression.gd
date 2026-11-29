@@ -20,7 +20,7 @@ func _run() -> void:
 		assert(WeaponAffixes.apply(weapon, common))
 		assert(weapon.affixes[0].damage == damage, "common progression wrong")
 	assert(weapon.affixes[0].rarity == 2 and weapon.affixes[0].rank == 1)
-	var before: Array = weapon.affixes.duplicate(true)
+	var _before: Array = weapon.affixes.duplicate(true)
 	assert(WeaponAffixes.apply(weapon, common) and weapon.affixes[0].progress == 0.5 and weapon.affixes[0].damage == 8, "lower rarity failed to add partial progress")
 	assert(WeaponAffixes.apply(weapon, {"id": "fire", "rarity": 3, "damage": 14}))
 	assert(weapon.affixes[0].rank == 1 and weapon.affixes[0].damage == 14)
@@ -44,21 +44,21 @@ func _run() -> void:
 	var rng := RandomNumberGenerator.new()
 	for seed_value in 150:
 		rng.seed = seed_value
-		var chest := WeaponAffixes.roll_chest(2, 0, loadout, false, rng)
+		var rolled_chest := WeaponAffixes.roll_chest(2, 0, loadout, false, rng)
 		var useful := false
-		for option in chest.options:
+		for option in rolled_chest.options:
 			useful = useful or option.id == "fire" and int(option.rarity) == 4
 		assert(useful, "chest lacks promised useful existing effect")
-		assert(WeaponAffixes.sanitize_chest(chest).options == chest.options, "saving rerolled chest")
+		assert(WeaponAffixes.sanitize_chest(rolled_chest).options == rolled_chest.options, "saving rerolled chest")
 	var panel: WeaponChestPanel = game.weapon_chest_panel
 	var chest := {"kind": "affix", "options": [{"id": "fire", "rarity": 4, "damage": 25}, {"id": "ice", "rarity": 2, "damage": 7}, {"id": "poison", "rarity": 3, "damage": 14}], "scrap_coins": 5}
 	panel.show_chest(chest, loadout, game.player.stats, 5)
 	var rarity_colors: Array[Color] = []
 	for index in 3:
 		var rarity := int(chest.options[index].rarity)
-		var rarity_label: Label = panel.buttons[index].rarity_label
-		var color := rarity_label.get_theme_color("font_color")
-		assert(rarity_label.text.to_lower().contains(DentiRarity.name_for(rarity).to_lower()) and not rarity_colors.has(color), "capsule choices lost their distinct named rarity")
+		var option_rarity: Label = panel.buttons[index].rarity_label
+		var color := option_rarity.get_theme_color("font_color")
+		assert(option_rarity.text.to_lower().contains(DentiRarity.name_for(rarity).to_lower()) and not rarity_colors.has(color), "capsule choices lost their distinct named rarity")
 		rarity_colors.append(color)
 	var label: Label = panel.replacement_buttons[0].get_meta("rarity_label")
 	assert(label.get_theme_color("font_color") == DentiUIStyle.rarity_text_color(4) and label.text == "Legendär III+", "replacement rarity/progress missing")

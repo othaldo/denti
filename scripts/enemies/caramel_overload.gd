@@ -110,13 +110,13 @@ func begin() -> void:
 	lane_remaining = profile.lane_pause_seconds
 	var enemy := encounter.enemy
 	var player := enemy.target
-	var visible := DentiArena.visible_world_rect(enemy)
+	var view_rect := DentiArena.visible_world_rect(enemy)
 	# Keep objective silhouettes clear of the boss HUD and the bottom tooth HUD.
-	var top := minf(135, visible.size.y * 0.28)
-	var bottom := minf(190, visible.size.y * (0.47 if visible.size.y < 400 else 0.375))
-	var safe := Rect2(visible.position + Vector2(60, top), visible.size - Vector2(120, top + bottom)).intersection(player.arena.inner_rect(70))
+	var top := minf(135, view_rect.size.y * 0.28)
+	var bottom := minf(190, view_rect.size.y * (0.47 if view_rect.size.y < 400 else 0.375))
+	var safe := Rect2(view_rect.position + Vector2(60, top), view_rect.size - Vector2(120, top + bottom)).intersection(player.arena.inner_rect(70))
 	var extent := profile.layout_extent.min(safe.size)
-	if visible.size.y < 400: extent.x = minf(extent.x, visible.size.x * 0.46)
+	if view_rect.size.y < 400: extent.x = minf(extent.x, view_rect.size.x * 0.46)
 	opening_distance = minf(profile.opening_distance, extent.length() * 0.35)
 	var center := player.global_position.clamp(safe.position + extent * 0.5, safe.end - extent * 0.5)
 	var bounds := Rect2(center - extent * 0.5, extent)
@@ -255,7 +255,7 @@ func restore(saved: Dictionary) -> void:
 	used = bool(saved.get("used", false))
 	trial_index = clampi(int(saved.get("trial_index", 2)), 0, maxi(profile.trials.size() - 1, 0))
 	completed_mask = clampi(int(saved.get("completed_mask", 0)), 0, 7)
-	opening_left = clampf(float(saved.get("opening_left", encounter.enemy.max_health * profile.opening_damage_fraction if state == State.RECOVERY else 0)), 0, encounter.enemy.max_health * profile.opening_damage_fraction)
+	opening_left = clampf(float(saved.get("opening_left", encounter.enemy.max_health * profile.opening_damage_fraction if state == State.RECOVERY else 0.0)), 0, encounter.enemy.max_health * profile.opening_damage_fraction)
 	escaped = clampi(int(saved.get("escaped", 0)), 0, 4)
 	duration = clampf(float(saved.get("duration", 0)), 0, profile.maximum_seconds)
 	opening_distance = clampf(float(saved.get("opening_distance", profile.opening_distance)), 32, profile.opening_distance)

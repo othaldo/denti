@@ -10,7 +10,7 @@ func _goal(boss: Enemy) -> Vector2:
 	if a.state == CaramelEncounter.State.BOMB_SEQUENCE:
 		for entry in a.bombs.entries: hazards.append(Vector3(entry.at.x, entry.at.y, a.profile.windup_seconds + a.profile.flight_seconds - entry.age))
 	elif a.state in [CaramelEncounter.State.WINDUP, CaramelEncounter.State.FLIGHT]:
-		hazards.append(Vector3(a.destination.x, a.destination.y, a.remaining + (a.profile.flight_seconds if a.state == CaramelEncounter.State.WINDUP else 0)))
+		hazards.append(Vector3(a.destination.x, a.destination.y, a.remaining + (a.profile.flight_seconds if a.state == CaramelEncounter.State.WINDUP else 0.0)))
 	if hazards.is_empty(): return player.global_position
 	var best := player.global_position
 	var cost := INF

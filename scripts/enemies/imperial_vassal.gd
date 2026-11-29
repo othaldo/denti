@@ -53,9 +53,9 @@ func _move(delta: float) -> void:
 	if profile.role == ImperialVassalData.Role.KEEPER:
 		desired = enemy.boss_objective_owner.global_position + away * 200
 	desired = enemy.target.arena.clamp_inside(desired, 60)
-	var visible := DentiArena.visible_world_rect(enemy)
-	var inset := Vector2(minf(80, visible.size.x * 0.2), minf(160, visible.size.y * 0.3))
-	desired = desired.clamp(visible.position + inset, visible.end - inset)
+	var view_rect := DentiArena.visible_world_rect(enemy)
+	var inset := Vector2(minf(80, view_rect.size.x * 0.2), minf(160, view_rect.size.y * 0.3))
+	desired = desired.clamp(view_rect.position + inset, view_rect.end - inset)
 	enemy.global_position = enemy.global_position.move_toward(desired, enemy._movement_speed() * delta)
 
 func _next() -> void:

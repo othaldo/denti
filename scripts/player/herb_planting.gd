@@ -34,7 +34,7 @@ static func draw_seed(canvas: Node2D, tip: Vector2, ground: Vector2, progress: f
 
 
 ## Soil burst and leaf sparkles at the planting spot; `rise` runs 0..1.
-static func draw_sprout(canvas: Node2D, at: Vector2, rise: float, color: Color, seed: int) -> void:
+static func draw_sprout(canvas: Node2D, at: Vector2, rise: float, color: Color, sprout_seed: int) -> void:
 	if rise <= 0.0 or rise >= 1.0: return
 	var open := smoothstep(0.0, 0.35, rise)
 	var fade := 1.0 - smoothstep(0.55, 1.0, rise)
@@ -45,9 +45,9 @@ static func draw_sprout(canvas: Node2D, at: Vector2, rise: float, color: Color, 
 	canvas.draw_set_transform(Vector2.ZERO)
 	var leaf := color if color.a > 0.0 else SEED
 	for crumb in 7:
-		var angle := (crumb + 0.37 * seed) * TAU / 7.0
+		var angle := (crumb + 0.37 * sprout_seed) * TAU / 7.0
 		var ray := Vector2(cos(angle), sin(angle) * 0.4)
-		var height := sin(PI * minf(rise * 1.3, 1.0)) * (9.0 + (crumb + seed) % 3 * 5.0)
+		var height := sin(PI * minf(rise * 1.3, 1.0)) * (9.0 + (crumb + sprout_seed) % 3 * 5.0)
 		var spot := at + ray * width * (0.8 + rise * 0.7) + Vector2.UP * height
 		if crumb % 3 == 0:
 			canvas.draw_circle(spot, lerpf(2.6, 1.0, rise), Color(leaf, fade), true, -1.0, true)

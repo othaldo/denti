@@ -42,9 +42,9 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	root.content_scale_size = Vector2i(1280, 720)
-	var floor := DentiArena.new()
-	floor.z_index = -100
-	root.add_child(floor)
+	var arena_floor := DentiArena.new()
+	arena_floor.z_index = -100
+	root.add_child(arena_floor)
 	var old := Probe.new()
 	var modern := Probe.new()
 	modern.unified = true

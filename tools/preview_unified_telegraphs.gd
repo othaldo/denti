@@ -20,9 +20,9 @@ func _run() -> void:
 	AudioServer.set_bus_mute(0, true)
 	root.size = Vector2i(1280, 760)
 	root.content_scale_size = root.size
-	var floor := DentiArena.new()
-	floor.z_index = -100
-	root.add_child(floor)
+	var arena_floor := DentiArena.new()
+	arena_floor.z_index = -100
+	root.add_child(arena_floor)
 	var shade := ColorRect.new()
 	shade.size = Vector2(1280, 760)
 	shade.color = Color(0.035, 0.04, 0.07, 0.48)

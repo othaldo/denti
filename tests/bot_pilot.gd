@@ -82,7 +82,7 @@ func _run() -> void:
 	world.projectiles = [{"position": Vector2(1080, 540), "velocity": Vector2(-300, 0), "radius": 21.0, "life": 2.0, "delay": 0.5}]
 	var delayed := brain._predict_observation(world, 6)
 	check(delayed.projectiles[0].position == Vector2(1080, 540) and is_equal_approx(delayed.projectiles[0].delay, 0.4), "announced projectile moved before its visible release")
-	check(brain._projectile_risk(world.projectiles[0], world.position, Vector2.ZERO, 0.4) == 0, "pending projectile hit before launch")
+	check(BRAIN._projectile_risk(world.projectiles[0], world.position, Vector2.ZERO, 0.4) == 0, "pending projectile hit before launch")
 	brain.configure("expert", "orbit", 42)
 	world.hazards = [{"shape": "circle", "position": world.position, "radius": 1000, "time": 0.0}]
 	var blind := brain.step(0, world)

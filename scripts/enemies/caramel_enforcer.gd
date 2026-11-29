@@ -18,8 +18,8 @@ func _ready() -> void:
 	z_index = 2
 
 func suspended() -> bool:
-	var owner := enemy.boss_objective_owner
-	return not is_instance_valid(owner) or owner.health <= 0 or owner.dying
+	var boss_owner := enemy.boss_objective_owner
+	return not is_instance_valid(boss_owner) or boss_owner.health <= 0 or boss_owner.dying
 
 func targetable() -> bool:
 	return not suspended() and super()

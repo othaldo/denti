@@ -42,7 +42,7 @@ func _run() -> void:
 	assert(weapon.affix_slots == 4 and WeaponPresentation.tier_text(weapon.data, 4) == "Mk VI")
 	assert(is_equal_approx(weapon.data.base_damage, template.base_damage * 1.2), "resume compounds Mk bonuses")
 	assert(WeaponAffixes.apply(weapon, {"id": "fire", "rarity": 4, "damage": 25}))
-	var current := weapon.affixes[-1].duplicate(true)
+	var _current := weapon.affixes[-1].duplicate(true)
 	for number in 4:
 		assert(WeaponAffixes.apply(weapon, {"id": "fire", "rarity": 2, "damage": 7}))
 	assert(weapon.affixes[-1].rank == 2 and weapon.affixes[-1].damage == 30, "weaker funds stop progress")

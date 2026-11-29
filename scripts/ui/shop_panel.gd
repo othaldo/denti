@@ -7,12 +7,18 @@ const FOOTER_ICONS_HEIGHT := 52.0
 const DESKTOP_MIN_BODY_HEIGHT := 360.0
 const DENSE_BODY_HEIGHT := 460.0
 const MAX_OFFER_HEIGHT := 560.0
+@warning_ignore("unused_signal")
 signal buy_requested(index: int)
+@warning_ignore("unused_signal")
 signal sell_requested(index: int)
+@warning_ignore("unused_signal")
 signal merge_requested(index: int)
+@warning_ignore("unused_signal")
 signal evolution_requested(index: int, recipe_id: StringName)
+@warning_ignore("unused_signal")
 signal enchant_requested(uid: int)
 signal reroll_requested
+@warning_ignore("unused_signal")
 signal reservation_requested(index: int)
 signal continue_requested
 signal pause_requested

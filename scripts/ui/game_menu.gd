@@ -322,8 +322,8 @@ func _return_home() -> void:
 func _update_home_update() -> void:
 	if home == null or not is_instance_valid(home) or not home.actions.has(&"updates"): return
 	var updates: GameUpdateService = get_node("/root/GameUpdates")
-	var ready: bool = updates.state in [GameUpdateService.State.AVAILABLE, GameUpdateService.State.READY]
-	(home.actions[&"updates"] as Button).text = "Update zurückgesetzt" if updates.restored_update else ("Update verfügbar" if ready else "Updates")
+	var update_ready: bool = updates.state in [GameUpdateService.State.AVAILABLE, GameUpdateService.State.READY]
+	(home.actions[&"updates"] as Button).text = "Update zurückgesetzt" if updates.restored_update else ("Update verfügbar" if update_ready else "Updates")
 
 
 func _show_updates() -> void:

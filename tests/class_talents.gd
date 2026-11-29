@@ -330,7 +330,7 @@ func _check_panel_layout(panel: TalentPanel) -> void:
 		check(body.encloses(panel.details.get_global_rect()), "talent details leave the stage at %s" % extent)
 		var tree := panel.stats.class_data.talent_tree
 		for branch in TalentNodeData.BRANCHES:
-			var title: Control = panel.view.tabs[branch] if panel.view.compact else panel.view.headers[branch]
+			var title: Control = (panel.view.tabs[branch] as Control) if panel.view.compact else panel.view.headers[branch]
 			var text: String = title.get("text")
 			var font := title.get_theme_font("font")
 			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
@@ -424,11 +424,11 @@ func _test_free_nodes() -> void:
 	# Hell safety: every branch offers a free attribute choice by row 2, so no
 	# talent route can starve the build of survival or damage attributes.
 	for profile in [ClassCatalog.by_id(&"assassin"), ClassCatalog.DEFAULT]:
-		var tree: TalentTreeData = profile.talent_tree
-		check(tree.valid(), "shipping tree invalid: " + str(profile.id))
+		var talent_tree: TalentTreeData = profile.talent_tree
+		check(talent_tree.valid(), "shipping tree invalid: " + str(profile.id))
 		for branch in TalentNodeData.BRANCHES:
 			var early := false
-			for node in tree.branch_nodes(branch):
+			for node in talent_tree.branch_nodes(branch):
 				if node.free_attribute and node.row <= 2: early = true
 			check(early, "branch without early free attribute: %s %d" % [profile.id, branch])
 	var stats := new_stats()

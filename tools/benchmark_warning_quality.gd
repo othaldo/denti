@@ -51,9 +51,9 @@ func _run() -> void:
 	Engine.max_fps = 0
 	root.size = Vector2i(1120, 800)
 	root.content_scale_size = root.size
-	var floor := DentiArena.new()
-	floor.z_index = -100
-	root.add_child(floor)
+	var arena_floor := DentiArena.new()
+	arena_floor.z_index = -100
+	root.add_child(arena_floor)
 	var old_material := CanvasItemMaterial.new()
 	var probe := Probe.new()
 	root.add_child(probe)

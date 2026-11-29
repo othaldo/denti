@@ -24,8 +24,8 @@ static func puff_region(variant: int) -> Rect2:
 	return Rect2(posmod(variant, PUFF_VARIANTS) * PUFF_CELL, 0, PUFF_CELL, PUFF_CELL)
 
 
-static func hash01(seed: int, index: int, salt: int) -> float:
-	var n := (seed * 73856093) ^ (index * 19349663) ^ (salt * 83492791)
+static func hash01(noise_seed: int, index: int, salt: int) -> float:
+	var n := (noise_seed * 73856093) ^ (index * 19349663) ^ (salt * 83492791)
 	n = (n ^ (n >> 13)) * 1274126177
 	return float((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
@@ -47,7 +47,7 @@ static func puff_count(style: SkillCloudStyle) -> int:
 
 
 ## Draws one cloud in the canvas's local space.
-static func draw_cloud(canvas: CanvasItem, at: Vector2, radius: float, style: SkillCloudStyle, age: float, remaining: float, seed: int) -> void:
+static func draw_cloud(canvas: CanvasItem, at: Vector2, radius: float, style: SkillCloudStyle, age: float, remaining: float, noise_seed: int) -> void:
 	var life := lifecycle(style, age, remaining)
 	if life.y <= 0.001:
 		return
@@ -56,37 +56,37 @@ static func draw_cloud(canvas: CanvasItem, at: Vector2, radius: float, style: Sk
 	if style.shadow_opacity > 0.0:
 		var shadow := Vector2(radius * 2.3, radius * 1.15) * life.x
 		canvas.draw_set_transform(at + Vector2(0, radius * 0.18), 0.0, Vector2.ONE)
-		canvas.draw_texture_rect_region(ATLAS, Rect2(-shadow * 0.5, shadow), puff_region(seed), Color(style.shadow_color, style.shadow_opacity * life.y))
+		canvas.draw_texture_rect_region(ATLAS, Rect2(-shadow * 0.5, shadow), puff_region(noise_seed), Color(style.shadow_color, style.shadow_opacity * life.y))
 	if style.edge_opacity > 0.0:
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		canvas.draw_arc(at, radius, 0.0, TAU, 40, Color(style.color, style.edge_opacity * life.y), 2.0, true)
 	# Back-to-front: upper puffs are further away and drawn first.
 	var order: Array[Vector2] = []
 	for index in count:
-		order.append(Vector2(index, _puff_offset(style, radius, age, seed, index, count).y))
+		order.append(Vector2(index, _puff_offset(style, radius, age, noise_seed, index, count).y))
 	order.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	for entry in order:
 		var index := int(entry.x)
-		var offset := _puff_offset(style, radius, age, seed, index, count)
-		var r1 := hash01(seed, index, 1)
-		var r3 := hash01(seed, index, 3)
+		var offset := _puff_offset(style, radius, age, noise_seed, index, count)
+		var r1 := hash01(noise_seed, index, 1)
+		var r3 := hash01(noise_seed, index, 3)
 		var depth := clampf(offset.y / maxf(radius * style.spread, 1.0) * 0.5 + 0.5, 0.0, 1.0)
 		var size := radius * 2.0 * style.puff_size * (0.75 + 0.45 * r3) * life.x * (1.0 + style.breathe * sin(age * 2.1 + r1 * TAU))
 		# Only a slight sway: the art is lit from the top-left and must stay so.
 		var spin := sin(age * 0.9 + r1 * TAU) * 0.12
 		var tint := style.color.darkened(style.depth_shade * (1.0 - depth)).lightened(style.depth_shade * 0.5 * depth)
-		tint.a = style.opacity * life.y * (0.8 + 0.2 * hash01(seed, index, 2))
+		tint.a = style.opacity * life.y * (0.8 + 0.2 * hash01(noise_seed, index, 2))
 		canvas.draw_set_transform(at + offset * life.x, spin, Vector2.ONE)
-		canvas.draw_texture_rect_region(ATLAS, Rect2(-Vector2.ONE * size * 0.5, Vector2.ONE * size), puff_region(seed + index), tint)
-	_draw_bubbles(canvas, at, Vector2(radius * 0.6, 0), Vector2(0, radius * 0.35), radius, style, age, seed, life)
-	_draw_sparkles(canvas, at, Vector2(radius, 0), Vector2(0, radius * 0.78), style, age, seed, life)
+		canvas.draw_texture_rect_region(ATLAS, Rect2(-Vector2.ONE * size * 0.5, Vector2.ONE * size), puff_region(noise_seed + index), tint)
+	_draw_bubbles(canvas, at, Vector2(radius * 0.6, 0), Vector2(0, radius * 0.35), radius, style, age, noise_seed, life)
+	_draw_sparkles(canvas, at, Vector2(radius, 0), Vector2(0, radius * 0.78), style, age, noise_seed, life)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-static func _puff_offset(style: SkillCloudStyle, radius: float, age: float, seed: int, index: int, count: int) -> Vector2:
-	var r1 := hash01(seed, index, 1)
-	var r2 := hash01(seed, index, 2)
-	var r3 := hash01(seed, index, 3)
+static func _puff_offset(style: SkillCloudStyle, radius: float, age: float, noise_seed: int, index: int, count: int) -> Vector2:
+	var r1 := hash01(noise_seed, index, 1)
+	var r2 := hash01(noise_seed, index, 2)
+	var r3 := hash01(noise_seed, index, 3)
 	var direction := 1.0 if r3 > 0.5 else -1.0
 	var angle := (float(index) + r1 * 0.6) / count * TAU + age * style.drift * direction * (0.6 + 0.4 * r2)
 	# Square-root spread fills the disc evenly; the first puff stays central.
@@ -97,12 +97,12 @@ static func _puff_offset(style: SkillCloudStyle, radius: float, age: float, seed
 
 ## Rising particles inside a frame: center, half-length axis, half-width
 ## across and a size scale. Clouds use a disc, lanes their capsule.
-static func _draw_bubbles(canvas: CanvasItem, center: Vector2, axis: Vector2, across: Vector2, scale: float, style: SkillCloudStyle, age: float, seed: int, life: Vector2) -> void:
+static func _draw_bubbles(canvas: CanvasItem, center: Vector2, axis: Vector2, across: Vector2, scale: float, style: SkillCloudStyle, age: float, noise_seed: int, life: Vector2) -> void:
 	for index in style.bubbles:
-		var phase := fposmod(age / style.bubble_period + hash01(seed, index, 11), 1.0)
-		var cycle := int(age / style.bubble_period + hash01(seed, index, 11))
-		var along := (hash01(seed, index + cycle * 7, 12) * 2.0 - 1.0) * 0.85
-		var side := (hash01(seed, index + cycle * 7, 13) * 2.0 - 1.0) * 0.6
+		var phase := fposmod(age / style.bubble_period + hash01(noise_seed, index, 11), 1.0)
+		var cycle := int(age / style.bubble_period + hash01(noise_seed, index, 11))
+		var along := (hash01(noise_seed, index + cycle * 7, 12) * 2.0 - 1.0) * 0.85
+		var side := (hash01(noise_seed, index + cycle * 7, 13) * 2.0 - 1.0) * 0.6
 		var rise := lerpf(0.25, -0.55, phase) * scale * (1.5 if style.rise_sparkles else 1.0)
 		var point := center + axis * along + across * side + Vector2(0, rise)
 		var size := lerpf(5.0, 11.0, phase) * life.x
@@ -127,13 +127,13 @@ static func _draw_bubbles(canvas: CanvasItem, center: Vector2, axis: Vector2, ac
 			canvas.draw_texture_rect_region(ATLAS, Rect2(-Vector2.ONE * burst * 0.5, Vector2.ONE * burst), SPARKLE, color)
 
 
-static func _draw_sparkles(canvas: CanvasItem, center: Vector2, axis: Vector2, across: Vector2, style: SkillCloudStyle, age: float, seed: int, life: Vector2) -> void:
+static func _draw_sparkles(canvas: CanvasItem, center: Vector2, axis: Vector2, across: Vector2, style: SkillCloudStyle, age: float, noise_seed: int, life: Vector2) -> void:
 	for index in style.sparkles:
-		var period := 0.9 + hash01(seed, index, 21) * 0.6
-		var phase := fposmod(age / period + hash01(seed, index, 22), 1.0)
-		var cycle := int(age / period + hash01(seed, index, 22))
-		var along := hash01(seed, index + cycle * 5, 23) * 2.0 - 1.0
-		var side := hash01(seed, index + cycle * 5, 24) * 2.0 - 1.0
+		var period := 0.9 + hash01(noise_seed, index, 21) * 0.6
+		var phase := fposmod(age / period + hash01(noise_seed, index, 22), 1.0)
+		var cycle := int(age / period + hash01(noise_seed, index, 22))
+		var along := hash01(noise_seed, index + cycle * 5, 23) * 2.0 - 1.0
+		var side := hash01(noise_seed, index + cycle * 5, 24) * 2.0 - 1.0
 		var point := center + axis * along * 0.9 + across * side * 0.8
 		var size := 14.0 * sin(phase * PI) * life.x
 		var color := style.sparkle_color
@@ -144,7 +144,7 @@ static func _draw_sparkles(canvas: CanvasItem, center: Vector2, axis: Vector2, a
 
 ## Draws puffs along the segment a-b, e.g. walls, lanes and trails. Width is the
 ## full gameplay width; puff count follows the length.
-static func draw_lane(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, style: SkillCloudStyle, age: float, remaining: float, seed: int) -> void:
+static func draw_lane(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, style: SkillCloudStyle, age: float, remaining: float, noise_seed: int) -> void:
 	var life := lifecycle(style, age, remaining)
 	var length := a.distance_to(b)
 	if life.y <= 0.001 or width <= 0.0:
@@ -159,8 +159,8 @@ static func draw_lane(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, 
 		canvas.draw_line(a, b, Color(style.color.lightened(0.3), style.edge_opacity * life.y), 3.0, true)
 	var points: Array[Vector3] = []
 	for index in count:
-		var r1 := hash01(seed, index, 1)
-		var r2 := hash01(seed, index, 2)
+		var r1 := hash01(noise_seed, index, 1)
+		var r2 := hash01(noise_seed, index, 2)
 		var t := (float(index) + 0.5 * r1) / maxf(count - 1, 1) if count > 1 else 0.5
 		var sway := sin(age * (0.8 + style.drift) + r1 * TAU) * half * 0.18
 		var point := a.lerp(b, clampf(t, 0.0, 1.0)) + normal * ((r2 - 0.5) * half * 0.5 + sway)
@@ -170,15 +170,15 @@ static func draw_lane(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, 
 	var span := maxf(absf(a.y - b.y) + width, 1.0)
 	for entry in points:
 		var index := int(entry.z)
-		var r1 := hash01(seed, index, 1)
-		var r3 := hash01(seed, index, 3)
+		var r1 := hash01(noise_seed, index, 1)
+		var r3 := hash01(noise_seed, index, 3)
 		var depth := clampf((entry.y - top) / span, 0.0, 1.0)
 		var size := width * style.puff_size * 2.0 * (0.8 + 0.4 * r3) * life.x * (1.0 + style.breathe * sin(age * 2.1 + r1 * TAU))
 		var tint := style.color.darkened(style.depth_shade * (1.0 - depth)).lightened(style.depth_shade * 0.5 * depth)
-		tint.a = style.opacity * life.y * (0.8 + 0.2 * hash01(seed, index, 2))
+		tint.a = style.opacity * life.y * (0.8 + 0.2 * hash01(noise_seed, index, 2))
 		canvas.draw_set_transform(Vector2(entry.x, entry.y), sin(age * 0.9 + r1 * TAU) * 0.12, Vector2.ONE)
-		canvas.draw_texture_rect_region(ATLAS, Rect2(-Vector2.ONE * size * 0.5, Vector2.ONE * size), puff_region(seed + index), tint)
+		canvas.draw_texture_rect_region(ATLAS, Rect2(-Vector2.ONE * size * 0.5, Vector2.ONE * size), puff_region(noise_seed + index), tint)
 	var center := (a + b) * 0.5
-	_draw_bubbles(canvas, center, (b - a) * 0.5, normal * half, half * 1.6, style, age, seed, life)
-	_draw_sparkles(canvas, center, (b - a) * 0.5, normal * half, style, age, seed, life)
+	_draw_bubbles(canvas, center, (b - a) * 0.5, normal * half, half * 1.6, style, age, noise_seed, life)
+	_draw_sparkles(canvas, center, (b - a) * 0.5, normal * half, style, age, noise_seed, life)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

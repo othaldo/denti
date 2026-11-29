@@ -538,28 +538,28 @@ func _draw_plant(at: Vector2, kind: int, growth: float, fade: float, element: St
 		draw_texture_rect_region(plant_art, Rect2(at - Vector2(size.x * 0.5, size.y * 0.85), size), Rect2(Vector2(kind, row) * cell, cell), Color(1, 1, 1, fade))
 		return
 	# Procedural stand-in until the painted sheet exists.
-	var scale := lerpf(0.4, 1.0, growth) * DRAW_SCALE
+	var growth_scale := lerpf(0.4, 1.0, growth) * DRAW_SCALE
 	var color: Color = [SAGE, SAGE.darkened(0.15), CHAMOMILE, CLOVE][kind]
-	draw_line(at, at + Vector2(0, -16) * scale, Color(STEM, fade), 4.0, true)
+	draw_line(at, at + Vector2(0, -16) * growth_scale, Color(STEM, fade), 4.0, true)
 	match kind:
 		Kind.SAGE:
-			draw_circle(at + Vector2(-5, -12) * scale, 5.0 * scale, Color(color, fade))
-			draw_circle(at + Vector2(5, -14) * scale, 5.0 * scale, Color(color, fade))
-			draw_circle(at + Vector2(0, -20) * scale, 4.0 * scale, Color(color.lightened(0.2), fade))
+			draw_circle(at + Vector2(-5, -12) * growth_scale, 5.0 * growth_scale, Color(color, fade))
+			draw_circle(at + Vector2(5, -14) * growth_scale, 5.0 * growth_scale, Color(color, fade))
+			draw_circle(at + Vector2(0, -20) * growth_scale, 4.0 * growth_scale, Color(color.lightened(0.2), fade))
 		Kind.SHRUB:
-			draw_circle(at + Vector2(0, -16) * scale, 13.0 * scale, Color(color, fade))
-			draw_circle(at + Vector2(-7, -22) * scale, 6.0 * scale, Color(color.lightened(0.2), fade))
-			draw_circle(at + Vector2(7, -22) * scale, 6.0 * scale, Color(color.lightened(0.2), fade))
+			draw_circle(at + Vector2(0, -16) * growth_scale, 13.0 * growth_scale, Color(color, fade))
+			draw_circle(at + Vector2(-7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
+			draw_circle(at + Vector2(7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
 		Kind.TOTEM:
-			draw_rect(Rect2(at + Vector2(-4, -22) * scale, Vector2(8, 22) * scale), Color(0.82, 0.68, 0.48, fade))
+			draw_rect(Rect2(at + Vector2(-4, -22) * growth_scale, Vector2(8, 22) * growth_scale), Color(0.82, 0.68, 0.48, fade))
 			for petal in 8:
-				draw_circle(at + (Vector2(0, -26) + Vector2.RIGHT.rotated(TAU * petal / 8.0) * 6.0) * scale, 3.5 * scale, Color(1, 1, 1, fade))
-			draw_circle(at + Vector2(0, -26) * scale, 4.0 * scale, Color(color, fade))
+				draw_circle(at + (Vector2(0, -26) + Vector2.RIGHT.rotated(TAU * petal / 8.0) * 6.0) * growth_scale, 3.5 * growth_scale, Color(1, 1, 1, fade))
+			draw_circle(at + Vector2(0, -26) * growth_scale, 4.0 * growth_scale, Color(color, fade))
 		Kind.CLOVE:
-			draw_circle(at + Vector2(0, -20) * scale, 7.0 * scale, Color(color, fade))
+			draw_circle(at + Vector2(0, -20) * growth_scale, 7.0 * growth_scale, Color(color, fade))
 			for point in 4:
-				draw_circle(at + (Vector2(0, -20) + Vector2.UP.rotated(TAU * point / 4.0) * 7.0) * scale, 3.0 * scale, Color(color.darkened(0.2), fade))
-	draw_arc(at + Vector2(0, -14) * scale, 14.0 * scale, 0.0, TAU, 20, Color(0.17, 0.12, 0.08, 0.5 * fade), 1.5, true)
+				draw_circle(at + (Vector2(0, -20) + Vector2.UP.rotated(TAU * point / 4.0) * 7.0) * growth_scale, 3.0 * growth_scale, Color(color.darkened(0.2), fade))
+	draw_arc(at + Vector2(0, -14) * growth_scale, 14.0 * growth_scale, 0.0, TAU, 20, Color(0.17, 0.12, 0.08, 0.5 * fade), 1.5, true)
 
 # --- Save ---------------------------------------------------------------------------
 
@@ -582,11 +582,11 @@ func restore(saved: Dictionary) -> void:
 	for entry in entries:
 		if not entry is Dictionary or not SnapshotValues.is_vector(entry.get("at")): continue
 		var kind := clampi(int(entry.get("kind", 0)), Kind.SAGE, Kind.CLOVE)
-		var owner: String = entry.get("staff", "") if entry.get("staff", "") is String else ""
-		var source := staff_of({"staff": owner})
-		if source != null: owner = source.instance_uid
+		var staff_owner: String = entry.get("staff", "") if entry.get("staff", "") is String else ""
+		var source := staff_of({"staff": staff_owner})
+		if source != null: staff_owner = source.instance_uid
 		plants.append({"kind": kind, "at": SnapshotValues.read_vector(entry.at), "grow": clampf(float(entry.get("grow", 0)), 0.0, GROW_SECONDS),
 			"life": clampf(float(entry.get("life", 0)), 0.0, lifetime(kind, source)), "health": clampf(float(entry.get("health", 1)), 0.0, plant_health(source)),
-			"shot": clampf(float(entry.get("shot", 0)), 0.0, SHRUB_INTERVAL), "contact": 0.0, "staff": owner})
+			"shot": clampf(float(entry.get("shot", 0)), 0.0, SHRUB_INTERVAL), "contact": 0.0, "staff": staff_owner})
 		if plants.size() >= MAX_SAVED: break
 	queue_redraw()

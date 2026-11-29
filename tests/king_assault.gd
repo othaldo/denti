@@ -33,14 +33,14 @@ func _run() -> void:
 	game.get_node("Enemies").set_physics_process(false)
 	paused = true
 	for difficulty: DifficultyData in DifficultyCatalog.ALL:
-		var boss: Enemy = load("res://scenes/enemies/enemy.tscn").instantiate()
-		boss.configure(EnemyCatalog.CAVITY_KING, game.player, 15, difficulty.id)
-		game.get_node("Enemies").add_child(boss)
-		boss.set_simulation_enabled(false)
-		boss.boss_phase = 2
-		var a := boss.acid_king_encounter
-		a.pressure.used = true # Ordinary attack fixture; shield progression has its own suite.
-		var p := a.profile
+		var difficulty_boss: Enemy = load("res://scenes/enemies/enemy.tscn").instantiate()
+		difficulty_boss.configure(EnemyCatalog.CAVITY_KING, game.player, 15, difficulty.id)
+		game.get_node("Enemies").add_child(difficulty_boss)
+		difficulty_boss.set_simulation_enabled(false)
+		difficulty_boss.boss_phase = 2
+		var difficulty_attack := difficulty_boss.acid_king_encounter
+		difficulty_attack.pressure.used = true # Ordinary attack fixture; shield progression has its own suite.
+		var p := difficulty_attack.profile
 		check(p.spit != EnemyCatalog.CAVITY_KING.acid_king_profile.spit and EnemyCatalog.CAVITY_KING.acid_king_profile.spit.speed == 370, "difficulty mutated the shared spit resource")
 		check(p.spit_count() == 5 + difficulty.boss_volley_bonus * 2 and is_equal_approx(p.spit.speed, 370 * difficulty.boss_projectile_speed_multiplier), "spit count/speed ignores difficulty")
 		check(p.stomp_sequences == (2 if difficulty.boss_volley_bonus >= 1 else 1) and p.spit_warning_seconds == 0.75, "stomp pressure or warning scales incorrectly")
@@ -48,100 +48,100 @@ func _run() -> void:
 		# Circling at the same close range must be punished; moving out must
 		# remain possible at 72% baseline speed, without dash.
 		for distance in [100.0, 135.0]:
-			_place(boss)
-			game.player.global_position = boss.global_position + Vector2(distance, 0)
-			a.begin(a.Attack.STOMP)
-			var plan := a.rows.duplicate(true)
-			var first := EnemySnapshot.capture(boss)
-			a.advance(a.stomp_warning_duration() - 0.001)
+			_place(difficulty_boss)
+			game.player.global_position = difficulty_boss.global_position + Vector2(distance, 0)
+			difficulty_attack.begin(difficulty_attack.Attack.STOMP)
+			var plan := difficulty_attack.rows.duplicate(true)
+			var first := EnemySnapshot.capture(difficulty_boss)
+			difficulty_attack.advance(difficulty_attack.stomp_warning_duration() - 0.001)
 			check(game.player.stats.health == 100000, "near stone wave hit before its warning")
-			a.advance(0.002 + a._stomp_duration())
+			difficulty_attack.advance(0.002 + difficulty_attack._stomp_duration())
 			check(game.player.stats.health < 100000, "standing in melee range ignored the entire stone wave")
-			EnemySnapshot.restore(boss, first)
+			EnemySnapshot.restore(difficulty_boss, first)
 			game.player.stats.health = 100000
 			game.player.hurt_time = 0
-			for tick in ceili((a.stomp_warning_duration() + 0.02) / STEP):
-				game.player.global_position = boss.global_position + Vector2.from_angle(tick * STEP * PlayerStats.BASE_MOVE_SPEED / distance) * distance
-				a.advance(STEP)
+			for tick in ceili((difficulty_attack.stomp_warning_duration() + 0.02) / STEP):
+				game.player.global_position = difficulty_boss.global_position + Vector2.from_angle(tick * STEP * PlayerStats.BASE_MOVE_SPEED / distance) * distance
+				difficulty_attack.advance(STEP)
 			check(game.player.stats.health < 100000, "circling in melee still ignored the near stomp")
 			var escaped := false
 			for direction in 32:
-				EnemySnapshot.restore(boss, first)
-				game.player.global_position = boss.global_position + Vector2(distance, 0)
+				EnemySnapshot.restore(difficulty_boss, first)
+				game.player.global_position = difficulty_boss.global_position + Vector2(distance, 0)
 				game.player.stats.health = 100000
 				game.player.hurt_time = 0
 				var goal: Vector2 = game.player.global_position + Vector2.from_angle(direction * TAU / 32) * 260
 				var clear := true
-				for tick in ceili((a.stomp_warning_duration() + a._stomp_duration()) / STEP):
+				for tick in ceili((difficulty_attack.stomp_warning_duration() + difficulty_attack._stomp_duration()) / STEP):
 					game.player.global_position = game.player.global_position.move_toward(goal, PlayerStats.BASE_MOVE_SPEED * 0.72 * STEP)
-					if game.player.global_position.distance_to(boss.global_position) < boss.data.radius + HazardGeometry.PLAYER_RADIUS - 0.01:
+					if game.player.global_position.distance_to(difficulty_boss.global_position) < difficulty_boss.data.radius + HazardGeometry.PLAYER_RADIUS - 0.01:
 						clear = false
 						break
-					a.advance(STEP)
+					difficulty_attack.advance(STEP)
 					if game.player.stats.health < 100000: break
 				if clear and game.player.stats.health == 100000:
 					escaped = true
 					break
 			check(escaped, "%s near stomp at %.0f had no slowed escape without dash" % [difficulty.id, distance])
-			check(a.rows.is_empty() or a.rows[0].at == plan[0].at, "near stomp moved after showing its warning")
-		_place(boss)
-		a.begin(a.Attack.CHANNELS)
-		a.advance(p.warning_seconds)
-		check(a.state == a.State.WARN_SPIT and a.spit.entries.is_empty() and a.spit_rays.size() == p.spit_count(), "river failed to announce its aimed fan")
-		var origin := a.spit_origin
-		var rays := a.spit_rays.duplicate()
+			check(difficulty_attack.rows.is_empty() or difficulty_attack.rows[0].at == plan[0].at, "near stomp moved after showing its warning")
+		_place(difficulty_boss)
+		difficulty_attack.begin(difficulty_attack.Attack.CHANNELS)
+		difficulty_attack.advance(p.warning_seconds)
+		check(difficulty_attack.state == difficulty_attack.State.WARN_SPIT and difficulty_attack.spit.entries.is_empty() and difficulty_attack.spit_rays.size() == p.spit_count(), "river failed to announce its aimed fan")
+		var origin := difficulty_attack.spit_origin
+		var rays := difficulty_attack.spit_rays.duplicate()
 		var lead: Vector2 = game.player.global_position + (game.player.velocity * p.spit_lead_seconds).limit_length(p.spit_lead_distance)
 		check(rays[rays.size() / 2].is_equal_approx(origin.direction_to(lead)), "fan retained an obsolete target")
-		var warning := a.save_data()
-		a.restore(warning)
-		check(a.save_data() == warning and AcidKingSnapshot.valid(warning), "new fan warning failed snapshot roundtrip")
+		var warning := difficulty_attack.save_data()
+		difficulty_attack.restore(warning)
+		check(difficulty_attack.save_data() == warning and AcidKingSnapshot.valid(warning), "new fan warning failed snapshot roundtrip")
 		game.player.global_position += Vector2(400, 200)
-		a.advance(p.spit_warning_seconds - 0.001)
-		check(a.spit.entries.is_empty() and a.spit_rays == rays and boss.global_position == origin, "fan tracked the player, moved origin or fired early")
-		a.advance(0.201)
-		check(a.spit.entries.size() == p.spit_count(), "long frame lost fan rays")
-		for entry in a.spit.entries:
+		difficulty_attack.advance(p.spit_warning_seconds - 0.001)
+		check(difficulty_attack.spit.entries.is_empty() and difficulty_attack.spit_rays == rays and difficulty_boss.global_position == origin, "fan tracked the player, moved origin or fired early")
+		difficulty_attack.advance(0.201)
+		check(difficulty_attack.spit.entries.size() == p.spit_count(), "long frame lost fan rays")
+		for entry in difficulty_attack.spit.entries:
 			check(is_equal_approx(entry.life, p.spit.lifetime - 0.2) and is_equal_approx(entry.at.distance_to(origin), p.spit.speed * 0.2), "fan projectile advanced before its birth")
-		var flying := a.save_data()
-		a.restore(flying)
-		check(a.save_data() == flying, "flying acid fan changed on restore")
+		var flying := difficulty_attack.save_data()
+		difficulty_attack.restore(flying)
+		check(difficulty_attack.save_data() == flying, "flying acid fan changed on restore")
 		# Phase changes cancel both warning geometry and actual projectile batches.
-		BossAttackController.start_boss_phase(boss)
-		check(a.spit.entries.is_empty() and a.spit_rays.is_empty() and a.fields.is_empty(), "phase interruption retained fan/river hazards")
-		_place(boss)
-		a.begin(a.Attack.STOMP)
-		a.advance(a.stomp_warning_duration() + a._stomp_duration())
+		BossAttackController.start_boss_phase(difficulty_boss)
+		check(difficulty_attack.spit.entries.is_empty() and difficulty_attack.spit_rays.is_empty() and difficulty_attack.fields.is_empty(), "phase interruption retained fan/river hazards")
+		_place(difficulty_boss)
+		difficulty_attack.begin(difficulty_attack.Attack.STOMP)
+		difficulty_attack.advance(difficulty_attack.stomp_warning_duration() + difficulty_attack._stomp_duration())
 		if p.stomp_sequences == 2:
-			check(a.state == a.State.CHASE_STOMP and a.stomp_index == 1, "Hard/Hell omitted the second stomp")
-			var chase := a.save_data()
-			a.restore(chase)
-			check(a.save_data() == chase, "follow-up chase failed snapshot roundtrip")
+			check(difficulty_attack.state == difficulty_attack.State.CHASE_STOMP and difficulty_attack.stomp_index == 1, "Hard/Hell omitted the second stomp")
+			var chase := difficulty_attack.save_data()
+			difficulty_attack.restore(chase)
+			check(difficulty_attack.save_data() == chase, "follow-up chase failed snapshot roundtrip")
 			game.player.global_position += Vector2(90, 130)
-			var distance := boss.global_position.distance_to(game.player.global_position)
-			a.advance(p.stomp_chase_seconds)
-			check(a.state == a.State.WARN_STOMP and is_equal_approx(a.remaining, a.stomp_warning_duration()) and boss.global_position.distance_to(game.player.global_position) < distance, "second stomp omitted pursuit/full new warning")
-			var fixed := a.rows.duplicate(true)
-			var retargeted := boss.global_position.direction_to(game.player.global_position)
-			check(a.aim.is_equal_approx(retargeted), "second stomp did not reacquire Denti")
+			var distance := difficulty_boss.global_position.distance_to(game.player.global_position)
+			difficulty_attack.advance(p.stomp_chase_seconds)
+			check(difficulty_attack.state == difficulty_attack.State.WARN_STOMP and is_equal_approx(difficulty_attack.remaining, difficulty_attack.stomp_warning_duration()) and difficulty_boss.global_position.distance_to(game.player.global_position) < distance, "second stomp omitted pursuit/full new warning")
+			var fixed := difficulty_attack.rows.duplicate(true)
+			var retargeted := difficulty_boss.global_position.direction_to(game.player.global_position)
+			check(difficulty_attack.aim.is_equal_approx(retargeted), "second stomp did not reacquire Denti")
 			game.player.global_position += Vector2(150, -90)
-			a.advance(a.remaining - 0.001)
-			check(a.rows == fixed, "follow-up stomp tracked Denti during its warning")
-			a.advance(0.001 + a._stomp_duration())
-		check(a.state == a.State.RECALL and a.stomp_index == p.stomp_sequences, "stomp chain failed to finish")
+			difficulty_attack.advance(difficulty_attack.remaining - 0.001)
+			check(difficulty_attack.rows == fixed, "follow-up stomp tracked Denti during its warning")
+			difficulty_attack.advance(0.001 + difficulty_attack._stomp_duration())
+		check(difficulty_attack.state == difficulty_attack.State.RECALL and difficulty_attack.stomp_index == p.stomp_sequences, "stomp chain failed to finish")
 		# v1 serial saves complete the announced single sequence as before.
-		_place(boss)
-		a.begin(a.Attack.STOMP)
-		var old := a.save_data()
+		_place(difficulty_boss)
+		difficulty_attack.begin(difficulty_attack.Attack.STOMP)
+		var old := difficulty_attack.save_data()
 		old.version = 1
 		for key in ["stomp_total", "stomp_index", "spit_origin", "spit_rays", "spit_projectiles"]: old.erase(key)
-		a.restore(old)
-		a.advance(a.remaining + a._stomp_duration())
-		check(a.state == a.State.RECALL and a.spit.entries.is_empty(), "old save gained an unannounced extra attack")
-		_place(boss)
-		boss.global_position = game.player.global_position + Vector2(-600, 0)
-		a.advance(p.approach_seconds + 0.001)
-		check(a.state == a.State.POSITION, "distant King started an ineffective fan before approaching")
-		boss.free()
+		difficulty_attack.restore(old)
+		difficulty_attack.advance(difficulty_attack.remaining + difficulty_attack._stomp_duration())
+		check(difficulty_attack.state == difficulty_attack.State.RECALL and difficulty_attack.spit.entries.is_empty(), "old save gained an unannounced extra attack")
+		_place(difficulty_boss)
+		difficulty_boss.global_position = game.player.global_position + Vector2(-600, 0)
+		difficulty_attack.advance(p.approach_seconds + 0.001)
+		check(difficulty_attack.state == difficulty_attack.State.POSITION, "distant King started an ineffective fan before approaching")
+		difficulty_boss.free()
 	# Real save/scene reload with an active aimed warning.
 	game.wave.difficulty_id = &"hell"
 	game._create_enemy(EnemyCatalog.CAVITY_KING, Vector2(770, 620))

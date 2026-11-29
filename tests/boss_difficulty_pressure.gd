@@ -69,8 +69,8 @@ func _run() -> void:
 	var normal := original.for_difficulty(DifficultyCatalog.NORMAL)
 	for difficulty: DifficultyData in DifficultyCatalog.ALL:
 		var boss := _prince(difficulty)
-		var attack := boss.caramel_encounter
-		var profile := attack.profile
+		var boss_attack := boss.caramel_encounter
+		var profile := boss_attack.profile
 		check(profile != original and original.action_bonus == 0 and original.heart_speed == 245, "difficulty mutated shared boss resources")
 		check(profile.windup_seconds == normal.windup_seconds and profile.heart_warning_seconds == normal.heart_warning_seconds and profile.rush_warning_seconds == normal.rush_warning_seconds and profile.burst_warning_seconds == normal.burst_warning_seconds, "difficulty shortened an initial reaction window")
 		# Don's pressure pass intentionally shortens only the repeated fan warning.
@@ -78,45 +78,45 @@ func _run() -> void:
 		check(is_equal_approx(profile.heart_followup_warning, followup_warnings[difficulty.id]), "follow-up fan warning differs from the agreed reaction window")
 		var bonus := difficulty.boss_volley_bonus
 		check(profile.throws_for_phase(1) == mini(3 + bonus, profile.max_bomb_throws) and profile.fan_count(2) == 9 + bonus * 2 and profile.salvos_for_phase(1) == mini(2 + bonus, profile.max_fan_salvos), "difficulty does not scale capped attack counts")
-		attack.begin(-1, CaramelEncounterData.Attack.HEART_FAN)
+		boss_attack.begin(-1, CaramelEncounterData.Attack.HEART_FAN)
 		var at := boss.global_position
-		var rays := attack.rays.duplicate()
-		attack.advance(profile.heart_warning_seconds - 0.001)
-		check(boss.global_position == at and attack.rays == rays and attack.hearts.entries.is_empty(), "boss moved or shot during a locked fan warning")
-		attack.advance(0.001)
-		check(attack.hearts.entries.size() == profile.fan_count(1), "scaled fan did not release its advertised hearts")
-		check(is_equal_approx(attack.hearts.entries[0].velocity.length(), profile.heart_speed), "heart speed ignores difficulty")
-		attack.advance(profile.heart_release_seconds)
+		var rays := boss_attack.rays.duplicate()
+		boss_attack.advance(profile.heart_warning_seconds - 0.001)
+		check(boss.global_position == at and boss_attack.rays == rays and boss_attack.hearts.entries.is_empty(), "boss moved or shot during a locked fan warning")
+		boss_attack.advance(0.001)
+		check(boss_attack.hearts.entries.size() == profile.fan_count(1), "scaled fan did not release its advertised hearts")
+		check(is_equal_approx(boss_attack.hearts.entries[0].velocity.length(), profile.heart_speed), "heart speed ignores difficulty")
+		boss_attack.advance(profile.heart_release_seconds)
 		check(not profile.move_between_volleys or boss.global_position.distance_to(at) > 5, "hard boss remained stationary between salvos")
 		# Save a late salvo and a late bomb; neither may be clamped to Normal counts.
-		attack.salvo_index = attack.salvo_count - 1
-		attack._warn_fan(-1)
-		var before := attack.save_data()
+		boss_attack.salvo_index = boss_attack.salvo_count - 1
+		boss_attack._warn_fan(-1)
+		var before := boss_attack.save_data()
 		EnemySnapshot.restore(boss, EnemySnapshot.capture(boss))
-		check(attack.save_data() == before, "resume lost an increased salvo, moving origin or scaled projectile velocity")
-		attack.cancel()
-		attack.begin(-1, CaramelEncounterData.Attack.BOMBS)
-		attack.throw_index = attack.count - 1
-		attack._warn(-1)
-		before = attack.save_data()
+		check(boss_attack.save_data() == before, "resume lost an increased salvo, moving origin or scaled projectile velocity")
+		boss_attack.cancel()
+		boss_attack.begin(-1, CaramelEncounterData.Attack.BOMBS)
+		boss_attack.throw_index = boss_attack.count - 1
+		boss_attack._warn(-1)
+		before = boss_attack.save_data()
 		EnemySnapshot.restore(boss, EnemySnapshot.capture(boss))
-		check(attack.save_data() == before, "resume clamped the additional bombs")
-		attack.cancel()
-		attack.begin(-1, CaramelEncounterData.Attack.SUGAR_RUSH)
-		check(attack.rush_origin.distance_to(attack.rush_end) <= profile.rush_distance + 0.01, "rush exceeded its advertised range")
-		attack._warn_burst(-1)
-		game.player.global_position = boss.global_position + attack.rays[0] * 180
+		check(boss_attack.save_data() == before, "resume clamped the additional bombs")
+		boss_attack.cancel()
+		boss_attack.begin(-1, CaramelEncounterData.Attack.SUGAR_RUSH)
+		check(boss_attack.rush_origin.distance_to(boss_attack.rush_end) <= profile.rush_distance + 0.01, "rush exceeded its advertised range")
+		boss_attack._warn_burst(-1)
+		game.player.global_position = boss.global_position + boss_attack.rays[0] * 180
 		game.player.stats.health = 10000
 		game.player.hurt_time = 0
-		var first_rays := attack.rays.duplicate()
+		var first_rays := boss_attack.rays.duplicate()
 		game.player.global_position += Vector2(90, -70)
-		attack._warn_burst(-1)
-		check(first_rays == attack.rays, "crown geometry follows the player")
-		game.player.global_position = boss.global_position + attack.rays[0] * 180
+		boss_attack._warn_burst(-1)
+		check(first_rays == boss_attack.rays, "crown geometry follows the player")
+		game.player.global_position = boss.global_position + boss_attack.rays[0] * 180
 		if profile.burst_salvos() > 1:
-			attack.advance(profile.burst_warning_seconds + profile.burst_release_seconds)
-			check(attack.rays != first_rays and attack.state == CaramelEncounter.State.BURST_WINDUP and is_equal_approx(attack.remaining, profile.burst_warning_seconds), "second Hell crown was not offset or lost its own complete warning")
-		attack.advance(profile.burst_warning_seconds + profile.burst_release_seconds + 0.5)
+			boss_attack.advance(profile.burst_warning_seconds + profile.burst_release_seconds)
+			check(boss_attack.rays != first_rays and boss_attack.state == CaramelEncounter.State.BURST_WINDUP and is_equal_approx(boss_attack.remaining, profile.burst_warning_seconds), "second Hell crown was not offset or lost its own complete warning")
+		boss_attack.advance(profile.burst_warning_seconds + profile.burst_release_seconds + 0.5)
 		check(game.player.stats.health < 10000 and first_rays.size() == profile.burst_count(1), "full crown omitted shots to protect stationary Denti")
 		boss.free()
 	# Full slow-speed corner escapes against each Hell fan, not only count checks.

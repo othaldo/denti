@@ -38,10 +38,10 @@ func _run() -> void:
 	root.add_child(viewport)
 	var board := Node2D.new()
 	viewport.add_child(board)
-	var floor := ColorRect.new()
-	floor.size = viewport.size
-	floor.color = DentiUIStyle.BACKGROUND
-	board.add_child(floor)
+	var floor_node := ColorRect.new()
+	floor_node.size = viewport.size
+	floor_node.color = DentiUIStyle.BACKGROUND
+	board.add_child(floor_node)
 	_label(board, "Waffenelemente · Projektile und Angriffe", Vector2(26, 12), 30)
 	_label(board, "Projektile in Spielgröße und dreifacher Größe · echte Spielrenderer", Vector2(26, 49), 18)
 	for column in ELEMENTS.size():

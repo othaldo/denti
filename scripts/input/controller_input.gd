@@ -57,8 +57,8 @@ func family() -> String:
 	var preference: int = get_node("/root/GameSession").controller_symbols
 	return "xbox" if preference == 1 else ("playstation" if preference == 2 else detected_family)
 
-static func family_for(name: String, vendor_id: int = 0) -> String:
-	var lower := name.to_lower()
+static func family_for(device_name: String, vendor_id: int = 0) -> String:
+	var lower := device_name.to_lower()
 	if vendor_id == 0x054c: return "playstation"
 	if vendor_id == 0x045e or lower.contains("xbox"): return "xbox"
 	if lower.begins_with("wireless controller") or lower.contains("vendor: 054c") or lower.contains("vendor:054c"): return "playstation"
@@ -66,9 +66,9 @@ static func family_for(name: String, vendor_id: int = 0) -> String:
 		if lower.contains(token): return "playstation"
 	return "xbox"
 
-static func gamepad_candidate(name: String, mapped: bool) -> bool:
+static func gamepad_candidate(device_name: String, mapped: bool) -> bool:
 	if not mapped: return false
-	var lower := name.to_lower()
+	var lower := device_name.to_lower()
 	for token in ["wheel", "lenkrad", "pedal", "hotas", "throttle", "flight", "yoke", "shifter", "side panel", "sidepanel", "heavy equipment", "farm", "tractor"]:
 		if lower.contains(token): return false
 	return true
@@ -238,9 +238,9 @@ func use_controller(device: int) -> void:
 	bindings.select_device(device)
 	# Web platforms may omit vendor IDs. The explicit preference remains available.
 	var info: Dictionary = device_info_provider.call(device)
-	var name := str(info.get("name", ""))
+	var device_name := str(info.get("name", ""))
 	var previous_family := detected_family
-	detected_family = family_for(name, int(info.get("vendor_id", 0)))
+	detected_family = family_for(device_name, int(info.get("vendor_id", 0)))
 	var was_controller := using_controller
 	last_controller_ms = Time.get_ticks_msec()
 	_set_mode(true, true)

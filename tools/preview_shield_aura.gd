@@ -25,13 +25,13 @@ func _run() -> void:
 	background.color = DentiUIStyle.BACKGROUND
 	background.size = Vector2(1024, 600)
 	root.add_child(background)
-	var floor := TextureRect.new()
-	floor.texture = load("res://assets/environment/dental_arena_floor.png")
-	floor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	floor.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	floor.position = Vector2(0, 350)
-	floor.size = Vector2(1024, 250)
-	root.add_child(floor)
+	var floor_node := TextureRect.new()
+	floor_node.texture = load("res://assets/environment/dental_arena_floor.png")
+	floor_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	floor_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	floor_node.position = Vector2(0, 350)
+	floor_node.size = Vector2(1024, 250)
+	root.add_child(floor_node)
 	_caption("Schutzhülle · vergrößert", Rect2(0, 12, 1024, 28), 16)
 	_caption("Tatsächliche HUD-Größe · heller Arenaboden", Rect2(0, 360, 1024, 28), 14)
 	var counts := [0, 1, 3, 5]

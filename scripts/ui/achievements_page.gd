@@ -43,7 +43,7 @@ func show_tab(id: StringName) -> void:
 
 
 func current() -> Control:
-	return list_view if active == &"general" else weapons_view
+	return (list_view as Control) if active == &"general" else weapons_view
 
 
 func layout_in(extent: Vector2) -> void:

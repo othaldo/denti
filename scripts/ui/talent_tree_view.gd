@@ -41,7 +41,7 @@ func setup(new_tree: TalentTreeData, upgrades: Array[UpgradeData], detail_contro
 	if detail.get_parent() != self: add_child(detail)
 	if tree == new_tree: return
 	tree = new_tree
-	for button in buttons.values(): button.queue_free()
+	for node_button in buttons.values(): node_button.queue_free()
 	buttons.clear()
 	for label in headers: label.queue_free()
 	headers.clear()
@@ -77,17 +77,17 @@ func setup(new_tree: TalentTreeData, upgrades: Array[UpgradeData], detail_contro
 		add_child(tab)
 		tabs.append(tab)
 	for node in tree.nodes:
-		var button := TalentNodeButton.new()
-		button.configure(node, _icon(node, upgrades))
+		var node_button := TalentNodeButton.new()
+		node_button.configure(node, _icon(node, upgrades))
 		var id := node.id
-		ControllerFocus.tag(button, "talent:node:%s" % id)
-		button.pressed.connect(func() -> void: node_pressed.emit(id))
-		button.mouse_entered.connect(_request_preview.bind(id, false))
-		button.mouse_exited.connect(_request_preview.bind(&"", false))
-		button.focus_entered.connect(_request_preview.bind(id, true))
-		button.focus_exited.connect(_request_preview.bind(&"", true))
-		add_child(button)
-		buttons[str(node.id)] = button
+		ControllerFocus.tag(node_button, "talent:node:%s" % id)
+		node_button.pressed.connect(func() -> void: node_pressed.emit(id))
+		node_button.mouse_entered.connect(_request_preview.bind(id, false))
+		node_button.mouse_exited.connect(_request_preview.bind(&"", false))
+		node_button.focus_entered.connect(_request_preview.bind(id, true))
+		node_button.focus_exited.connect(_request_preview.bind(&"", true))
+		add_child(node_button)
+		buttons[str(node.id)] = node_button
 
 func _request_preview(id: StringName, focus_event: bool) -> void:
 	if not is_visible_in_tree(): return

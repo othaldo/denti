@@ -77,8 +77,8 @@ func on_enemy_died(effects: ItemEffectContext, enemy: Enemy) -> void:
 func save_data(indices: Dictionary) -> Dictionary:
 	_prune()
 	var active: Array[int] = []
-	for reference in depots:
-		var enemy := reference.get_ref() as Enemy
+	for depot_ref in depots:
+		var enemy := depot_ref.get_ref() as Enemy
 		if indices.has(enemy.get_instance_id()): active.append(indices[enemy.get_instance_id()])
 	var last := previous.get_ref() as Enemy if previous != null else null
 	return {"depots": active, "previous": indices.get(last.get_instance_id(), -1) if is_instance_valid(last) else -1, "window": window}
@@ -86,9 +86,9 @@ func save_data(indices: Dictionary) -> Dictionary:
 func restore(saved: Dictionary, enemies: Array[Node]) -> void:
 	clear()
 	for value in saved.get("depots", []):
-		var index := int(value)
-		if index >= 0 and index < enemies.size() and depots.size() < RULES.depot_targets:
-			var enemy := enemies[index] as Enemy
+		var depot_index := int(value)
+		if depot_index >= 0 and depot_index < enemies.size() and depots.size() < RULES.depot_targets:
+			var enemy := enemies[depot_index] as Enemy
 			if not enemy.affix_effects.depot.ticks.is_empty() and not depots.any(func(ref: WeakRef) -> bool: return ref.get_ref() == enemy):
 				depots.append(weakref(enemy))
 	var index := int(saved.get("previous", -1))

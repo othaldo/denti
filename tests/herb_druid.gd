@@ -75,10 +75,10 @@ func _data() -> void:
 		check(form.element_skin == element and form.held_texture() != staff_data.held_texture(), "missing painted staff form: %s" % element)
 		check(form.grip_anchor == staff_data.grip_anchor and WeaponSkins.staff_material(form) == null, "painted staff form changed its grip or got a tint: %s" % element)
 		var enchantment: Array[Dictionary] = [WeaponUpgrades.next_entry({}, element, staff_data, 1)]
-		var seed := ProjectileEnchantmentSkins.base_texture(staff_data, 1, enchantment)
-		check(seed != ProjectileEnchantmentSkins.HERB_SEED and seed.get_size() == HerbElementArt.CELL, "missing elemental seed for %s" % element)
-		check(ProjectileEnchantmentSkins.base_texture(form, 1) == seed, "staff skin and affix disagreed about the seed for %s" % element)
-		seed_textures[seed] = true
+		var seed_texture := ProjectileEnchantmentSkins.base_texture(staff_data, 1, enchantment)
+		check(seed_texture != ProjectileEnchantmentSkins.HERB_SEED and seed_texture.get_size() == HerbElementArt.CELL, "missing elemental seed for %s" % element)
+		check(ProjectileEnchantmentSkins.base_texture(form, 1) == seed_texture, "staff skin and affix disagreed about the seed for %s" % element)
+		seed_textures[seed_texture] = true
 		for kind in HerbSkills.Kind.size():
 			var cell := HerbElementArt.plant_region(element, kind)
 			check(cell.position == Vector2(kind, WeaponElementVisuals.ELEMENTS.find(element)) * HerbElementArt.CELL,

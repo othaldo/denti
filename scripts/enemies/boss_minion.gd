@@ -31,8 +31,8 @@ func spend(amount: float) -> void:
 
 ## Lieutenants can be hit while their boss is alive.
 func targetable() -> bool:
-	var owner := enemy.boss_objective_owner
-	return is_instance_valid(owner) and owner.health > 0
+	var boss_owner := enemy.boss_objective_owner
+	return is_instance_valid(boss_owner) and boss_owner.health > 0
 
 
 func save_data() -> Dictionary:

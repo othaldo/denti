@@ -34,85 +34,85 @@ func _run() -> void:
 	game.get_node("Enemies").set_physics_process(false)
 	paused = true
 	for difficulty: DifficultyData in DifficultyCatalog.ALL:
-		var boss: Enemy = load("res://scenes/enemies/enemy.tscn").instantiate()
-		boss.configure(EnemyCatalog.CAVITY_EMPEROR, game.player, 20, difficulty.id)
-		game.get_node("Enemies").add_child(boss)
-		boss.set_simulation_enabled(false)
-		var a := boss.crown_court_encounter
-		var p := a.profile
+		var difficulty_boss: Enemy = load("res://scenes/enemies/enemy.tscn").instantiate()
+		difficulty_boss.configure(EnemyCatalog.CAVITY_EMPEROR, game.player, 20, difficulty.id)
+		game.get_node("Enemies").add_child(difficulty_boss)
+		difficulty_boss.set_simulation_enabled(false)
+		var difficulty_attack := difficulty_boss.crown_court_encounter
+		var p := difficulty_attack.profile
 		var extra := 1 if difficulty == DifficultyCatalog.HELL else 0
 		check(p.max_verdicts == 3 + extra and p.max_portals == 3 + extra and p.max_pulses == 3 + extra, "Hell did not receive its extra repetition")
 		check(p.needles != EnemyCatalog.CAVITY_EMPEROR.crown_court_profile.needles and EnemyCatalog.CAVITY_EMPEROR.crown_court_profile.needles.speed == 560 and is_equal_approx(p.needles.speed, 560 * difficulty.boss_projectile_speed_multiplier), "needle scaling mutated or ignored its resource")
-		_place(boss)
-		boss.boss_phase = p.combo_phase
-		a.begin(a.Attack.EDICT)
-		a.step_index = p.verdicts(boss.boss_phase) - 1
-		a._edict()
-		check(not a.portal_combo and not a.portal_followup and a.remaining >= 0.9, "new verdict retained the obsolete simultaneous portal")
+		_place(difficulty_boss)
+		difficulty_boss.boss_phase = p.combo_phase
+		difficulty_attack.begin(difficulty_attack.Attack.EDICT)
+		difficulty_attack.step_index = p.verdicts(difficulty_boss.boss_phase) - 1
+		difficulty_attack._edict()
+		check(not difficulty_attack.portal_combo and not difficulty_attack.portal_followup and difficulty_attack.remaining >= 0.9, "new verdict retained the obsolete simultaneous portal")
 		game.player.global_position += Vector2(0, 120)
 		game.player.velocity = Vector2(120, 0)
 		game.player.get_node("Camera2D").force_update_scroll()
-		a.advance(a.remaining + p.impact_seconds)
-		check(a.state == a.State.PORTAL_WARN and a.portal_followup and is_equal_approx(a.remaining, p.portal_warning_seconds), "verdict did not reacquire a fully warned portal")
+		difficulty_attack.advance(difficulty_attack.remaining + p.impact_seconds)
+		check(difficulty_attack.state == difficulty_attack.State.PORTAL_WARN and difficulty_attack.portal_followup and is_equal_approx(difficulty_attack.remaining, p.portal_warning_seconds), "verdict did not reacquire a fully warned portal")
 		var predicted: Vector2 = game.player.global_position + (game.player.velocity * (p.portal_warning_seconds + p.portal_half_length / p.lance.speed)).limit_length(p.portal_lead_distance)
-		check(Geometry2D.get_closest_point_to_segment(predicted, a.portal_a, a.portal_b).distance_to(predicted) < 0.01, "portal failed to intercept the newly sampled movement")
-		var saved := a.save_data()
-		a.restore(saved)
-		check(a.save_data() == saved, "follow-up ownership or geometry changed on restore")
-		var portals := a.portals_fired
-		var first := a.portal_a
-		var last := a.portal_b
+		check(Geometry2D.get_closest_point_to_segment(predicted, difficulty_attack.portal_a, difficulty_attack.portal_b).distance_to(predicted) < 0.01, "portal failed to intercept the newly sampled movement")
+		var saved := difficulty_attack.save_data()
+		difficulty_attack.restore(saved)
+		check(difficulty_attack.save_data() == saved, "follow-up ownership or geometry changed on restore")
+		var portals := difficulty_attack.portals_fired
+		var first := difficulty_attack.portal_a
+		var last := difficulty_attack.portal_b
 		game.player.global_position += Vector2(-400, 200)
-		a.advance(a.remaining - 0.001)
-		check(a.portal_a == first and a.portal_b == last and a.portals_fired == portals, "intercept tracked Denti or launched early")
-		a.advance(0.001 + first.distance_to(last) / p.lance.speed)
-		check(a.state == a.State.REPOSITION and a.attack_kind == a.Attack.NERVE and a.portals_fired == portals + 1, "intercept replayed or failed to continue its nerve chain")
-		_place(boss)
-		boss.boss_phase = 1
+		difficulty_attack.advance(difficulty_attack.remaining - 0.001)
+		check(difficulty_attack.portal_a == first and difficulty_attack.portal_b == last and difficulty_attack.portals_fired == portals, "intercept tracked Denti or launched early")
+		difficulty_attack.advance(0.001 + first.distance_to(last) / p.lance.speed)
+		check(difficulty_attack.state == difficulty_attack.State.REPOSITION and difficulty_attack.attack_kind == difficulty_attack.Attack.NERVE and difficulty_attack.portals_fired == portals + 1, "intercept replayed or failed to continue its nerve chain")
+		_place(difficulty_boss)
+		difficulty_boss.boss_phase = 1
 		game.player.velocity = Vector2(150, 0)
-		a.begin(a.Attack.NERVE)
-		var rays := a.needle_rays.duplicate()
-		var source := a.origin
-		check(not a.combo and rays.size() == p.needle_count(), "nerve warning omitted its fast aimed fan")
-		saved = a.save_data()
-		a.restore(saved)
-		check(a.save_data() == saved, "aimed needle warning failed snapshot roundtrip")
+		difficulty_attack.begin(difficulty_attack.Attack.NERVE)
+		var rays := difficulty_attack.needle_rays.duplicate()
+		var source := difficulty_attack.origin
+		check(not difficulty_attack.combo and rays.size() == p.needle_count(), "nerve warning omitted its fast aimed fan")
+		saved = difficulty_attack.save_data()
+		difficulty_attack.restore(saved)
+		check(difficulty_attack.save_data() == saved, "aimed needle warning failed snapshot roundtrip")
 		game.player.global_position += Vector2(500, 200)
-		a.advance(a.remaining - 0.001)
-		check(a.needle_rays == rays and a.needles.entries.is_empty() and boss.global_position == source, "needles retargeted, moved origin or fired early")
-		a.advance(0.201)
-		check(a.needles.entries.size() == p.needle_count(), "long frame lost fast fan projectiles")
-		for entry in a.needles.entries:
+		difficulty_attack.advance(difficulty_attack.remaining - 0.001)
+		check(difficulty_attack.needle_rays == rays and difficulty_attack.needles.entries.is_empty() and difficulty_boss.global_position == source, "needles retargeted, moved origin or fired early")
+		difficulty_attack.advance(0.201)
+		check(difficulty_attack.needles.entries.size() == p.needle_count(), "long frame lost fast fan projectiles")
+		for entry in difficulty_attack.needles.entries:
 			check(is_equal_approx(entry.life, p.needles.lifetime - 0.2) and is_equal_approx(entry.at.distance_to(source), p.needles.speed * 0.2), "fast projectile advanced before its birth")
-		saved = a.save_data()
-		a.restore(saved)
-		check(a.save_data() == saved, "flying needles changed on restore")
-		a.advance(a.remaining + p.reposition_seconds)
-		check(a.state == a.State.NERVE_WARN and a.step_index == 1 and a.needle_rays.is_empty() and is_equal_approx(a.remaining, p.nerve_warning_seconds), "aimed fan did not alternate with a fully warned plain ring")
-		BossAttackController.start_boss_phase(boss)
-		check(a.needles.entries.is_empty() and a.needle_rays.is_empty() and a.guard_remaining == 0, "phase change left new hazards active")
-		_place(boss)
-		a._open()
-		var facing := a.facing
-		var position := boss.global_position
-		a.advance(p.recovery_settle_seconds)
-		check(boss.global_position == position and a.facing == facing, "core opening omitted its initial breath")
-		a.advance(p.turn_seconds * 0.5)
-		check(a.state == a.State.OPEN and a.facing != facing and boss.global_position != position and a.exposed, "guard turn failed to overlap exposed pursuit")
-		saved = a.save_data()
-		a.restore(saved)
-		check(a.save_data() == saved, "moving guard turn did not resume exactly")
-		a.advance(a.remaining + p.recovery_seconds)
-		check(a.state == a.State.POSITION and a.guard_remaining == 0 and a.facing.is_equal_approx(Vector2.from_angle(a.turn_to)), "new sequence reintroduced the idle turn state")
-		_place(boss)
-		a.begin(a.Attack.NERVE)
-		var legacy := a.save_data()
+		saved = difficulty_attack.save_data()
+		difficulty_attack.restore(saved)
+		check(difficulty_attack.save_data() == saved, "flying needles changed on restore")
+		difficulty_attack.advance(difficulty_attack.remaining + p.reposition_seconds)
+		check(difficulty_attack.state == difficulty_attack.State.NERVE_WARN and difficulty_attack.step_index == 1 and difficulty_attack.needle_rays.is_empty() and is_equal_approx(difficulty_attack.remaining, p.nerve_warning_seconds), "aimed fan did not alternate with a fully warned plain ring")
+		BossAttackController.start_boss_phase(difficulty_boss)
+		check(difficulty_attack.needles.entries.is_empty() and difficulty_attack.needle_rays.is_empty() and difficulty_attack.guard_remaining == 0, "phase change left new hazards active")
+		_place(difficulty_boss)
+		difficulty_attack._open()
+		var facing := difficulty_attack.facing
+		var position := difficulty_boss.global_position
+		difficulty_attack.advance(p.recovery_settle_seconds)
+		check(difficulty_boss.global_position == position and difficulty_attack.facing == facing, "core opening omitted its initial breath")
+		difficulty_attack.advance(p.turn_seconds * 0.5)
+		check(difficulty_attack.state == difficulty_attack.State.OPEN and difficulty_attack.facing != facing and difficulty_boss.global_position != position and difficulty_attack.exposed, "guard turn failed to overlap exposed pursuit")
+		saved = difficulty_attack.save_data()
+		difficulty_attack.restore(saved)
+		check(difficulty_attack.save_data() == saved, "moving guard turn did not resume exactly")
+		difficulty_attack.advance(difficulty_attack.remaining + p.recovery_seconds)
+		check(difficulty_attack.state == difficulty_attack.State.POSITION and difficulty_attack.guard_remaining == 0 and difficulty_attack.facing.is_equal_approx(Vector2.from_angle(difficulty_attack.turn_to)), "new sequence reintroduced the idle turn state")
+		_place(difficulty_boss)
+		difficulty_attack.begin(difficulty_attack.Attack.NERVE)
+		var legacy := difficulty_attack.save_data()
 		legacy.version = 1
 		for key in ["needle_rays", "needles", "portal_followup", "legacy_sequence", "guard_remaining", "guard_delay"]: legacy.erase(key)
-		a.restore(legacy)
-		a.advance(a.remaining)
-		check(a.legacy_sequence and a.needles.entries.is_empty(), "v1 warning gained an unannounced new fan")
-		boss.free()
+		difficulty_attack.restore(legacy)
+		difficulty_attack.advance(difficulty_attack.remaining)
+		check(difficulty_attack.legacy_sequence and difficulty_attack.needles.entries.is_empty(), "v1 warning gained an unannounced new fan")
+		difficulty_boss.free()
 	# Real continue must preserve an aimed follow-up, not only a direct snapshot.
 	game.wave.difficulty_id = &"hell"
 	game._create_enemy(EnemyCatalog.CAVITY_EMPEROR, Vector2(770, 650))

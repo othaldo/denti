@@ -110,13 +110,13 @@ func _draw() -> void:
 		var area := bool(event.area)
 		var grow := 1.0 - pow(1.0 - clampf(age / (0.16 if area else 0.09), 0, 1), 3)
 		var fade := 1.0 - smoothstep(profile.ground_duration * 0.45, profile.ground_duration, age)
-		var scale := Vector2(lerpf(0.22, 1.0, grow), lerpf(0.16, 0.72, grow))
+		var burst_scale := Vector2(lerpf(0.22, 1.0, grow), lerpf(0.16, 0.72, grow))
 		var at := Vector2(event.at) + Vector2(0, minf(radius * 0.25, 12))
 		if not area: at += Vector2(event.direction) * radius * 0.14 * grow
 		# Stains sit below enemies and their warnings, independently of shot life.
 		# The floor ellipse stays horizontal while the splat pattern varies.
 		var rect := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2)
-		draw_set_transform_matrix(inverse * Transform2D(0, at).scaled_local(scale).rotated_local(float(event.phase)))
+		draw_set_transform_matrix(inverse * Transform2D(0, at).scaled_local(burst_scale).rotated_local(float(event.phase)))
 		draw_texture_rect_region(ATLAS, rect, profile.atlas_region, Color(1, 1, 1, profile.ground_opacity * fade))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 

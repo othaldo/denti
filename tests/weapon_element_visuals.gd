@@ -48,16 +48,16 @@ func _run() -> void:
 	var created := pool.created
 	for cycle in 60:
 		var weapon := styles[cycle % styles.size()]
-		var shot := pool.acquire(data, 1)
-		shot.launch(Vector2.ZERO, Vector2.RIGHT, 10, data, null, false, 1, weapon.affixes)
-		check(shot.visual_element == StringName(weapon.affixes[0].id) and shot.get_child_count() == 1, "pooled projectile retained another element or added nodes")
-		var saved := shot.save_state({})
-		var expected := shot.visual_frames[0].get_image().get_data()
+		var element_shot := pool.acquire(data, 1)
+		element_shot.launch(Vector2.ZERO, Vector2.RIGHT, 10, data, null, false, 1, weapon.affixes)
+		check(element_shot.visual_element == StringName(weapon.affixes[0].id) and element_shot.get_child_count() == 1, "pooled projectile retained another element or added nodes")
+		var saved := element_shot.save_state({})
+		var expected := element_shot.visual_frames[0].get_image().get_data()
 		var restored := pool.acquire(data, 1)
 		restored.restore_state(saved, null, [])
-		check(restored.visual_element == shot.visual_element and restored.visual_frames[0].get_image().get_data() == expected, "resume changed the projectile element")
+		check(restored.visual_element == element_shot.visual_element and restored.visual_frames[0].get_image().get_data() == expected, "resume changed the projectile element")
 		restored.retire()
-		shot.retire()
+		element_shot.retire()
 	check(pool.skins.composed_total == composed and pool.skins.uploads_total == uploaded and pool.created == created, "prepared elemental salvos generated textures or nodes")
 	check(ProjectilePaint.source_images.is_empty(), "ordinary elemental combat loaded a source painting")
 	var shot := pool.acquire(data, 1)

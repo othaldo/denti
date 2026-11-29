@@ -163,8 +163,8 @@ static func health_multiplier(data: EnemyData, wave_number: int) -> float:
 		return health_multiplier(data, EndlessRules.baseline_wave(wave_number)) * EndlessRules.health_factor(wave_number)
 	if not data.is_boss and data.health_per_wave > 0.0:
 		var late_waves := maxi(wave_number - MOB_LATE_START_WAVE, 0)
-		var multiplier := 1.0 + (maxi(wave_number - 1, 0) * data.health_per_wave + late_waves * late_waves * data.late_health_acceleration) / maxf(data.max_health, 1.0)
-		return multiplier * opening_health_factor(data, wave_number)
+		var wave_health_multiplier := 1.0 + (maxi(wave_number - 1, 0) * data.health_per_wave + late_waves * late_waves * data.late_health_acceleration) / maxf(data.max_health, 1.0)
+		return wave_health_multiplier * opening_health_factor(data, wave_number)
 	var step := BOSS_HEALTH_WAVE_STEP if data.is_boss else MOB_HEALTH_WAVE_STEP
 	var multiplier := 1.0 + maxi(wave_number - 1, 0) * step
 	if not data.is_boss:

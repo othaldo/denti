@@ -179,29 +179,29 @@ func _verify_archive(token: int) -> bool:
 	var file := FileAccess.open(work_dir.path_join("package.zip"), FileAccess.READ)
 	var package: Dictionary = available.assets["windows-x86_64"]
 	if file == null or file.get_length() != int(package.size): return false
-	var hash := HashingContext.new()
-	hash.start(HashingContext.HASH_SHA256)
+	var hasher := HashingContext.new()
+	hasher.start(HashingContext.HASH_SHA256)
 	while file.get_position() < file.get_length():
 		var chunk := file.get_buffer(4 * 1024 * 1024)
 		if chunk.is_empty():
 			file.close()
 			return false
-		hash.update(chunk)
+		hasher.update(chunk)
 		await get_tree().process_frame
 		if token != generation:
 			file.close()
 			_remove_archive()
 			return false
 	file.close()
-	if hash.finish().hex_encode() != package.sha256: return false
+	if hasher.finish().hex_encode() != package.sha256: return false
 	var zip := ZIPReader.new()
 	if zip.open(work_dir.path_join("package.zip")) != OK: return false
 	var files := zip.get_files()
 	if files.size() != UpdateRelease.PACKAGE_FILES.size():
 		zip.close()
 		return false
-	for name in UpdateRelease.PACKAGE_FILES:
-		if not files.has(name):
+	for file_name in UpdateRelease.PACKAGE_FILES:
+		if not files.has(file_name):
 			zip.close()
 			return false
 	var info: Variant = JSON.parse_string(zip.read_file("build-info.json").get_string_from_utf8())

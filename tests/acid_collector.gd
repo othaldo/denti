@@ -28,18 +28,18 @@ func _run() -> void:
 		await process_frame
 		game.wave.difficulty_id = difficulty
 		game._create_enemy(EnemyCatalog.CAVITY_KING, game.player.global_position - Vector2(260, 0))
-		var boss: Enemy = game.boss
-		boss.set_simulation_enabled(false)
-		var companion := boss.acid_king_encounter.companion
-		companion.advance(5.01)
-		check(companion.live_minions().size() == (1 if difficulty in [&"hard", &"hell"] else 0), "collector difficulty plan changed Easy/Normal or omitted Hard/Hell")
+		var difficulty_boss: Enemy = game.boss
+		difficulty_boss.set_simulation_enabled(false)
+		var difficulty_companion := difficulty_boss.acid_king_encounter.companion
+		difficulty_companion.advance(5.01)
+		check(difficulty_companion.live_minions().size() == (1 if difficulty in [&"hard", &"hell"] else 0), "collector difficulty plan changed Easy/Normal or omitted Hard/Hell")
 	var boss: Enemy = game.boss
 	var court := boss.acid_king_encounter
 	var companion := court.companion
 	var actor := companion.minion
 	var ai := actor.acid_collector
 	check(actor.data == EnemyCatalog.ACID_COLLECTOR and actor.is_targetable() and not actor.data.is_boss and actor.contact_damage == 0, "Schlacko reused trash or became a second stage boss")
-	await _check_combination(game, boss, actor)
+	_check_combination(game, boss, actor)
 	actor.take_damage(1e9)
 	check(actor.health > 0 and actor.health < actor.max_health, "Schlacko is a one-hit minion")
 	ai.advance(ai.remaining + ai.profile.follow_seconds + 0.01)
@@ -103,7 +103,7 @@ func _run() -> void:
 	court.pressure.used = true
 	check(actor.is_targetable(), "collector stayed invulnerable after the trial")
 	var loot_before: int = game.get_node("Loot").get_child_count()
-	for call in int(companion.profile.get("max_summons")):
+	for summon in int(companion.profile.get("max_summons")):
 		companion.minion.acid_collector.budget = companion.minion.max_health
 		companion.minion.take_damage(1e9)
 		companion.advance(float(companion.profile.get("reinforcement_delay")) + 0.01)

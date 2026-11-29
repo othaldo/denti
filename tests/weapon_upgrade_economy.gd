@@ -36,12 +36,12 @@ func _budgets() -> void:
 		var equipment: Array[Dictionary] = []
 		for index in int(setup[1]): equipment.append({"id": setup[0], "tier": 4})
 		loadout.restore(equipment)
-		var bank := WeaponUpgradeState.new()
+		var fresh_bank := WeaponUpgradeState.new()
 		# 30 collected capsules buy ten ranks on every weapon in either build.
-		bank.points = 30 * WeaponUpgrades.POINTS_PER_CAPSULE
+		fresh_bank.points = 30 * WeaponUpgrades.POINTS_PER_CAPSULE
 		for weapon in loadout.equipped():
-			for rank in 10: check(bank.plan(loadout, weapon.instance_uid, &"fire"), "equal-root build cannot afford its ranks")
-		check(bank.remaining() == 0 and bank.commit(loadout) and bank.points == 0, "six roots did not cost exactly thirty capsules")
+			for rank in 10: check(fresh_bank.plan(loadout, weapon.instance_uid, &"fire"), "equal-root build cannot afford its ranks")
+		check(fresh_bank.remaining() == 0 and fresh_bank.commit(loadout) and fresh_bank.points == 0, "six roots did not cost exactly thirty capsules")
 		for weapon in loadout.equipped(): check(weapon.affixes[0].level == 10, "equal investment produced a missing rank")
 	loadout.restore([{"id": "turbo_drill", "tier": 4}, {"id": "uv_lamp", "tier": 4}])
 	var bank := WeaponUpgradeState.new()

@@ -42,7 +42,7 @@ func _run() -> void:
 				var goal := boss.global_position
 				var reach := 75.0 # Deliberately hug, including the ranged build.
 				if court.overload.busy():
-					var nearest: Enemy
+					var nearest: Enemy = null
 					for heart in court.overload.live_pylons():
 						if nearest == null or heart.global_position.distance_to(game.player.global_position) < nearest.global_position.distance_to(game.player.global_position): nearest = heart
 					if nearest != null: goal = nearest.global_position; reach = 60

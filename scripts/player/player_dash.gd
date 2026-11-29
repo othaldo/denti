@@ -2,6 +2,7 @@ class_name PlayerDash
 extends RefCounted
 
 signal started
+@warning_ignore("unused_signal")
 signal contacted
 
 const DEFAULT: DashData = preload("res://data/player/dash.tres")

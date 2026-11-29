@@ -37,7 +37,7 @@ static func _prince(c: CaramelEncounter, shapes: Array[Dictionary], shots: Array
 	_entries(c.hearts.entries, p.heart_radius, shots)
 	if c.state in [CaramelEncounter.State.WINDUP, CaramelEncounter.State.FLIGHT]:
 		shapes.append({"shape": "circle", "position": c.destination, "radius": p.impact_radius,
-			"time": c.remaining + (p.flight_seconds if c.state == CaramelEncounter.State.WINDUP else 0), "duration": 0.02})
+			"time": c.remaining + (p.flight_seconds if c.state == CaramelEncounter.State.WINDUP else 0.0), "duration": 0.02})
 	if c.state == CaramelEncounter.State.BOMB_SEQUENCE:
 		for entry in c.bombs.entries:
 			shapes.append({"shape": "circle", "position": entry.at, "radius": p.impact_radius,

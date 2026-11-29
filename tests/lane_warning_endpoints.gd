@@ -53,7 +53,7 @@ func _run() -> void:
 				enemy.queue_redraw()
 				spatial._process(0)
 				await _settle()
-				var shapes := _shapes(spatial if shared else enemy)
+				var shapes := _shapes((spatial as Node) if shared else (enemy as Node))
 				check(shapes.count(BATCH.Shape.LANE) == 1 and not shapes.has(BATCH.Shape.CIRCLE), "lane retained an endpoint circle: attack %s, shared %s" % [row[1], shared])
 			if row[1] == EnemyData.SpecialAttack.BOSS:
 				enemy.boss_phase = 2

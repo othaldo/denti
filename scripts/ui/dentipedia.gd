@@ -181,7 +181,7 @@ func layout_in(extent: Vector2) -> void:
 	detail_scroll.visible = not portrait or detail_open
 	detail_scroll.focus_mode = Control.FOCUS_ALL if portrait and detail_open else Control.FOCUS_NONE
 	detail_scroll.set_meta("controller_info_only", true)
-	list_scroll.custom_minimum_size.x = 0 if portrait else minf(320, extent.x * 0.36)
+	list_scroll.custom_minimum_size.x = 0.0 if portrait else minf(320, extent.x * 0.36)
 	list_scroll.size_flags_stretch_ratio = 0.36
 	detail_scroll.size_flags_stretch_ratio = 0.64
 	for button: Button in listing.get_children():
@@ -299,9 +299,9 @@ func _image(parent: Node, texture: Texture2D, locked: bool, extent: int) -> Text
 	if locked:
 		var shader := Shader.new()
 		shader.code = "shader_type canvas_item; void fragment() { vec4 tex = texture(TEXTURE, UV); COLOR = vec4(0.0, 0.0, 0.0, tex.a * COLOR.a); }"
-		var material := ShaderMaterial.new()
-		material.shader = shader
-		icon.material = material
+		var shader_material := ShaderMaterial.new()
+		shader_material.shader = shader
+		icon.material = shader_material
 	parent.add_child(icon)
 	return icon
 
@@ -381,14 +381,14 @@ func _forms(data: WeaponData, art: TextureRect, title: Label) -> void:
 		button.button_group = group
 		button.set_meta("element", element)
 		button.set_pressed_no_signal(element == &"")
-		var name := "Normal" if element == &"" else WeaponAffixes.by_id(element).display_name
+		var element_name := "Normal" if element == &"" else WeaponAffixes.by_id(element).display_name
 		button.text = "Normal" if element == &"" else ""
 		button.icon = null if element == &"" else DentiUIIcons.item(WeaponAffixes.by_id(element).icon_index)
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 20)
-		button.tooltip_text = name + "form ansehen · Basiswerte bleiben gleich"
+		button.tooltip_text = element_name + "form ansehen · Basiswerte bleiben gleich"
 		forms.add_child(button)
 		button.pressed.connect(func() -> void:
 			art.texture = WeaponSkins.with_element(data, element).sprite
-			title.text = data.display_name + ("" if element == &"" else " · " + name)
+			title.text = data.display_name + ("" if element == &"" else " · " + element_name)
 		)

@@ -106,7 +106,7 @@ func cancel(clear_pools := true) -> void:
 
 func begin(seconds_in_frame := -1.0, forced_attack: int = -1) -> void:
 	bombs.clear()
-	attack_kind = clampi(forced_attack, 0, 2) if forced_attack >= 0 else profile.attack_for_cycle(cycle)
+	attack_kind = (clampi(forced_attack, 0, 2) if forced_attack >= 0 else profile.attack_for_cycle(cycle)) as CaramelEncounterData.Attack
 	count = profile.throws_for_phase(enemy.boss_phase)
 	throw_index = 0
 	cycle += 1
@@ -301,7 +301,7 @@ func _rush_step(delta: float, seconds_in_frame: float) -> void:
 		rush_hit = true
 		enemy.try_contact_hit()
 
-func _warn_burst(seconds_in_frame: float) -> void:
+func _warn_burst(_seconds_in_frame: float) -> void:
 	state = State.BURST_WINDUP
 	remaining = profile.burst_warning_seconds
 	# Uniform complete rings; neither rotation nor missing shots follow Denti.
@@ -378,9 +378,9 @@ func _move(delta: float, speed_factor: float = 1.0) -> void:
 		var candidate := (player_at + ray * cooking_distance).clamp(bounds.position, bounds.end)
 		var distance := candidate.distance_to(player_at)
 		if distance < enemy.data.radius + HazardGeometry.PLAYER_RADIUS + 20: continue
-		var clearance := minf(enemy.global_position.distance_to(player_at), enemy.data.radius + HazardGeometry.PLAYER_RADIUS + 8)
+		var rush_clearance := minf(enemy.global_position.distance_to(player_at), enemy.data.radius + HazardGeometry.PLAYER_RADIUS + 8)
 		var near := Geometry2D.get_closest_point_to_segment(player_at, enemy.global_position, candidate)
-		if near.distance_to(player_at) < clearance - 0.01: continue
+		if near.distance_to(player_at) < rush_clearance - 0.01: continue
 		var cost := absf(distance - cooking_distance) + candidate.distance_to(enemy.global_position) * 0.35
 		cost += absf(tangent.angle_to(player_at.direction_to(candidate))) * cooking_distance * profile.reposition_bias
 		if cost < score:
@@ -394,9 +394,9 @@ func _move(delta: float, speed_factor: float = 1.0) -> void:
 		enemy.global_position = next
 
 func _cooking_bounds() -> Rect2:
-	var visible := DentiArena.visible_world_rect(enemy)
-	var inset := Vector2(minf(110, visible.size.x * 0.3), minf(120, visible.size.y * 0.3))
-	return Rect2(visible.position + inset, visible.size - inset * 2)
+	var view_rect := DentiArena.visible_world_rect(enemy)
+	var inset := Vector2(minf(110, view_rect.size.x * 0.3), minf(120, view_rect.size.y * 0.3))
+	return Rect2(view_rect.position + inset, view_rect.size - inset * 2)
 
 func sync_visual() -> void:
 	if rig == null: return
@@ -424,9 +424,9 @@ func sync_visual() -> void:
 	elif state == State.HEART_RELEASE:
 		rig.sample_heart(elapsed, 1, 1 - remaining / profile.heart_release_seconds, false, walking)
 	elif state in [State.RUSH_WINDUP, State.RUSH_ACTIVE]:
-		rig.sample_rush(elapsed, 1 - remaining / profile.rush_warning_seconds if state == State.RUSH_WINDUP else 1, state == State.RUSH_ACTIVE, aim)
+		rig.sample_rush(elapsed, 1 - remaining / profile.rush_warning_seconds if state == State.RUSH_WINDUP else 1.0, state == State.RUSH_ACTIVE, aim)
 	elif state in [State.BURST_WINDUP, State.BURST_RELEASE]:
-		rig.sample_heart(elapsed, 1 - remaining / profile.burst_warning_seconds if state == State.BURST_WINDUP else 1, 0 if state == State.BURST_WINDUP else 1 - remaining / profile.burst_release_seconds, true)
+		rig.sample_heart(elapsed, 1 - remaining / profile.burst_warning_seconds if state == State.BURST_WINDUP else 1.0, 0.0 if state == State.BURST_WINDUP else 1 - remaining / profile.burst_release_seconds, true)
 
 func save_data() -> Dictionary:
 	var fields: Array = []
@@ -441,7 +441,7 @@ func restore(saved: Dictionary) -> void:
 	var version := int(saved.get("version", 0))
 	if version not in [1, 2, 3, 4, SAVE_VERSION]: return
 	state = clampi(int(saved.get("state", 0)), 0, 4 if version == 1 else (10 if version == 2 else State.BOMB_SEQUENCE)) as State
-	attack_kind = clampi(int(saved.get("attack_kind", 0)), 0, 2)
+	attack_kind = clampi(int(saved.get("attack_kind", 0)), 0, 2) as CaramelEncounterData.Attack
 	# Finish already announced longer sequences from pre-pressure saves.
 	salvo_count = clampi(int(saved.get("salvo_count", 1)), 1, maxi(2 + maxi(profile.action_bonus, 0), profile.salvos_for_phase(2)))
 	salvo_index = clampi(int(saved.get("salvo_index", 0)), 0, salvo_count)

@@ -97,17 +97,17 @@ func _physics_process(delta: float) -> void:
 		return
 	var at := player.global_position
 	var magnet := player.items.cached_pickup_range
-	var transform := global_transform
-	if not _advancing and collecting.is_empty() and _evaluated_revision == _activity_revision and at == _last_position and magnet == _last_magnet and transform == _last_transform:
+	var xform := global_transform
+	if not _advancing and collecting.is_empty() and _evaluated_revision == _activity_revision and at == _last_position and magnet == _last_magnet and xform == _last_transform:
 		last_candidates = 0
 		return
 	# Capture before pickups: callbacks can register or move another drop.
 	_evaluated_revision = _activity_revision
 	_last_position = at
 	_last_magnet = magnet
-	_last_transform = transform
+	_last_transform = xform
 	var reach := maxf(magnet, Loot.PICKUP_DISTANCE)
-	var bounds := transform.affine_inverse() * Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
+	var bounds := xform.affine_inverse() * Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
 	var first := _cell(bounds.position)
 	var last := _cell(bounds.end)
 	if _cached_revision != _membership_revision or first != _cached_first or last != _cached_last or not collecting.is_empty():

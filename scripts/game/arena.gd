@@ -287,21 +287,21 @@ func _rebuild() -> void:
 ## The surrounding mass animates where it is painted (glow, glint, sparkle,
 ## rustling leaves). The floor stays still: its grey never matches a key.
 func _apply_mass_life() -> void:
-	var material: ShaderMaterial = null
+	var shader_material: ShaderMaterial = null
 	if is_massive() and theme.has_mass_life() and _ambient_motion_allowed():
-		material = ShaderMaterial.new()
-		material.shader = MASS_LIFE_SHADER
-		material.set_shader_parameter("pulse_key", theme.life_pulse_key)
-		material.set_shader_parameter("pulse", theme.life_pulse)
-		material.set_shader_parameter("wobble", theme.life_wobble)
-		material.set_shader_parameter("shine_key", theme.life_shine_key)
-		material.set_shader_parameter("shine", theme.life_shine)
-		material.set_shader_parameter("sparkle_key", theme.life_sparkle_key)
-		material.set_shader_parameter("sparkle", theme.life_sparkle)
-		material.set_shader_parameter("sway_key", theme.life_sway_key)
-		material.set_shader_parameter("sway", theme.life_sway)
-	self.material = material
-	if _void_layer != null: _void_layer.material = material
+		shader_material = ShaderMaterial.new()
+		shader_material.shader = MASS_LIFE_SHADER
+		shader_material.set_shader_parameter("pulse_key", theme.life_pulse_key)
+		shader_material.set_shader_parameter("pulse", theme.life_pulse)
+		shader_material.set_shader_parameter("wobble", theme.life_wobble)
+		shader_material.set_shader_parameter("shine_key", theme.life_shine_key)
+		shader_material.set_shader_parameter("shine", theme.life_shine)
+		shader_material.set_shader_parameter("sparkle_key", theme.life_sparkle_key)
+		shader_material.set_shader_parameter("sparkle", theme.life_sparkle)
+		shader_material.set_shader_parameter("sway_key", theme.life_sway_key)
+		shader_material.set_shader_parameter("sway", theme.life_sway)
+	self.material = shader_material
+	if _void_layer != null: _void_layer.material = shader_material
 
 
 func has_boundary() -> bool:
@@ -353,22 +353,22 @@ func _place_boundary(rng: RandomNumberGenerator) -> void:
 			for index in count:
 				var x := (float(index) - 0.5 + (0.5 if back else 0.0) + rng.randf_range(-0.3, 0.3)) * theme.boundary_spacing
 				var depth := _boundary_depth(noise, x, 0.0 if not bottom else 1.0)
-				var size := rng.randf_range(theme.boundary_size.x, theme.boundary_size.y) * lerpf(0.8, 1.25, depth) * (1.1 if back else 1.0)
-				var push := size * depth * BOUNDARY_PUSH * (0.4 if back else 1.0)
+				var item_size := rng.randf_range(theme.boundary_size.x, theme.boundary_size.y) * lerpf(0.8, 1.25, depth) * (1.1 if back else 1.0)
+				var push := item_size * depth * BOUNDARY_PUSH * (0.4 if back else 1.0)
 				# Top: the foot rests inside the edge, the body rises out of the room.
 				# Bottom: the foot sits outside so `reach` of the height rises into the room.
-				var y := size * (0.06 - (0.22 if back else 0.0)) + push if not bottom else arena_size.y + size * (1.0 - reach + (0.2 if back else 0.0)) - push
-				_add_boundary_item(rng, _run_cell(rng, runs, "h%d%d" % [int(bottom), row]), Vector2(x, y), size, row)
+				var y := item_size * (0.06 - (0.22 if back else 0.0)) + push if not bottom else arena_size.y + item_size * (1.0 - reach + (0.2 if back else 0.0)) - push
+				_add_boundary_item(rng, _run_cell(rng, runs, "h%d%d" % [int(bottom), row]), Vector2(x, y), item_size, row)
 		# Side walls: the object's centre sits just outside, so part of its width enters the room.
 		for right: bool in [false, true]:
 			var count := ceili(arena_size.y / (theme.boundary_spacing * 0.7)) + 1
 			for index in count:
 				var y := (float(index) + (0.5 if back else 0.0) + rng.randf_range(-0.25, 0.25)) * theme.boundary_spacing * 0.7 + theme.boundary_size.y * 0.5
 				var depth := _boundary_depth(noise, y, 2.0 if not right else 3.0)
-				var size := rng.randf_range(theme.boundary_size.x, theme.boundary_size.y) * lerpf(0.8, 1.25, depth) * (1.1 if back else 1.0)
-				var inset := size * (0.4 - reach + (0.25 if back else 0.0)) - size * depth * BOUNDARY_PUSH * (0.4 if back else 1.0)
+				var item_size := rng.randf_range(theme.boundary_size.x, theme.boundary_size.y) * lerpf(0.8, 1.25, depth) * (1.1 if back else 1.0)
+				var inset := item_size * (0.4 - reach + (0.25 if back else 0.0)) - item_size * depth * BOUNDARY_PUSH * (0.4 if back else 1.0)
 				var foot := Vector2(arena_size.x + inset if right else -inset, y)
-				_add_boundary_item(rng, _run_cell(rng, runs, "v%d%d" % [int(right), row]), foot, size, row)
+				_add_boundary_item(rng, _run_cell(rng, runs, "v%d%d" % [int(right), row]), foot, item_size, row)
 	# Corner groups grow up and sideways from their foot; right corners are mirrored.
 	var size := theme.boundary_corner_size
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
@@ -488,15 +488,15 @@ func _flex(item: Dictionary, is_corner: bool) -> float:
 func _sway_material(flex: float) -> ShaderMaterial:
 	var step := roundi(flex * 4.0)
 	if not _sway_materials.has(step):
-		var material := ShaderMaterial.new()
-		material.shader = SWAY_SHADER
-		material.set_shader_parameter("amount", theme.boundary_sway * step / 4.0)
-		material.set_shader_parameter("knee", SWAY_KNEE)
-		material.set_shader_parameter("desaturate", theme.boundary_desaturate)
-		material.set_shader_parameter("tint", theme.boundary_tint)
-		material.set_shader_parameter("height", BOUNDARY_CELL_HEIGHT)
-		material.set_shader_parameter("speed", TAU / ((theme.boundary_period.x + theme.boundary_period.y) * 0.5))
-		_sway_materials[step] = material
+		var shader_material := ShaderMaterial.new()
+		shader_material.shader = SWAY_SHADER
+		shader_material.set_shader_parameter("amount", theme.boundary_sway * step / 4.0)
+		shader_material.set_shader_parameter("knee", SWAY_KNEE)
+		shader_material.set_shader_parameter("desaturate", theme.boundary_desaturate)
+		shader_material.set_shader_parameter("tint", theme.boundary_tint)
+		shader_material.set_shader_parameter("height", BOUNDARY_CELL_HEIGHT)
+		shader_material.set_shader_parameter("speed", TAU / ((theme.boundary_period.x + theme.boundary_period.y) * 0.5))
+		_sway_materials[step] = shader_material
 	return _sway_materials[step]
 
 
@@ -800,7 +800,7 @@ func _draw_border() -> bool:
 	var depth := theme.border_depth
 	var inner := inner_rect(WALL_WIDTH)
 	_draw_inner_shadow(inner)
-	var scale := depth / edge.get_height()
+	var edge_scale := depth / edge.get_height()
 	# (inner corner, rotation, length) per side; the edge image grows outward ("up").
 	var sides := [
 		[inner.position, 0.0, inner.size.x],
@@ -809,8 +809,8 @@ func _draw_border() -> bool:
 		[Vector2(inner.position.x, inner.end.y), -PI / 2.0, inner.size.y],
 	]
 	for side in sides:
-		draw_set_transform(side[0], side[1], Vector2.ONE * scale)
-		draw_texture_rect(edge, Rect2(0.0, -edge.get_height(), float(side[2]) / scale, edge.get_height()), true)
+		draw_set_transform(side[0], side[1], Vector2.ONE * edge_scale)
+		draw_texture_rect(edge, Rect2(0.0, -edge.get_height(), float(side[2]) / edge_scale, edge.get_height()), true)
 	var corner_scale := depth / corner.get_height()
 	for side in sides:
 		draw_set_transform(side[0], side[1], Vector2.ONE * corner_scale)

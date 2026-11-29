@@ -41,21 +41,21 @@ func _ready() -> void:
 	gallery.add_theme_constant_override("h_separation", int(TILE_SEPARATION))
 	gallery.add_theme_constant_override("v_separation", int(TILE_SEPARATION))
 	gallery_scroll.add_child(gallery)
-	for profile in ClassCatalog.profiles:
+	for class_profile in ClassCatalog.profiles:
 		var button := RunSetupChoice.new()
-		button.tooltip_text = profile.display_name
-		button.set_meta("controller_details", func() -> void: _show_class_details(profile))
+		button.tooltip_text = class_profile.display_name
+		button.set_meta("controller_details", func() -> void: _show_class_details(class_profile))
 		gallery.add_child(button)
-		button.show_artwork(profile.portrait)
-		if ClassUnlocks.rule(profile.id) != null: _add_lock(button)
+		button.show_artwork(class_profile.portrait)
+		if ClassUnlocks.rule(class_profile.id) != null: _add_lock(button)
 		button.pressed.connect(func() -> void:
-			if not session.class_unlocked(profile.id):
-				_show_class_details(profile)
+			if not session.class_unlocked(class_profile.id):
+				_show_class_details(class_profile)
 				return
-			selected_id = profile.id
+			selected_id = class_profile.id
 			refresh()
 			DentiUIMotion.reveal(preview)
-			selected.emit(profile.id))
+			selected.emit(class_profile.id))
 		buttons.append(button)
 	preview_scroll = ScrollContainer.new()
 	preview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -213,8 +213,8 @@ static func grid_layout(count: int, width: float, height: float) -> Dictionary:
 	var cell := TILE_MAX
 	while true:
 		cell = minf(TILE_MAX, (width - TILE_SEPARATION * (columns - 1)) / columns)
-		var rows := ceili(float(count) / columns)
-		if rows * cell + (rows - 1) * TILE_SEPARATION <= height or columns >= count: break
+		var row_count := ceili(float(count) / columns)
+		if row_count * cell + (row_count - 1) * TILE_SEPARATION <= height or columns >= count: break
 		var next := minf(TILE_MAX, (width - TILE_SEPARATION * columns) / (columns + 1))
 		if next < TILE_MIN: break
 		columns += 1

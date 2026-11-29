@@ -17,51 +17,51 @@ func _run() -> void:
 	for difficulty in [&"easy", &"normal", &"hard", &"hell"]:
 		game.wave.difficulty_id = difficulty
 		await _fresh(10)
-		var boss: Enemy = game.boss
-		var attack := boss.caramel_encounter
-		var ritual := attack.overload
+		var difficulty_boss: Enemy = game.boss
+		var difficulty_attack := difficulty_boss.caramel_encounter
+		var difficulty_ritual := difficulty_attack.overload
 		var count := 0
-		for index in ritual.profile.trials.size():
-			var definition := ritual.profile.trials[index]
-			if not definition.enabled_for_rank(ritual.profile.rank): continue
-			boss.health = boss.max_health * definition.health_fraction
-			boss.boss_phase = 2 if definition.health_fraction < 0.34 else 1
-			boss.boss_phase_timer = 0
-			attack.advance(0.01)
-			check(ritual.state == CaramelOverload.State.WARNING and ritual.trial_index == index and ritual.live_pylons().size() == definition.objectives, "wrong trial/order/count on " + str(difficulty))
-			attack.advance(ritual.profile.warning_seconds + 0.01)
+		for index in difficulty_ritual.profile.trials.size():
+			var definition := difficulty_ritual.profile.trials[index]
+			if not definition.enabled_for_rank(difficulty_ritual.profile.rank): continue
+			difficulty_boss.health = difficulty_boss.max_health * definition.health_fraction
+			difficulty_boss.boss_phase = 2 if definition.health_fraction < 0.34 else 1
+			difficulty_boss.boss_phase_timer = 0
+			difficulty_attack.advance(0.01)
+			check(difficulty_ritual.state == CaramelOverload.State.WARNING and difficulty_ritual.trial_index == index and difficulty_ritual.live_pylons().size() == definition.objectives, "wrong trial/order/count on " + str(difficulty))
+			difficulty_attack.advance(difficulty_ritual.profile.warning_seconds + 0.01)
 			if definition.kind == CaramelTrialData.Kind.COURIERS:
-				var at := ritual.live_pylons()[0].position
-				attack.advance(0.05)
-				check(ritual.live_pylons()[0].position != at, "courier remained a stationary pylon")
-			for pylon in ritual.live_pylons():
+				var at := difficulty_ritual.live_pylons()[0].position
+				difficulty_attack.advance(0.05)
+				check(difficulty_ritual.live_pylons()[0].position != at, "courier remained a stationary pylon")
+			for pylon in difficulty_ritual.live_pylons():
 				game.player.global_position = pylon.global_position + Vector2(55, 0)
 				pylon.take_damage(10000)
-			attack.advance(0.01)
-			check(ritual.state == CaramelOverload.State.RECOVERY and ritual.completed_mask & (1 << index), "successful trial did not mark only its checkpoint complete")
-			var opening_before := ritual.opening_left
-			var counterattack := boss.take_damage(10)
-			check(counterattack > 0 and is_equal_approx(ritual.opening_left, opening_before - counterattack), "counterattack did not spend the bounded opening")
-			if index < ritual.profile.trials.size() - 1:
+			difficulty_attack.advance(0.01)
+			check(difficulty_ritual.state == CaramelOverload.State.RECOVERY and difficulty_ritual.completed_mask & (1 << index), "successful trial did not mark only its checkpoint complete")
+			var opening_before := difficulty_ritual.opening_left
+			var counterattack := difficulty_boss.take_damage(10)
+			check(counterattack > 0 and is_equal_approx(difficulty_ritual.opening_left, opening_before - counterattack), "counterattack did not spend the bounded opening")
+			if index < difficulty_ritual.profile.trials.size() - 1:
 				# Strong burst damage can reach the next check, but cannot skip it
 				# through the reward window or kill the boss across phase floors.
-				boss.boss_damage_budget = boss.max_health
-				var burst := boss.take_damage(1e9)
-				check(burst + counterattack <= boss.max_health * ritual.profile.opening_damage_fraction + 0.01, "opening exceeded its damage budget")
-				check(not boss.dying and boss.health > 0, "vulnerability burst skipped a later mandatory trial")
-			var checkpoint := EnemySnapshot.capture(boss)
-			var expected := ritual.save_data()
-			EnemySnapshot.restore(boss, checkpoint)
-			check(ritual.save_data() == expected, "trial progress or per-heart clocks changed on snapshot restore")
-			attack.advance(ritual.profile.recovery_seconds + boss.boss_phase_timer + 0.1)
-			check(boss.boss_damage_budget == 0 and not ritual.blocks_damage(), "opening failed to resume targetable normal combat with a reset guard")
+				difficulty_boss.boss_damage_budget = difficulty_boss.max_health
+				var burst := difficulty_boss.take_damage(1e9)
+				check(burst + counterattack <= difficulty_boss.max_health * difficulty_ritual.profile.opening_damage_fraction + 0.01, "opening exceeded its damage budget")
+				check(not difficulty_boss.dying and difficulty_boss.health > 0, "vulnerability burst skipped a later mandatory trial")
+			var checkpoint := EnemySnapshot.capture(difficulty_boss)
+			var expected := difficulty_ritual.save_data()
+			EnemySnapshot.restore(difficulty_boss, checkpoint)
+			check(difficulty_ritual.save_data() == expected, "trial progress or per-heart clocks changed on snapshot restore")
+			difficulty_attack.advance(difficulty_ritual.profile.recovery_seconds + difficulty_boss.boss_phase_timer + 0.1)
+			check(difficulty_boss.boss_damage_budget == 0 and not difficulty_ritual.blocks_damage(), "opening failed to resume targetable normal combat with a reset guard")
 			# Manually sampled tests may already have entered the next warning
 			# after the forced burst. Keep that checkpoint and inspect it next.
-			if ritual.busy():
-				attack.cancel()
+			if difficulty_ritual.busy():
+				difficulty_attack.cancel()
 			count += 1
 		counts.append(count)
-		check(ritual.used and count == (1 if difficulty in [&"easy", &"normal"] else 2), "difficulty trial plan did not finish exactly once")
+		check(difficulty_ritual.used and count == (1 if difficulty in [&"easy", &"normal"] else 2), "difficulty trial plan did not finish exactly once")
 	check(counts == [1, 1, 2, 2], "reduced examination plan lost the hard-tier courier challenge")
 	# A surviving heart owns its volley: breaking another opens a clean route.
 	game.wave.difficulty_id = &"normal"

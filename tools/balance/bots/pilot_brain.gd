@@ -133,8 +133,8 @@ func dash_risk(world: Dictionary, candidate: Vector2) -> float:
 		result += _projectile_risk(projectile, start, velocity, seconds) * 2
 	if profile.reads_warnings:
 		for hazard: Dictionary in world.hazards:
-			for step in 5:
-				var time := seconds * step / 4.0
+			for probe_step in 5:
+				var time := seconds * probe_step / 4.0
 				if float(hazard.time) <= time and _hazard_contains(hazard, start + velocity * time):
 					result += 2
 					break

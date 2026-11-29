@@ -49,19 +49,19 @@ func _run() -> void:
 					game.player.global_position = Vector2(1050, 650)
 					game.player.dash_moved = false
 					game.player.get_node("Camera2D").force_update_scroll()
-					var warned := a.warnings
+					var warned_lanes := a.warnings
 					if kind == CrownCourtEncounter.Attack.NERVE: a.begin(kind)
 					a.advance(a.profile.position_seconds)
-					check(a.state == CrownCourtEncounter.State.REPOSITION and a.warnings == warned, "distant Emperor started an ineffective AoE: %s %s" % [difficulty.id, extent])
+					check(a.state == CrownCourtEncounter.State.REPOSITION and a.warnings == warned_lanes, "distant Emperor started an ineffective AoE: %s %s" % [difficulty.id, extent])
 					var pending := a.save_data()
 					var pending_position := boss.global_position
 					await process_frame
 					check(a.save_data() == pending and boss.global_position == pending_position, "pause advanced pending AoE pursuit")
 					a.restore(pending)
 					check(a.save_data() == pending, "approach snapshot lost pending attack or sequence index")
-					var wait := await _wait_for_warning(boss, moving)
-					check(wait >= 0, "Emperor never closed into AoE range: %s %s" % [difficulty.id, extent])
-					check(a.warnings == warned + 1 and boss.global_position.distance_to(game.player.global_position) <= a.court_start_distance() + 0.01, "warning started before the Emperor reached Denti")
+					var warning_wait := _wait_for_warning(boss, moving)
+					check(warning_wait >= 0, "Emperor never closed into AoE range: %s %s" % [difficulty.id, extent])
+					check(a.warnings == warned_lanes + 1 and boss.global_position.distance_to(game.player.global_position) <= a.court_start_distance() + 0.01, "warning started before the Emperor reached Denti")
 					check(boss.global_position.distance_to(game.player.global_position) > boss.data.radius + HazardGeometry.PLAYER_RADIUS, "approach ran through Denti")
 					check(a.cycle == 1 and a.step_index == 0, "approach consumed attacks instead of pursuing")
 					var locked_origin := a.origin
@@ -69,7 +69,7 @@ func _run() -> void:
 					game.player.global_position += Vector2(200, 0)
 					a.advance(0.2)
 					check(boss.global_position == locked_origin and a.origin == locked_origin and a.edict_angle == locked_angle, "Emperor continued closing during its fixed warning")
-					slowest = maxf(slowest, wait)
+					slowest = maxf(slowest, warning_wait)
 					cases += 1
 			# Leaving range between two verdicts must extend movement, not waste the next AoE.
 			a.cancel()
@@ -88,7 +88,7 @@ func _run() -> void:
 			game.player.get_node("Camera2D").force_update_scroll()
 			a.advance(a.profile.reposition_seconds)
 			check(a.state == CrownCourtEncounter.State.REPOSITION and a.warnings == warned and a.step_index == step_index, "follow-up verdict fired outside range")
-			var wait := await _wait_for_warning(boss)
+			var wait := _wait_for_warning(boss)
 			check(wait >= 0 and a.warnings == warned + 1 and boss.global_position.distance_to(game.player.global_position) <= a.court_start_distance() + 0.01, "follow-up verdict failed to close back into range")
 		boss.free()
 	game.free()

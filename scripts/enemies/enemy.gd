@@ -10,9 +10,12 @@ signal died(enemy: Enemy, amount: float)
 signal attack_performed(kind: StringName)
 signal death_started(position: Vector2)
 signal enraged(position: Vector2)
+@warning_ignore("unused_signal")
 signal boss_phase_started(position: Vector2, phase: int)
+@warning_ignore("unused_signal")
 signal boss_guarded(position: Vector2)
 signal elite_guarded(position: Vector2)
+@warning_ignore("unused_signal")
 signal reinforcements_requested(count: int)
 
 enum SpecialPhase { COOLDOWN, WARNING, ACTIVE }

@@ -18,7 +18,7 @@ func _run() -> void:
 		for frame in ceili(wave.duration * 60):
 			wave._process(1.0 / 60.0)
 		var ratio := float(counts.total) / float(sample[1])
-		if wave.is_boss_wave(wave.current_wave):
+		if WaveController.is_boss_wave(wave.current_wave):
 			assert(counts.total == 0, "isolated boss stage spawned normal support enemies")
 		else:
 			assert(ratio > 1.12 and ratio < 1.28, "normal waves lack the intended moderate density increase")

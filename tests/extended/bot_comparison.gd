@@ -140,7 +140,7 @@ func _later_boss_observations() -> void:
 		game.wave.current_wave = number
 		game._create_enemy(WaveController.boss_for_wave(number), game.player.global_position + Vector2(180, 0))
 		var enemy: Enemy = game.get_node("Enemies").get_child(0)
-		var encounter: Node2D = enemy.caramel_encounter if number == 10 else (enemy.acid_king_encounter if number == 15 else enemy.crown_court_encounter)
+		var encounter: Node2D = (enemy.caramel_encounter as Node2D) if number == 10 else ((enemy.acid_king_encounter as Node2D) if number == 15 else (enemy.crown_court_encounter as Node2D))
 		observation.reset()
 		var before := observation.capture(game, 0)
 		check(before.hazards.is_empty() and before.projectiles.is_empty(), "later boss exposed an unannounced attack")

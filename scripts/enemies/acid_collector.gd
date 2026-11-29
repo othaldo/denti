@@ -18,8 +18,8 @@ func _ready() -> void:
 	enemy.died.connect(func(_enemy: Enemy, _amount: float) -> void: pools.clear(); queue_redraw())
 
 func suspended() -> bool:
-	var owner := enemy.boss_objective_owner
-	return not is_instance_valid(owner) or owner.health <= 0 or owner.acid_king_encounter.companion_suspended()
+	var boss_owner := enemy.boss_objective_owner
+	return not is_instance_valid(boss_owner) or boss_owner.health <= 0 or boss_owner.acid_king_encounter.companion_suspended()
 
 func targetable() -> bool:
 	return not suspended()
@@ -126,7 +126,7 @@ func _draw() -> void:
 		WarningEffects.circle(self, pool.at, profile.impact_radius, 1, Color(0.65, 0.9, 0.16, clampf(pool.life / 0.6, 0, 1)), base, WarningEffects.BATCH.Phase.ACTIVE)
 		AcidKingVisuals._art(self, 8, pool.at, profile.impact_radius * 1.5, Color(1, 1, 1, 0.5 * clampf(pool.life / 0.6, 0, 1)), base)
 	if state in [State.WARNING, State.FLIGHT]:
-		var progress: float = 1 - (remaining + (profile.flight_seconds if state == State.WARNING else 0)) / (profile.warning_seconds + profile.flight_seconds)
+		var progress: float = 1 - (remaining + (profile.flight_seconds if state == State.WARNING else 0.0)) / (profile.warning_seconds + profile.flight_seconds)
 		WarningEffects.circle(self, destination, profile.impact_radius, progress, Color("b7ed38"), base)
 		if state == State.FLIGHT:
 			var t := 1 - remaining / profile.flight_seconds

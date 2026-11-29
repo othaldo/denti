@@ -129,9 +129,9 @@ static func upgrade_preview_text(stats: PlayerStats, type: Type, amount: float) 
 static func resolve_text(source: String) -> String:
 	var result := source
 	for alias: String in ALIASES:
-		var pattern := RegEx.new()
-		pattern.compile("\\b" + alias + "\\b")
-		result = pattern.sub(result, name_for(ALIASES[alias]), true)
+		var alias_pattern := RegEx.new()
+		alias_pattern.compile("\\b" + alias + "\\b")
+		result = alias_pattern.sub(result, name_for(ALIASES[alias]), true)
 	# A signed percentage damage stat is Bisskraft; actual hit/proc damage keeps
 	# the word Schaden. HP bonuses/debuffs are Schmelz, healing remains Leben.
 	var pattern := RegEx.new()

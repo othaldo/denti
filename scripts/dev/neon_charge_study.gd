@@ -37,9 +37,9 @@ func _ready() -> void:
 	var viewport := get_tree().root
 	viewport.size = STUDY_SIZE
 	viewport.content_scale_size = STUDY_SIZE
-	var floor := DentiArena.new()
-	floor.z_index = -100
-	add_child(floor)
+	var arena_floor := DentiArena.new()
+	arena_floor.z_index = -100
+	add_child(arena_floor)
 	for index in 2:
 		var lane: NeonChargePreviewLane = LANE.new()
 		lane.z_index = -1

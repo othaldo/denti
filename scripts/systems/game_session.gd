@@ -50,7 +50,7 @@ var reduced_ui_motion: bool:
 	get: return settings_data.reduced_ui_motion
 	set(value): settings_data.reduced_ui_motion = value
 var graphics_mode: GraphicsMode:
-	get: return settings_data.graphics_mode
+	get: return settings_data.graphics_mode as GraphicsMode
 	set(value): settings_data.graphics_mode = value
 var controller_symbols: int:
 	get: return settings_data.controller_symbols
@@ -114,8 +114,8 @@ func _update_mobile_scale() -> void:
 		get_tree().root.content_scale_size = target
 
 
-static func mobile_base_size(window_size: Vector2i) -> Vector2i:
-	return Vector2i(720, 1280) if window_size.y > window_size.x else Vector2i(1040, 600)
+static func mobile_base_size(screen_size: Vector2i) -> Vector2i:
+	return Vector2i(720, 1280) if screen_size.y > screen_size.x else Vector2i(1040, 600)
 
 
 func economy_graphics() -> bool:

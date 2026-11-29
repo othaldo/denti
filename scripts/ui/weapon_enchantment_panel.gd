@@ -379,8 +379,8 @@ func _overview(rect: Rect2, compact: bool) -> float:
 	var row_height := (90.0 if rect.size.x < 310 else 74.0) if compact else clampf((stage.last_extent.y - ascension_height - 48) / 4, 78, 100)
 	var gap := 8.0 if compact else 10.0
 	_ascension(Rect2(rect.position, Vector2(rect.size.x, ascension_height)), compact)
-	var offset := ascension_height + gap
-	return offset + _slots(Rect2(rect.position + Vector2(0, offset), rect.size), compact, row_height)
+	var ascension_offset := ascension_height + gap
+	return ascension_offset + _slots(Rect2(rect.position + Vector2(0, ascension_offset), rect.size), compact, row_height)
 
 func _slots(rect: Rect2, compact: bool, row_height: float) -> float:
 	var very_narrow := compact and rect.size.x < 310
@@ -427,7 +427,7 @@ func _slots(rect: Rect2, compact: bool, row_height: float) -> float:
 		var action_width := 72.0 if compact else 106.0
 		var text_width := row.size.x - 90 - action_width
 		_text(panel, data.display_name, Rect2(72, 3 if compact else 9, text_width if compact else text_width - 48, 25), 16 if compact else 19)
-		var rank := _text(panel, "%d/%d" % [level, cap], Rect2(row.size.x - action_width - 12 if compact else row.size.x - action_width - 66, 0 if compact else 10, action_width if compact else 52, 22 if compact else 24), 13 if compact else 16, DentiUIStyle.MINT if level >= cap else DentiUIStyle.INK)
+		var rank := _text(panel, "%d/%d" % [level, cap], Rect2(row.size.x - action_width - 12 if compact else row.size.x - action_width - 66, 0.0 if compact else 10.0, action_width if compact else 52.0, 22.0 if compact else 24.0), 13 if compact else 16, DentiUIStyle.MINT if level >= cap else DentiUIStyle.INK)
 		rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		for pip in cap:
 			var cell := ColorRect.new()
@@ -765,7 +765,7 @@ func _place(control: Control, rect: Rect2) -> void:
 	control.size = rect.size
 
 
-func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, wrap: bool = false) -> Label:
+func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, should_wrap: bool = false) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
@@ -776,7 +776,7 @@ func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Colo
 	# Establish the real width before shaping wrapped text. Shaping it at zero
 	# width first can retain a huge minimum height in a manually laid out Label.
 	_place(label, rect)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if should_wrap else TextServer.AUTOWRAP_OFF
 	label.text = value
 	_place(label, rect)
 	return label

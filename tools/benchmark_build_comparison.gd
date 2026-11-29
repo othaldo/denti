@@ -144,11 +144,11 @@ func sample_combat(config: Dictionary, movement: String, sample_seed: int, secon
 	var events: Array = plan.events
 	while frames < roundi(limit * 60.0):
 		await physics_frame
-		var elapsed := float(frames) / 60.0
-		game.wave.remaining = maxf(float(plan.duration) - elapsed, 0.0)
+		var wave_elapsed := float(frames) / 60.0
+		game.wave.remaining = maxf(float(plan.duration) - wave_elapsed, 0.0)
 		game.wave.goblin_checked = game.wave.remaining <= game.wave.goblin_profile.arrival_remaining
 		var before: Vector2 = game.player.position
-		game.player.probe_direction = movement_direction(game, movement, elapsed)
+		game.player.probe_direction = movement_direction(game, movement, wave_elapsed)
 		while event_index < events.size() and int(events[event_index].frame) <= frames:
 			# Per-request seeding prevents a different kill/crit count changing placement rolls.
 			seed(sample_seed + event_index * 104729)

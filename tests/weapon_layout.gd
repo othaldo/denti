@@ -19,21 +19,21 @@ func _run() -> void:
 	paused = true
 	game.wave.active = false
 	for capacity in [1, 2, 3, 4, 5, 6, 8, 12]:
-		for root in capacity:
-			var anchor := WeaponLayout.root_position(root, capacity)
+		for root_index in capacity:
+			var anchor := WeaponLayout.root_position(root_index, capacity)
 			if anchor.length() < 45:
 				_fail("root anchor obscures the player centre")
 				return
 			if absf(anchor.x) < 12 and anchor.y < 0:
 				_fail("root anchor sits on top of Denti's head")
 				return
-			for other in range(root):
+			for other in range(root_index):
 				if anchor.distance_to(WeaponLayout.root_position(other, capacity)) < 25:
 					_fail("two roots share an anchor")
 					return
 			if capacity >= 3:
-				var pair := WeaponLayout.anchor(root, 2, capacity)
-				var next := WeaponLayout.root_position((root + 1) % capacity, capacity)
+				var pair := WeaponLayout.anchor(root_index, 2, capacity)
+				var next := WeaponLayout.root_position((root_index + 1) % capacity, capacity)
 				if absf(pair.distance_to(anchor) - pair.distance_to(next)) > 0.01 or pair.distance_to(anchor) > anchor.distance_to(next):
 					_fail("two-root weapon is not held between neighbouring roots")
 					return

@@ -117,7 +117,7 @@ func show_shield(charges: int) -> void:
 
 
 func _layout() -> void:
-	var art_size: Vector2 = Vector2.ONE * (artwork_size if artwork_size > 0 else (96 if _compact else 108))
+	var art_size: Vector2 = Vector2.ONE * (artwork_size if artwork_size > 0 else (96.0 if _compact else 108.0))
 	glass.position = Vector2((size.x - art_size.x) * 0.5, 0)
 	glass.size = art_size
 	_fluid.position = glass.position

@@ -74,11 +74,11 @@ func _run() -> void:
 	# UI, master and SFX mute all gate sounds without changing the reveal.
 	for setting in ["ui_sounds", "master_volume_percent", "sfx_volume_percent"]:
 		dialog.speech.begin_line()
-		session.set(setting, false if setting == "ui_sounds" else 0)
+		session.set(setting, (false as Variant) if setting == "ui_sounds" else (0 as Variant))
 		dialog.speech.syllable("Denti", "a")
 		if not _check(dialog.speech.syllable_index == 0 and not dialog.speech.voice.playing, "%s mute ignored by dialogue" % setting):
 			return
-		session.set(setting, true if setting == "ui_sounds" else 100)
+		session.set(setting, (true as Variant) if setting == "ui_sounds" else (100 as Variant))
 	dialog.speech.begin_line()
 	for glyph in [" ", ".", ",", "!", "—", "\n"]:
 		dialog.speech.syllable("Denti", glyph)

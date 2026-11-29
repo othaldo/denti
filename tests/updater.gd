@@ -42,7 +42,7 @@ func _run() -> void:
 		check(not UpdateRelease.validate(bad, _release("0.6.0"), RunStore.VERSION).is_empty(), "invalid manifest " + field)
 	for field in ["name", "url", "size", "sha256"]:
 		var bad := _manifest()
-		bad.assets["windows-x86_64"][field] = "https://other.example/unsafe" if field != "size" else -1
+		bad.assets["windows-x86_64"][field] = ("https://other.example/unsafe" as Variant) if field != "size" else (-1 as Variant)
 		check(not UpdateRelease.validate(bad, _release("0.6.0"), RunStore.VERSION).is_empty(), "invalid package " + field)
 	var service := FakeUpdates.new()
 	service.settings_path = "user://updater_test.cfg"

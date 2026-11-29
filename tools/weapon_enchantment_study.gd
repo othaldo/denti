@@ -375,7 +375,7 @@ func _place(control: Control, rect: Rect2) -> void:
 	control.size = rect.size
 
 
-func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, wrap: bool = false) -> Label:
+func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, should_wrap: bool = false) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
@@ -386,7 +386,7 @@ func _text(parent: Node, value: String, rect: Rect2, font_size: int, color: Colo
 	# Establish the real width before shaping wrapped text. Shaping it at zero
 	# width first can retain a huge minimum height in a manually laid out Label.
 	_place(label, rect)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if should_wrap else TextServer.AUTOWRAP_OFF
 	label.text = value
 	_place(label, rect)
 	return label

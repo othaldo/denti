@@ -71,12 +71,12 @@ func _process(_delta: float) -> void:
 	var margin := 12.0 if safe.size.x / factor < 600 else 48.0
 	strip.scale = Vector2.ONE * factor
 	var width := maxf(1, safe.size.x / factor - margin * 2)
-	var owner: Node = scope
+	var scope_owner: Node = scope
 	var parent: Node = scope
 	while parent != null:
-		if parent.has_meta("controller_bar_context"): owner = parent
+		if parent.has_meta("controller_bar_context"): scope_owner = parent
 		parent = parent.get_parent()
-	var context := str(owner.get_instance_id()) + ":" + str(width)
+	var context := str(scope_owner.get_instance_id()) + ":" + str(width)
 	var state: String = str(entries) + (input.family() if input.using_controller else "keyboard") + context + str(factor)
 	if state != signature:
 		signature = state

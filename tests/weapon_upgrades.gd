@@ -93,13 +93,13 @@ func _run() -> void:
 	# Every Mk opens exactly that many slots; one point cannot purchase a slot.
 	for tier in range(1, 5):
 		loadout.restore([{"id": "turbo_drill", "tier": tier}])
-		var target := loadout.equipped()[0]
+		var first_target := loadout.equipped()[0]
 		var check_state := WeaponUpgradeState.new()
 		check_state.points = 40
 		var choices := [&"fire", &"range", &"tempo", &"leech"]
-		for index in tier: check(check_state.plan(loadout, target.instance_uid, choices[index]), "unlocked Mk slot rejected an effect")
-		check(not check_state.plan(loadout, target.instance_uid, &"crit"), "points unlocked a slot above the weapon Mk")
-		check(check_state.commit(loadout) and target.affixes.size() == tier, "Mk slot draft could not commit")
+		for index in tier: check(check_state.plan(loadout, first_target.instance_uid, choices[index]), "unlocked Mk slot rejected an effect")
+		check(not check_state.plan(loadout, first_target.instance_uid, &"crit"), "points unlocked a slot above the weapon Mk")
+		check(check_state.commit(loadout) and first_target.affixes.size() == tier, "Mk slot draft could not commit")
 	# Ten ranks including activation, forty points for all four effects.
 	loadout.restore([{"id": "turbo_drill", "tier": 4}])
 	var target := loadout.equipped()[0]

@@ -150,9 +150,9 @@ func _badge(extent: float) -> void:
 	if state == State.LOCKED and rank == 0: return
 	var font := DentiUIStyle.FONT
 	var font_size := int(clampf(extent * 0.22, 11.0, 18.0))
-	var text := ("%d/%d" % [rank, node.max_ranks]) if not node.is_attribute() else str(rank)
+	var rank_text := ("%d/%d" % [rank, node.max_ranks]) if not node.is_attribute() else str(rank)
 	if node.is_attribute() and rank == 0: return
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var text_size := font.get_string_size(rank_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var pad := Vector2(5, 1)
 	var box_size := text_size + pad * 2.0
 	var corner := Vector2(size.x - box_size.x * 0.75, size.y - box_size.y * 0.8)
@@ -163,4 +163,4 @@ func _badge(extent: float) -> void:
 	box.set_corner_radius_all(int(box_size.y * 0.5))
 	draw_style_box(box, Rect2(corner, box_size))
 	var ink := DentiUIStyle.GOLD if state == State.MAXED else DentiUIStyle.INK
-	draw_string(font, corner + Vector2(pad.x, pad.y + font.get_ascent(font_size)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	draw_string(font, corner + Vector2(pad.x, pad.y + font.get_ascent(font_size)), rank_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)

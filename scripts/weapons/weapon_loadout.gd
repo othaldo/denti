@@ -330,8 +330,8 @@ func _merge_partner(weapon: WeaponInstance) -> WeaponInstance:
 
 
 func _best_fusion_partner(data: WeaponData, tier: int, primary: WeaponInstance = null) -> WeaponInstance:
-	var best: WeaponInstance
-	var best_data: WeaponData
+	var best: WeaponInstance = null
+	var best_data: WeaponData = null
 	for partner in equipped():
 		if partner == primary or partner.data.id != data.id or partner.tier != tier:
 			continue

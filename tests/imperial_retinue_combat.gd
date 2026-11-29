@@ -40,7 +40,7 @@ func _run() -> void:
 		boss.crown_court_encounter.advance(0.01)
 		var frames := 0
 		while frames < 2700 and not success[0] and retinue.state not in [ImperialRetinue.State.FAILURE, ImperialRetinue.State.FINISHED]:
-			var target: Enemy
+			var target: Enemy = null
 			for minion in retinue.live_minions():
 				if target == null or minion.imperial_vassal.profile.role == ImperialVassalData.Role.KEEPER: target = minion
 			var goal: Vector2 = target.global_position if target != null else game.player.global_position

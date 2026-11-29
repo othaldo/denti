@@ -36,7 +36,7 @@ func _run() -> void:
 		await process_frame
 		game._create_enemy(EnemyCatalog.CAVITY_KING, game.player.global_position - Vector2(150, 0))
 		var court: AcidKingEncounter = game.boss.acid_king_encounter
-		var bounds := court._visible_bounds()
+		var _bounds := court._visible_bounds()
 		var visible: Rect2 = game.boss.get_canvas_transform().affine_inverse() * game.boss.get_viewport_rect()
 		var art_inset := Vector2(minf(120, visible.size.x * 0.4), minf(125, visible.size.y * 0.4))
 		game.boss.global_position = game.boss.global_position.clamp(visible.position + art_inset, visible.end - art_inset)

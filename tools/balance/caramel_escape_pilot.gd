@@ -10,7 +10,7 @@ static func goal(boss: Enemy, minion: Enemy, variant: int = 0) -> Vector2:
 	if court.state == CaramelEncounter.State.BOMB_SEQUENCE:
 		for bomb in court.bombs.entries: hazards.append(Vector4(bomb.at.x, bomb.at.y, court.profile.windup_seconds + court.profile.flight_seconds - bomb.age, court.profile.impact_radius))
 	elif court.state in [CaramelEncounter.State.WINDUP, CaramelEncounter.State.FLIGHT]:
-		hazards.append(Vector4(court.destination.x, court.destination.y, court.remaining + (court.profile.flight_seconds if court.state == CaramelEncounter.State.WINDUP else 0), court.profile.impact_radius))
+		hazards.append(Vector4(court.destination.x, court.destination.y, court.remaining + (court.profile.flight_seconds if court.state == CaramelEncounter.State.WINDUP else 0.0), court.profile.impact_radius))
 	var ai := minion.caramel_enforcer
 	if ai.state in [CaramelEnforcer.State.PUNCH_WARN, CaramelEnforcer.State.PUNCH]:
 		hazards.append(Vector4(ai.destination.x, ai.destination.y, ai.remaining if ai.state == CaramelEnforcer.State.PUNCH_WARN else 0.01, ai.profile.punch_radius))

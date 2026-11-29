@@ -37,29 +37,29 @@ func _run() -> void:
 	paused = true
 	var measured: Array[Dictionary] = []
 	for difficulty: DifficultyData in DifficultyCatalog.ALL:
-		var boss := _spawn(difficulty)
-		var a := boss.caramel_encounter
+		var difficulty_boss := _spawn(difficulty)
+		var difficulty_attack := difficulty_boss.caramel_encounter
 		var warnings: Array[float] = []
 		var impacts: Array[float] = []
-		boss.attack_performed.connect(func(kind: StringName):
-			if a.attack_kind != CaramelEncounterData.Attack.BOMBS: return
-			if kind == &"boss_warning": warnings.append(a.elapsed)
-			elif kind == &"boss_pulse": impacts.append(a.elapsed))
-		a.begin(-1, CaramelEncounterData.Attack.BOMBS)
+		difficulty_boss.attack_performed.connect(func(kind: StringName):
+			if difficulty_attack.attack_kind != CaramelEncounterData.Attack.BOMBS: return
+			if kind == &"boss_warning": warnings.append(difficulty_attack.elapsed)
+			elif kind == &"boss_pulse": impacts.append(difficulty_attack.elapsed))
+		difficulty_attack.begin(-1, CaramelEncounterData.Attack.BOMBS)
 		var peak := 0
 		for tick in 10000:
-			a.advance(STEP)
-			peak = maxi(peak, a.bombs.entries.size())
-			if impacts.size() == a.count: break
-		check(warnings.size() == a.count and impacts.size() == a.count, "bomb sequence omitted or duplicated an announced impact")
+			difficulty_attack.advance(STEP)
+			peak = maxi(peak, difficulty_attack.bombs.entries.size())
+			if impacts.size() == difficulty_attack.count: break
+		check(warnings.size() == difficulty_attack.count and impacts.size() == difficulty_attack.count, "bomb sequence omitted or duplicated an announced impact")
 		for index in range(1, warnings.size()):
-			check(absf(warnings[index] - warnings[index - 1] - a.profile.bomb_interval()) < 0.0001, "actual bomb interval differs from difficulty scaling")
+			check(absf(warnings[index] - warnings[index - 1] - difficulty_attack.profile.bomb_interval()) < 0.0001, "actual bomb interval differs from difficulty scaling")
 		for index in impacts.size():
-			check(absf(impacts[index] - warnings[index] - a.profile.windup_seconds - a.profile.flight_seconds) <= STEP * 1.1, "frequency change shortened a bomb's full warning")
-		check(peak <= 2 and a.pools.size() <= a.profile.max_pools, "bomb frequency escaped the rendering/floor budget")
-		check(a.bombs.entries.is_empty(), "resolved sequence retained a live bomb")
-		measured.append({"difficulty": str(difficulty.id), "interval": a.profile.bomb_interval(), "frequency": a.profile.bomb_frequency, "warning": a.profile.windup_seconds + a.profile.flight_seconds, "peak": peak})
-		boss.free()
+			check(absf(impacts[index] - warnings[index] - difficulty_attack.profile.windup_seconds - difficulty_attack.profile.flight_seconds) <= STEP * 1.1, "frequency change shortened a bomb's full warning")
+		check(peak <= 2 and difficulty_attack.pools.size() <= difficulty_attack.profile.max_pools, "bomb frequency escaped the rendering/floor budget")
+		check(difficulty_attack.bombs.entries.is_empty(), "resolved sequence retained a live bomb")
+		measured.append({"difficulty": str(difficulty.id), "interval": difficulty_attack.profile.bomb_interval(), "frequency": difficulty_attack.profile.bomb_frequency, "warning": difficulty_attack.profile.windup_seconds + difficulty_attack.profile.flight_seconds, "peak": peak})
+		difficulty_boss.free()
 	print("PRINCE BOMB FREQUENCY: ", JSON.stringify(measured))
 	check(is_equal_approx(measured[0].frequency, 0.75) and is_equal_approx(measured[1].frequency, 1.2) and is_equal_approx(measured[2].frequency, 1.8) and is_equal_approx(measured[3].frequency, 2.4), "bomb frequency is not Easy/Normal/Hard/Hell 0.75/1.2/1.8/2.4")
 	var boss := _spawn(DifficultyCatalog.HELL)

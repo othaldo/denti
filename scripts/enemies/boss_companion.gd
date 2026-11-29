@@ -13,13 +13,13 @@ var remaining := 4.0
 var spawned := 0
 var legacy := false
 
-func setup(owner: Enemy, data: EnemyData, actor_behavior: StringName, bounds: Callable, suspended: Callable) -> void:
-	owner_enemy = owner
+func setup(owner_boss: Enemy, data: EnemyData, actor_behavior: StringName, bounds: Callable, suspended: Callable) -> void:
+	owner_enemy = owner_boss
 	definition = data
 	behavior = actor_behavior
 	bounds_for_spawn = bounds
 	challenge_active = suspended
-	profile = data.get(str(behavior) + "_profile").for_difficulty(owner.difficulty)
+	profile = data.get(str(behavior) + "_profile").for_difficulty(owner_enemy.difficulty)
 	remaining = float(profile.get("summon_delay"))
 
 func _exit_tree() -> void: clear()

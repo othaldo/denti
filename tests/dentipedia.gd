@@ -16,9 +16,9 @@ func _run() -> void:
 	var hidden := DentipediaData.entries(0, session.discovered_fusions)
 	check(hidden.size() == WeaponCatalog.ALL.size() + WeaponEvolutions.ALL.size(), "weapon list incomplete")
 	for index in WeaponEvolutions.ALL.size():
-		var entry: Dictionary = hidden[WeaponCatalog.ALL.size() + index]
-		check(entry.get("locked", false) and not entry.has("recipe") and not entry.has("weapon_data"), "undiscovered recipe or form selector exposed")
-		check(not str(entry).contains(WeaponEvolutions.ALL[index].result.display_name), "secret weapon name exposed")
+		var hidden_entry: Dictionary = hidden[WeaponCatalog.ALL.size() + index]
+		check(hidden_entry.get("locked", false) and not hidden_entry.has("recipe") and not hidden_entry.has("weapon_data"), "undiscovered recipe or form selector exposed")
+		check(not str(hidden_entry).contains(WeaponEvolutions.ALL[index].result.display_name), "secret weapon name exposed")
 	for category in DentipediaData.CATEGORIES.size():
 		check(not DentipediaData.entries(category, []).is_empty(), "empty category")
 	var items := DentipediaData.entries(DentipediaData.CATEGORIES.find("Items"), [])
@@ -28,7 +28,7 @@ func _run() -> void:
 			expected_items += 1
 	check(items.size() == expected_items, "item category includes weapon offers")
 	for weapon in WeaponCatalog.ALL:
-		check(not items.any(func(entry: Dictionary) -> bool: return entry.title == weapon.display_name), "weapon leaked into item category")
+		check(not items.any(func(item_entry: Dictionary) -> bool: return item_entry.title == weapon.display_name), "weapon leaked into item category")
 	# Scaling belongs to the visible summary, including discovered evolutions.
 	var described: Array[WeaponData] = WeaponCatalog.ALL.duplicate()
 	for recipe in WeaponEvolutions.ALL:
@@ -54,14 +54,14 @@ func _run() -> void:
 			check(code <= 32 or DentiUIStyle.FONT.has_char(code), "enchantment entry has an unsupported glyph: U+%04X" % code)
 	for data in WeaponAffixes.ALL:
 		check(enchantment_entries.has(str(data.id)), "missing enchantment entry: " + str(data.id))
-		var entry: Dictionary = enchantment_entries.get(str(data.id), {})
-		check(entry.get("title") == data.display_name and entry.get("icon") != null and str(entry.get("body", "")).contains("Passt zu deinem Build:"), "enchantment entry lacks name, icon or synergies")
+		var enchantment_entry: Dictionary = enchantment_entries.get(str(data.id), {})
+		check(enchantment_entry.get("title") == data.display_name and enchantment_entry.get("icon") != null and str(enchantment_entry.get("body", "")).contains("Passt zu deinem Build:"), "enchantment entry lacks name, icon or synergies")
 	check(str(enchantment_entries["wet"].body).contains("Leitlack") and str(enchantment_entries["electric"].body).contains("Ein Sprung") and str(enchantment_entries["electric"].body).contains("Kettenitems"), "wet/electric synergy documentation missing")
 	check(str(enchantment_entries["leech"].body).contains("DoTs und Folgeeffekte heilen nicht"), "leech limitations missing")
 	check(str(DentipediaData.TOPICS["Strom & Nass"]).contains("auch ohne dieses Item"), "legacy electricity topic contradicts intrinsic chains")
 	var mechanics := DentipediaData.entries(4, [])
 	for title in ["Waffenpunkte & Effektplätze", "Manuelle Verzauberungsfusion", "Elemente & Waffenformen", "Wurzelsprung & Ausdauer", "Zahnseidenpeitsche & Schneide", "Goldzahn-Gauner", "Speichern & Fortsetzen", "Alte Spielstände"]:
-		check(mechanics.any(func(entry: Dictionary) -> bool: return entry.title == title and not str(entry.body).is_empty()), "current feature lacks a mechanics entry: " + title)
+		check(mechanics.any(func(mechanic_entry: Dictionary) -> bool: return mechanic_entry.title == title and not str(mechanic_entry.body).is_empty()), "current feature lacks a mechanics entry: " + title)
 	for entry in mechanics:
 		for index in str(entry.body).length():
 			var code := str(entry.body).unicode_at(index)

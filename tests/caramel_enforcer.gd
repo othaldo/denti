@@ -48,11 +48,11 @@ func _run() -> void:
 		var enabled: bool = difficulty in [&"hard", &"hell"]
 		check(guard.live_minions().size() == (1 if enabled else 0), "bodyguard changed Normal/Easy or omitted the hard-tier minion")
 		if not enabled: continue
-		var actor := guard.minion
-		check(actor.data == EnemyCatalog.CARAMEL_ENFORCER and actor.is_targetable() and not actor.data.is_boss, "Brösel reused trash or counted as the wave boss")
-		var hp := actor.health
-		actor.take_damage(1e9)
-		check(actor.health > 0 and actor.health < hp, "Brösel died before his attack could matter")
+		var guard_actor := guard.minion
+		check(guard_actor.data == EnemyCatalog.CARAMEL_ENFORCER and guard_actor.is_targetable() and not guard_actor.data.is_boss, "Brösel reused trash or counted as the wave boss")
+		var hp := guard_actor.health
+		guard_actor.take_damage(1e9)
+		check(guard_actor.health > 0 and guard_actor.health < hp, "Brösel died before his attack could matter")
 		var cycle := court.cycle
 		court.advance(1)
 		check(court.cycle > cycle and guard.live_minions().size() == 1, "Don stopped attacking or summoned a second concurrent guard")
@@ -142,7 +142,7 @@ func _run() -> void:
 	check(actor.is_targetable(), "bodyguard did not return to combat after the ritual")
 	# Reinforcements are bounded, never overlapping and do not create loot.
 	var loot_before: int = game.get_node("Loot").get_child_count()
-	for call in guard.profile.max_summons:
+	for summon in guard.profile.max_summons:
 		guard.minion.caramel_enforcer.budget = guard.minion.max_health
 		guard.minion.take_damage(1e9)
 		guard.advance(guard.profile.reinforcement_delay + 0.01)

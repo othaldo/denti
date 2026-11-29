@@ -92,11 +92,11 @@ func advance(direction: Vector2, distance: float, dashing: bool, delta: float, a
 	var shape := Vector2(1.0 - stretch + attack.x * 0.12 - cast_lift * 0.07,
 		1.0 + stretch - attack.x * 0.09 + cast_lift * 0.11)
 	var lean := (horizontal * 0.065 + step * 0.055) * step_weight + horizontal * dash_weight * 0.19 + attack.y * 0.14
-	var rotation := lerp_angle(body.rotation, lean, minf(delta * 14.0, 1.0))
-	var deformation := Transform2D(rotation, shape, 0.0, Vector2.ZERO)
+	var next_rotation := lerp_angle(body.rotation, lean, minf(delta * 14.0, 1.0))
+	var deformation := Transform2D(next_rotation, shape, 0.0, Vector2.ZERO)
 	var lift := 2.0 + stride * 2.3 + dash_weight * 4.0 + attack.x * 4.0 + cast_lift * 7.0
 	body.position = _foot - deformation.basis_xform(_foot) - Vector2(0.0, lift)
-	body.rotation = rotation
+	body.rotation = next_rotation
 	body.scale = _body_scale * shape
 
 

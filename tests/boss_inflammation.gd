@@ -43,7 +43,7 @@ func _run() -> void:
 	var colors: Array[Color] = []
 	var previous_intensity := 0.0
 	var previous_size := 0.0
-	var shared_frames: SpriteFrames
+	var shared_frames: SpriteFrames = null
 	for wave in [5, 10, 15, 20]:
 		game._create_enemy(WaveController.boss_for_wave(wave), game.player.global_position + Vector2(500, 0))
 		var boss: Enemy = game.boss

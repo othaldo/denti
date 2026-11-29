@@ -2,6 +2,7 @@ class_name ItemEffectContext
 extends RefCounted
 
 signal feedback(message: String, at: Vector2, color: Color)
+@warning_ignore("unused_signal")
 signal enchantment_support(kind: StringName, amount: float)
 signal line_requested(from: Vector2, to: Vector2, color: Color)
 signal ring_requested(at: Vector2, radius: float, color: Color)

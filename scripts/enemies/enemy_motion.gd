@@ -60,7 +60,7 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 	# The ordinary arena has an identity transform. Transformed arenas keep the
 	# full world-space path, including nonuniform scale and swept charge contact.
 	var ordinary_space := index.global_transform == Transform2D.IDENTITY
-	var player: Player
+	var player: Player = null
 	var retinue: NecrodentSkills
 	var player_at := Vector2.ZERO
 	for slot in enemies.size():

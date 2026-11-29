@@ -28,7 +28,7 @@ static func after_hit(effects: ItemEffectContext, enemy: Enemy, weapon: WeaponDa
 		return
 	var wet := WeaponAffixes.find(affixes, &"wet")
 	if wet >= 0:
-		enemy.apply_wet(WeaponAffixes.utility_value(affixes[wet]) + (0.5 if effects.power(&"conductive_wet") > 0 else 0))
+		enemy.apply_wet(WeaponAffixes.utility_value(affixes[wet]) + (0.5 if effects.power(&"conductive_wet") > 0 else 0.0))
 		effects.enchantment_support.emit(&"wet_hits", 1.0)
 		if effects.power(&"water_puddle") > 0:
 			effects.create_puddle(enemy.global_position)

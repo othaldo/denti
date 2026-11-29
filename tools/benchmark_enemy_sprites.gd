@@ -57,7 +57,7 @@ func _run() -> void:
 		index.modulate = Color.WHITE if scenario < 2 else Color(0.9, 1, 0.8, 0.75)
 		for number in enemies.size():
 			var enemy := enemies[number]
-			enemy.rotation = 0.12 * sin(number * 0.7) if scenario > 0 else 0
+			enemy.rotation = 0.12 * sin(number * 0.7) if scenario > 0 else 0.0
 			enemy.scale = Vector2(0.8 + number % 3 * 0.15, 1.1) if scenario > 0 else Vector2.ONE
 			enemy.animation_time = number * 0.32
 			enemy._process(0.03)

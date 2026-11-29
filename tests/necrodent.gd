@@ -37,7 +37,7 @@ func _run() -> void:
 	await _check_target_coordination()
 	await _check_branches()
 	await _check_tooth_health()
-	await _check_shop()
+	_check_shop()
 	await _check_enchantment_details()
 	await _check_staff_scaling_and_support()
 	_check_recruitment_comparison()

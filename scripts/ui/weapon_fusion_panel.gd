@@ -115,7 +115,7 @@ func _layout(extent: Vector2) -> void:
 		result_art = _art(body, RunSetupPresentation.weapon_icon(result), Rect2(152, 0, 44, 46))
 		_text(body, result.display_name, Rect2(202, 0, extent.x - 202, 40), 18, DentiUIStyle.INK, true)
 	else:
-		result_art = _art(body, RunSetupPresentation.weapon_icon(result), Rect2(0, top, 94 if narrow else hero_width, 100 if narrow else 242))
+		result_art = _art(body, RunSetupPresentation.weapon_icon(result), Rect2(0, top, 94.0 if narrow else hero_width, 100.0 if narrow else 242.0))
 		_text(body, result.display_name, Rect2(108 if narrow else 0, top if narrow else top + 248, hero_width - (108 if narrow else 0), 50), 21, DentiUIStyle.INK, true)
 		_text(body, "%s · %s" % [WeaponPresentation.tier_text(result, plan.tier), result.roots_text()], Rect2(108 if narrow else 0, top + (66 if narrow else 298), hero_width - (108 if narrow else 0), 28), 15, DentiUIStyle.MUTED)
 	var x := 0.0 if narrow else hero_width + 24
@@ -164,7 +164,7 @@ func _layout(extent: Vector2) -> void:
 		button.set_meta("controller_details", func() -> void: DentiDentikon.open(button, definition.display_name, button.tooltip_text, DentiUIIcons.item(definition.icon_index)))
 		effect_buttons.append(button)
 	var bottom := y + ceili(float(plan.candidates.size()) / columns) * 58
-	body.custom_minimum_size.y = maxf(212 if short_layout else top + hero_height + 24, bottom + 8)
+	body.custom_minimum_size.y = maxf(212.0 if short_layout else top + hero_height + 24, bottom + 8)
 	body.size = Vector2(extent.x, maxf(extent.y, body.custom_minimum_size.y))
 	refund_label.text = "+%d Punkte" % plan.refund() if compact else "%d Upgradepunkte zurück" % plan.refund()
 	refund_label.add_theme_font_size_override("font_size", 13 if compact else 17)
@@ -185,9 +185,9 @@ func _source(index: int, rect: Rect2, compact: bool) -> void:
 	if tight:
 		_art(card, RunSetupPresentation.weapon_icon(plan.source_data[index]), Rect2(4, 4, 30, 40))
 		_text(card, plan.source_data[index].display_name, Rect2(38, 4, rect.size.x - 42, 40), 12, DentiUIStyle.INK, true)
-		for offset in source.affixes.size():
-			var entry: Dictionary = source.affixes[offset]
-			var at := Vector2(5 + offset * 32, 52)
+		for entry_index in source.affixes.size():
+			var entry: Dictionary = source.affixes[entry_index]
+			var at := Vector2(5 + entry_index * 32, 52)
 			_art(card, DentiUIIcons.item(WeaponAffixes.by_id(StringName(entry.id)).icon_index), Rect2(at, Vector2(23, 23)))
 			_text(card, str(WeaponUpgrades.level(entry)), Rect2(at + Vector2(0, 24), Vector2(23, 19)), 12)
 		return
@@ -196,10 +196,10 @@ func _source(index: int, rect: Rect2, compact: bool) -> void:
 	var values: Array = source.affixes
 	var columns := 1 if compact else 2
 	var width := (rect.size.x - 16) / columns
-	for offset in values.size():
-		var entry: Dictionary = values[offset]
+	for entry_index in values.size():
+		var entry: Dictionary = values[entry_index]
 		var definition := WeaponAffixes.by_id(StringName(entry.id))
-		var at := Vector2(8 + offset % columns * width, 78 + (offset / columns) * 23)
+		var at := Vector2(8 + entry_index % columns * width, 78 + (entry_index / columns) * 23)
 		_art(card, DentiUIIcons.item(definition.icon_index), Rect2(at, Vector2(20, 22)))
 		_text(card, "%s · %d" % [definition.display_name, WeaponUpgrades.level(entry)], Rect2(at + Vector2(24, 0), Vector2(width - 28, 22)), 13)
 
@@ -226,12 +226,12 @@ func _art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect:
 	return image
 
 
-func _text(parent: Control, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, wrap: bool = false) -> void:
+func _text(parent: Control, value: String, rect: Rect2, font_size: int, color: Color = DentiUIStyle.INK, should_wrap: bool = false) -> void:
 	var label := Label.new()
 	label.text = value
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if should_wrap else TextServer.AUTOWRAP_OFF
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)

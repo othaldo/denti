@@ -302,13 +302,13 @@ func _painted_bounds(cell: Image) -> Rect2i:
 
 
 func _floor(rect: Rect2) -> void:
-	var floor := Sprite2D.new()
-	floor.position = rect.position
-	floor.texture = DentiArena.FLOOR
-	floor.region_enabled = true
-	floor.region_rect = Rect2((floor.texture.get_size() - rect.size) * 0.5, rect.size)
-	floor.centered = false
-	root.add_child(floor)
+	var floor_node := Sprite2D.new()
+	floor_node.position = rect.position
+	floor_node.texture = DentiArena.FLOOR
+	floor_node.region_enabled = true
+	floor_node.region_rect = Rect2((floor_node.texture.get_size() - rect.size) * 0.5, rect.size)
+	floor_node.centered = false
+	root.add_child(floor_node)
 
 
 func _picker(rect: Rect2) -> OptionButton:

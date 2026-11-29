@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if pool.tick <= 0:
 			pool.tick = weapon.data.evolution_interval
-			var last: Enemy
+			var last: Enemy = null
 			for enemy in weapon.player.nearby_enemies(pool.at, weapon.data.evolution_radius):
 				if enemy.health > 0:
 					enemy.apply_wet(1.0)

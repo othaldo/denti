@@ -177,7 +177,7 @@ func _run() -> void:
 	attack = _reset()
 	var arena := player.arena.arena_size
 	for side in [Vector2(1,1), Vector2(-1,1), Vector2(1,-1), Vector2(-1,-1)]:
-		player.global_position = Vector2(48 if side.x > 0 else arena.x - 48, 48 if side.y > 0 else arena.y - 48)
+		player.global_position = Vector2(48.0 if side.x > 0 else arena.x - 48, 48.0 if side.y > 0 else arena.y - 48)
 		boss.global_position = player.global_position + side * 150
 		var placement := attack._placement_goal()
 		var margin := DentiArena.WALL_WIDTH + boss.data.radius + 6
@@ -203,11 +203,11 @@ func _run() -> void:
 		attack.begin()
 		player.global_position += Vector2(500, 0)
 		attack.advance(time)
-		var expected := attack.save_data()
+		var saved_expected := attack.save_data()
 		var pose := attack.rig.bones[&"LeftShoulder"].rotation
 		var foot_pose := attack.rig.bones[&"LeftFoot"].transform
 		boss.restore_state(boss.save_state())
-		check(attack.save_data() == expected and is_equal_approx(attack.rig.bones[&"LeftShoulder"].rotation, pose), "resume changed cloak state or pose at %.2f" % time)
+		check(attack.save_data() == saved_expected and is_equal_approx(attack.rig.bones[&"LeftShoulder"].rotation, pose), "resume changed cloak state or pose at %.2f" % time)
 		check(attack.rig.bones[&"LeftFoot"].transform.is_equal_approx(foot_pose), "resume changed the movement pose at %.2f" % time)
 	var snapshot := RunSnapshot.capture(game)
 	check(session.save_run(snapshot) == OK, "cloak snapshot was not accepted")
@@ -294,7 +294,7 @@ func _test_variants() -> void:
 		# At the wall, every shape still offers a route that stops clear of the boss.
 		for side in [Vector2(1,1), Vector2(-1,1), Vector2(1,-1), Vector2(-1,-1)]:
 			var arena := player.arena.arena_size
-			player.global_position = Vector2(48 if side.x > 0 else arena.x - 48, 48 if side.y > 0 else arena.y - 48)
+			player.global_position = Vector2(48.0 if side.x > 0 else arena.x - 48, 48.0 if side.y > 0 else arena.y - 48)
 			var distance := attack.profile.placement_distance(player.global_position, arena, kind)
 			boss.global_position = player.global_position + side.normalized() * distance
 			attack._warn(player.global_position)

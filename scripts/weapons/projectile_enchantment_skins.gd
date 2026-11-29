@@ -28,8 +28,8 @@ static func mask(values: Array[Dictionary]) -> int:
 
 static func base_texture(data: WeaponData, tier: int, affixes: Array[Dictionary] = []) -> Texture2D:
 	if data.projectile_shape == &"seed":
-		var seed := HerbElementArt.seed(WeaponElementVisuals.element(data, affixes))
-		return seed if seed != null else HERB_SEED
+		var art_seed := HerbElementArt.seed(WeaponElementVisuals.element(data, affixes))
+		return art_seed if art_seed != null else HERB_SEED
 	var elemental := WeaponElementVisuals.projectile(data, tier, affixes)
 	if elemental != null:
 		return elemental
@@ -151,12 +151,12 @@ func _fits(rectangles: Array[Vector2i], size: Vector2i, cursor: Vector2i = Vecto
 
 func _page_for(size: Vector2i) -> Dictionary:
 	if not pages.is_empty():
-		var page := pages[-1]
-		if page.cursor.x + size.x + 2 > page_size.x:
-			page.cursor = Vector2i(2, page.cursor.y + page.row_height + 4)
-			page.row_height = 0
-		if page.cursor.y + size.y + 2 <= page_size.y:
-			return page
+		var last_page := pages[-1]
+		if last_page.cursor.x + size.x + 2 > page_size.x:
+			last_page.cursor = Vector2i(2, last_page.cursor.y + last_page.row_height + 4)
+			last_page.row_height = 0
+		if last_page.cursor.y + size.y + 2 <= page_size.y:
+			return last_page
 	if pages.size() >= MAX_PAGES:
 		clear()
 	var page := {"image": Image.create(page_size.x, page_size.y, false, Image.FORMAT_RGBA8), "texture": ImageTexture.new(), "cursor": Vector2i(2, 2), "row_height": 0, "dirty": false, "initialized": false}

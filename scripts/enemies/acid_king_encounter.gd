@@ -266,9 +266,9 @@ func _move(delta: float, speed_factor: float = 1.0, preferred_distance: float = 
 
 func _plan_channels(shift: bool, seconds: float = -1.0) -> void:
 	pending.clear()
-	var visible := DentiArena.visible_world_rect(enemy)
+	var view_rect := DentiArena.visible_world_rect(enemy)
 	var arena := enemy.target.arena.inner_rect(DentiArena.PLAYER_MARGIN)
-	var area := visible.grow(80).intersection(arena)
+	var area := view_rect.grow(80).intersection(arena)
 	if shift:
 		# Reacquire before the warning, never while its geometry is visible.
 		anchor = HazardGeometry.player_at(enemy.target, seconds) if seconds >= 0 else enemy.target.global_position
@@ -399,8 +399,8 @@ func sync_visual() -> void:
 	if rig == null: return
 	if pressure != null and pressure.busy():
 		var exposed := pressure.state == KingPressureTrial.State.EXPOSED
-		var prep := 1.0 - pressure.remaining / pressure.profile.tracking_seconds if pressure.state == KingPressureTrial.State.TRACKING else 1.0
-		rig.sample(elapsed, clampf(prep, 0, 1), 0, 2, false, exposed)
+		var tracking_prep := 1.0 - pressure.remaining / pressure.profile.tracking_seconds if pressure.state == KingPressureTrial.State.TRACKING else 1.0
+		rig.sample(elapsed, clampf(tracking_prep, 0, 1), 0, 2, false, exposed)
 		rig.show_acid_level(0.12 if exposed else clampf(0.5 + float(pressure.shots) / (pressure.profile.valves + pressure.profile.extra_attempts) * 0.5, 0, 1))
 		if pressure.state == KingPressureTrial.State.FIRING: rig.bones.Body.position -= pressure.aim * 9
 		return
@@ -411,7 +411,7 @@ func sync_visual() -> void:
 	elif state in [State.STOMP, State.FLOW, State.RECALL, State.OPEN]: prep = 1
 	elif state in [State.WARN_CHANNEL, State.WARN_SHIFT]: prep = 1 - remaining / (profile.warning_seconds if state == State.WARN_CHANNEL else profile.shift_warning_seconds)
 	var walking := state in [State.POSITION, State.FLOW, State.PURSUE, State.CHASE_STOMP, State.RECOVERY] or state == State.OPEN and profile.open_seconds - remaining > profile.recovery_settle_seconds
-	rig.sample(elapsed, prep, clampf(1 - remaining / _stomp_duration(), 0, 1) if state == State.STOMP else 0, kind, walking, state == State.OPEN)
+	rig.sample(elapsed, prep, clampf(1 - remaining / _stomp_duration(), 0, 1) if state == State.STOMP else 0.0, kind, walking, state == State.OPEN)
 	var level := 1.0
 	if state == State.FLOW: level = 0.25 + 0.75 * remaining / (profile.shift_flow_seconds if attack_kind == Attack.TIDE else profile.flow_seconds)
 	elif state == State.WARN_SHIFT: level = 1 - 0.75 * remaining / profile.shift_warning_seconds

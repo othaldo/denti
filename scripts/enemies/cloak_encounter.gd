@@ -52,7 +52,7 @@ func begin() -> void:
 
 func _warn(target_position: Vector2) -> void:
 	state = State.WARNING
-	variant = _variant_for(strike_index)
+	variant = _variant_for(strike_index) as CloakStrikeData.Kind
 	remaining = profile.warning(strike_index)
 	origin = enemy.global_position
 	direction = origin.direction_to(target_position)
@@ -247,7 +247,7 @@ func restore(saved: Dictionary) -> void:
 		hit_mask = clampi(int(saved.get("hit_mask", 0)), 0, (1 << count) - 1)
 		cycle = maxi(int(saved.get("cycle", 0)), 0)
 		# Saves from the single-shape version finish their already announced fan.
-		variant = clampi(int(saved.get("variant", 0)), 0, 2)
+		variant = clampi(int(saved.get("variant", 0)), 0, 2) as CloakStrikeData.Kind
 		origin = SnapshotValues.read_vector(saved.get("origin", [0, 0]))
 		direction = SnapshotValues.read_vector(saved.get("direction", [0, 1]))
 		if not is_equal_approx(direction.length_squared(), 1.0): direction = direction.normalized()

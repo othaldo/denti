@@ -25,9 +25,9 @@ func _conversion(source: StringName, target: StringName, factor: float) -> Class
 func _run() -> void:
 	var shipped: Array[StringName] = [&"good_old_molar", &"assassin", &"tooth_fairy", &"ember", &"rinser", &"frost_warden", &"necrodent", &"herb_druid"]
 	var ids: Array[StringName] = []
-	for profile in ClassCatalog.profiles:
-		check(profile.valid(), "shipping class invalid: " + str(profile.id))
-		ids.append(profile.id)
+	for class_profile in ClassCatalog.profiles:
+		check(class_profile.valid(), "shipping class invalid: " + str(class_profile.id))
+		ids.append(class_profile.id)
 	check(ClassCatalog.DEFAULT.valid() and ids == shipped, "shipping classes changed or expose diagnostic profiles: " + str(ids))
 	for weapon in WeaponCatalog.ALL:
 		check(not weapon.class_roles.is_empty(), "standard weapon has no class role: " + str(weapon.id))

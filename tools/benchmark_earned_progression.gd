@@ -102,6 +102,7 @@ func sample_run(build: String, difficulty: StringName, movement: String, sample_
 		var event_index := 0
 		var limit := (180.0 if full_flow else 90.0) if WaveController.is_boss_wave(number) else float(plan.duration)
 		while frame < roundi(limit * 60):
+			@warning_ignore("redundant_await")
 			if not await before_combat_step(game, frame):
 				aborted = true
 				break
@@ -203,6 +204,7 @@ func resolve_intermission(game) -> void:
 	# Let the actual loot magnet finish before choosing or buying anything.
 	for frame in 600:
 		if not game.collecting_wave_loot: break
+		@warning_ignore("redundant_await")
 		if not await before_loot_step(game, frame): return
 		paused = false
 		await process_frame
@@ -210,25 +212,30 @@ func resolve_intermission(game) -> void:
 	for choice in 300:
 		if game.ended and game.base_victory: return
 		if game.in_shop:
+			@warning_ignore("redundant_await")
 			await before_intermission_action(game, "Shop", "Angebote · %d Gold" % game.coins)
 			return
 		match game.rewards.step:
 			PostWaveRewards.Step.LEVELS:
 				if game.talents.enabled:
+					@warning_ignore("redundant_await")
 					await spend_talent_points(game)
 					continue
 				var upgrade := level_choice(game)
+				@warning_ignore("redundant_await")
 				if not await before_intermission_action(game, "Aufstieg", "Wählt " + upgrade.effect_text()): return
 				game._on_upgrade_chosen(upgrade)
 			PostWaveRewards.Step.WEAPONS:
 				await spend_upgrade_points(game)
 				if run_aborted(): return
 			PostWaveRewards.Step.CHESTS:
+				@warning_ignore("redundant_await")
 				if not await before_intermission_action(game, "Truhe", "Kapsel verschrotten" if game.weapon_chest_panel.visible else "Item behalten"): return
 				if game.weapon_chest_panel.visible: game._on_affix_scrapped()
 				else: game._on_chest_resolved(true)
 			PostWaveRewards.Step.RELICS:
 				var relic_id := StringName(str(game.rewards.pending_relics[0]))
+				@warning_ignore("redundant_await")
 				await before_intermission_action(game, "Relikt", "Wählt " + RelicCatalog.by_id(relic_id).display_name)
 				if run_aborted(): return
 				game._on_relic_chosen(relic_id)
@@ -263,6 +270,7 @@ func fallback_talent_stat(game) -> StringName:
 
 func spend_upgrade_points(game) -> void:
 	var state: WeaponUpgradeState = game.rewards.weapon_upgrades
+	@warning_ignore("redundant_await")
 	await before_intermission_action(game, "Verzauberungen", "%d Punkte verfügbar" % state.remaining())
 	if run_aborted(): return
 	for action in weapon_upgrade_actions(game):
@@ -270,8 +278,10 @@ func spend_upgrade_points(game) -> void:
 		if detail.is_empty():
 			check(false, "Cannot apply the planned bot enchantment step")
 			return
+		@warning_ignore("redundant_await")
 		await before_intermission_action(game, "Verzauberungen", detail)
 		if run_aborted(): return
+	@warning_ignore("redundant_await")
 	await before_intermission_action(game, "Verzauberungen", "Geplante Upgrades übernehmen")
 	if run_aborted(): return
 	game._on_weapon_upgrades_completed()
@@ -337,9 +347,12 @@ func shop_policy(game, build: String) -> void:
 				item_bought = true
 		var cheapest := EconomyRules.shop_price(WeaponCatalog.by_id(StringName(build)).price, game.wave.current_wave)
 		if roll == MAX_REROLLS or game.coins < game.shop.reroll_cost + cheapest: break
+		@warning_ignore("redundant_await")
 		if not await before_intermission_action(game, "Shop", "Reroll · %d Gold" % game.shop.reroll_cost): return
 		game._on_shop_reroll()
+		@warning_ignore("redundant_await")
 		if not await before_intermission_action(game, "Shop", "Neue Angebote · %d Gold" % game.coins): return
+	@warning_ignore("redundant_await")
 	await before_intermission_action(game, "Shop", "Fertig · %d Gold übrig" % game.coins)
 
 
@@ -349,6 +362,7 @@ func wants_weapon(_game, offer: ShopOfferData, build: String) -> bool:
 
 func before_shop_purchase(game, offer: ShopOfferData) -> bool:
 	if offer.weapon_data != null and not game.player.loadout.can_acquire(offer.weapon_data, offer.weapon_tier): return true
+	@warning_ignore("redundant_await")
 	return await before_intermission_action(game, "Shop", "Kauft %s · %d Gold" % [offer.display_name, offer.price])
 
 

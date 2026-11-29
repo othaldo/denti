@@ -114,15 +114,15 @@ static func lane(canvas: CanvasItem, start: Vector2, end: Vector2, half_width: f
 static func sector(canvas: CanvasItem, origin: Vector2, direction: Vector2, reach: float, half_angle: float, progress: float, active: bool, flash: bool, base: Transform2D = Transform2D.IDENTITY) -> void:
 	var degrees := rad_to_deg(half_angle)
 	var source := Rect2(1024, 0, 384, 480)
-	var reference: float = PREPARED.FAN_REACH
+	var reach_reference: float = PREPARED.FAN_REACH
 	var arc_offset := 384.0
 	if is_equal_approx(degrees, PREPARED.THRUST_ANGLE):
 		source = Rect2(1024, 768, 448, 224)
-		reference = PREPARED.THRUST_REACH
+		reach_reference = PREPARED.THRUST_REACH
 		arc_offset = 448
 	elif is_equal_approx(degrees, PREPARED.EDGE_ANGLE):
 		source = Rect2(1024, 480, 384, 288)
-	var scale := reach / reference
+	var scale := reach / reach_reference
 	var transform := Transform2D(direction.angle(), Vector2.ONE * scale, 0, origin)
 	canvas.draw_set_transform_matrix(base * transform)
 	var tint := Color(1, 0.34, 0.26, 0.95 if not active or flash else 0.3)

@@ -472,12 +472,12 @@ func _draw_tooth(tooth: Tooth, index: int) -> void:
 			draw_line(at - tooth.heading * trail, at - tooth.heading * 3.0, Color(MINT, 0.55), 2.0, true)
 	var frame := TOOTH_FRAMES[pose]
 	var atlas := RETINUE_ATLAS
-	var scale := TOOTH_SCALE
+	var tooth_scale := TOOTH_SCALE
 	if tooth.kind != Kind.MILK:
 		atlas = ROLE_ATLAS
 		frame = ROLE_FRAMES[(tooth.kind - 1) * 4 + pose]
-		scale = 0.102
-	var extent := frame.size * scale
+		tooth_scale = 0.102
+	var extent := frame.size * tooth_scale
 	# Draw the crown first and uncover the roots as the tooth clears the floor.
 	frame.size.y *= height
 	extent.y *= height

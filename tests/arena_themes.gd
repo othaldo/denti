@@ -76,7 +76,7 @@ func _run() -> void:
 	temple._textures["details"] = _placeholder(Vector2i(256, 256), Color(1, 1, 1, 0.2))
 	arena.set_theme(temple)
 	await process_frame
-	var field := Rect2(Vector2.ZERO, arena.arena_size)
+	var _field := Rect2(Vector2.ZERO, arena.arena_size)
 	var sides := 0
 	for item in arena.boundary:
 		if bool(item.get("corner", false)): continue

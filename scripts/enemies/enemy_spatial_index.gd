@@ -162,7 +162,7 @@ func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: 
 	var first := _cell(local_bounds.position)
 	var last := _cell(local_bounds.end)
 	var origin := at if distance_origin == Vector2.INF else distance_origin
-	var nearest: Enemy
+	var best_enemy: Enemy = null
 	var best := INF
 	for y in range(first.y, last.y + 1):
 		for x in range(first.x, last.x + 1):
@@ -177,10 +177,10 @@ func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: 
 				if at.distance_squared_to(position_world) > reach * reach:
 					continue
 				var distance := origin.distance_squared_to(position_world)
-				if distance < best or (distance == best and nearest != null and enemy.spatial_order < nearest.spatial_order):
+				if distance < best or (distance == best and best_enemy != null and enemy.spatial_order < best_enemy.spatial_order):
 					best = distance
-					nearest = enemy
-	return nearest
+					best_enemy = enemy
+	return best_enemy
 
 func _sort(enemies: Array[Enemy]) -> void:
 	# Preserve spawn order for tied targets and chained item effects.
