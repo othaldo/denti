@@ -17,6 +17,9 @@ on:
 permissions:
   contents: read
 
+env:
+  GODOT_VERSION: '4.7.2'
+
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -33,8 +36,6 @@ jobs:
   godot-tests:
     name: Godot tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
-    container:
-      image: barichello/godot-ci:4.7.2
     strategy:
       fail-fast: false
       matrix:
@@ -42,10 +43,9 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
-      - name: Install test dependencies
-        run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends libfontconfig1 python3
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
       - name: Restore imported assets
         uses: actions/cache@v4
         with:
@@ -56,8 +56,8 @@ jobs:
             !.godot/test_runs
             !.godot/test_results.json
             **/*.import
-          key: godot-import-4.7.2-${{ hashFiles('project.godot', '**/*.import', '**/*.png', '**/*.svg', '**/*.webp', '**/*.wav', '**/*.mp3') }}
-          restore-keys: godot-import-4.7.2-
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', '**/*.import', '**/*.png', '**/*.svg', '**/*.webp', '**/*.wav', '**/*.mp3') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
       - name: Import project assets
         # Imports once without autoloads; the normal start must then be error-free.
         run: python3 tools/import_project.py --godot godot
@@ -83,8 +83,6 @@ jobs:
   build:
     name: Export Web + Windows
     runs-on: ubuntu-24.04
-    container:
-      image: barichello/godot-ci:4.7.2
     outputs:
       artifact: ${{ steps.metadata.outputs.artifact }}
       version: ${{ steps.metadata.outputs.version }}
@@ -92,17 +90,12 @@ jobs:
       tag: ${{ steps.metadata.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
-      - name: Install test dependencies
-        run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends libfontconfig1 python3
       - name: Run Python tool tests
         run: python3 -m unittest discover -s tools/tests -v
-      - name: Prepare Godot export templates
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates"
-          cp -R /root/.local/share/godot/export_templates/4.7.2.stable \
-            "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          export-templates: 'true'
       - name: Restore imported assets
         uses: actions/cache@v4
         with:
@@ -113,10 +106,8 @@ jobs:
             !.godot/test_runs
             !.godot/test_results.json
             **/*.import
-          key: godot-import-4.7.2-${{ hashFiles('project.godot', '**/*.import', '**/*.png', '**/*.svg', '**/*.webp', '**/*.wav', '**/*.mp3') }}
-          restore-keys: godot-import-4.7.2-
-      - name: Show Godot version
-        run: godot --version
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', '**/*.import', '**/*.png', '**/*.svg', '**/*.webp', '**/*.wav', '**/*.mp3') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
       - name: Stamp version and build identity
         id: metadata
         run: python3 tools/release_build.py stamp

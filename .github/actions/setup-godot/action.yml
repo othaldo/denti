@@ -1,0 +1,49 @@
+name: Set up Godot
+description: Install an official Godot release on the Ubuntu runner
+inputs:
+  version:
+    description: Godot stable version
+    required: true
+  export-templates:
+    description: Install the Web and Windows release templates
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Godot
+      shell: bash
+      env:
+        GODOT_RELEASE: ${{ inputs.version }}-stable
+      run: |
+        install_dir="$RUNNER_TEMP/godot"
+        binary="Godot_v${GODOT_RELEASE}_linux.x86_64"
+        mkdir -p "$install_dir"
+        curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+          "https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE/$binary.zip" \
+          --output "$RUNNER_TEMP/godot.zip"
+        unzip -q "$RUNNER_TEMP/godot.zip" "$binary" -d "$install_dir"
+        mv "$install_dir/$binary" "$install_dir/godot"
+        chmod +x "$install_dir/godot"
+        "$install_dir/godot" --version
+        echo "$install_dir" >> "$GITHUB_PATH"
+    - name: Restore Godot export templates
+      if: inputs.export-templates == 'true'
+      id: templates
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
+        key: godot-web-windows-templates-${{ inputs.version }}
+    - name: Install Godot export templates
+      if: inputs.export-templates == 'true' && steps.templates.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.version }}
+      run: |
+        release="$GODOT_VERSION-stable"
+        template_dir="$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+        archive="$RUNNER_TEMP/godot-export-templates.tpz"
+        mkdir -p "$template_dir"
+        curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+          "https://github.com/godotengine/godot-builds/releases/download/$release/Godot_v${release}_export_templates.tpz" \
+          --output "$archive"
+        unzip -j "$archive" templates/web_release.zip templates/windows_release_x86_64.exe -d "$template_dir"
