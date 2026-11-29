@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"EVOLUTIONS_1"
+title = "Evolution"
+description = "Entwickle 1-mal eine Waffe weiter."
+category = &"economy"
+stat = &"evolutions"
+mode = 0
+goal = 1
+tier = 1
+icon_page = 1
+icon_index = 14

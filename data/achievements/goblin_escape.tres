@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"GOBLIN_ESCAPE"
+title = "Der war schneller"
+description = "Lass einen Goldzahn-Gauner mit Beute entkommen."
+category = &"secrets"
+stat = &"goblins_escaped"
+mode = 0
+goal = 1
+tier = 1
+icon_page = 1
+icon_index = 11
+hidden = true

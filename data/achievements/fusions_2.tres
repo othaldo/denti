@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"FUSIONS_2"
+title = "Werkstattmeister"
+description = "Fusioniere 250-mal Waffen."
+category = &"economy"
+stat = &"fusions"
+mode = 0
+goal = 250
+tier = 2
+icon_page = 1
+icon_index = 13

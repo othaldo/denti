@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"BURN_KILLS_3"
+title = "Grillmeister"
+description = "Besiege 10.000 Gegner, während sie brennen."
+category = &"elements"
+stat = &"burn_kills"
+mode = 0
+goal = 10000
+tier = 3
+icon_page = 0
+icon_index = 0

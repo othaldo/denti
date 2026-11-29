@@ -39,8 +39,17 @@ func _ready() -> void:
 	visible = false
 
 
-## Seals of the starter weapon and/or weapons the lifetime counters just opened.
-func present(id: StringName, awards: Array[String], unlocks: Array[String] = []) -> void:
+## Seals of the starter weapon, weapon kill ranks ("weapon_id:rank_id")
+## and/or weapons the lifetime counters just opened.
+func present(id: StringName, awards: Array[String], unlocks: Array[String] = [], rank_ups: Array[String] = [], achievements: Array[String] = []) -> void:
+	var earned: Array[AchievementData] = []
+	for achievement_id in achievements:
+		var achievement := Achievements.by_id(StringName(achievement_id))
+		if achievement != null: earned.append(achievement)
+	var ranks: Array = []
+	for key in rank_ups:
+		var parsed := RunMetaProgress.parse_rank_up(key)
+		if not parsed.is_empty(): ranks.append(parsed)
 	var unlocked: PackedStringArray = []
 	var first_unlock: WeaponData = null
 	var items: Array[ShopOfferData] = []
@@ -58,6 +67,20 @@ func present(id: StringName, awards: Array[String], unlocks: Array[String] = [])
 		icon.texture = WeaponMasteryIcons.icon(definition.icon_index)
 		source_title = "Zahnprüfung bestanden" if definition.id == &"exam" else definition.display_name + " erreicht"
 		source_weapon = WeaponCatalog.by_id(id).display_name
+		if not unlocked.is_empty(): source_weapon += "\nNeu: " + ", ".join(unlocked)
+	elif not ranks.is_empty():
+		var weapon: WeaponData = ranks[-1][0]
+		var rank: WeaponKillRankData = ranks[-1][1]
+		icon.texture = WeaponKillRankIcons.icon(rank.icon_index)
+		source_title = rank.display_name + " · " + weapon.display_name
+		source_weapon = "Finish " + rank.finish_name
+		if ranks.size() > 1: source_weapon += " · +%d" % (ranks.size() - 1)
+		if not unlocked.is_empty(): source_weapon += "\nNeu: " + ", ".join(unlocked)
+	elif not earned.is_empty():
+		icon.texture = AchievementIcons.icon(earned[-1])
+		source_title = earned[-1].title
+		source_weapon = "Erfolg freigeschaltet"
+		if earned.size() > 1: source_weapon += " · +%d" % (earned.size() - 1)
 		if not unlocked.is_empty(): source_weapon += "\nNeu: " + ", ".join(unlocked)
 	elif first_unlock != null:
 		icon.texture = RunSetupPresentation.weapon_icon(first_unlock)

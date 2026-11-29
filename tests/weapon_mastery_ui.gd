@@ -44,12 +44,14 @@ func _run() -> void:
 	var original: Dictionary = session.load_run()
 	await _click(menu.actions[&"achievements"])
 	check(menu.page == &"achievements" and not menu.setup_selector.visible and menu.stage.heading.text == "Achievements", "achievement browsing entered run preparation")
+	check(menu.achievements_page.active == &"general" and menu.achievement_list.cards.size() == AchievementCatalog.ALL.size(), "achievements should open on the general tab")
+	menu.achievements_page.show_tab(&"weapons")
 	var view: AchievementsMenu = menu.achievements_view
 	if view == null:
 		finish(1)
 		return
-	var weapon_count := WeaponCatalog.ALL.size()
-	var mastery_count := weapon_count * WeaponMasteries.ALL.size()
+	var weapon_count := WeaponKillRanks.weapons().size()
+	var mastery_count := WeaponCatalog.ALL.size() * WeaponMasteries.ALL.size()
 	check(view.cards.size() == weapon_count and view.total_label.text == "10/%d" % mastery_count, "catalogue or total mastery progress wrong")
 	view.filter.select(2)
 	view.filter.item_selected.emit(2)
@@ -83,7 +85,7 @@ func _run() -> void:
 		check(menu.stage.body_scroll.get_global_rect().grow(1).encloses(card.get_global_rect()), "last weapon cannot be reached at %s" % extent)
 		card.pressed.emit()
 		await _settle()
-		check(menu.achievement_details.visible and menu.achievement_details.body.text.contains("Zahnprüfung") and menu.achievement_details.body.text.contains("Hell"), "achievement requirements inaccessible")
+		check(menu.achievement_details.visible and (menu.achievement_details.body.text.contains("Zahnprüfung") and menu.achievement_details.body.text.contains("Hell") if card.has_seals else menu.achievement_details.body.text.contains("Chefarzt")), "achievement requirements inaccessible")
 		check(Rect2(Vector2.ZERO, Vector2(extent)).encloses(menu.achievement_details.panel.get_global_rect()), "achievement details overflow")
 		var escape := InputEventKey.new()
 		escape.keycode = KEY_ESCAPE

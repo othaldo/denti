@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"DASHES_2"
+title = "Turbospülung"
+description = "Spurte 5.000-mal."
+category = &"combat"
+stat = &"dashes"
+mode = 0
+goal = 5000
+tier = 2
+icon_page = 1
+icon_index = 3

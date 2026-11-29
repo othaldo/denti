@@ -4,6 +4,7 @@ extends Control
 signal inspect_requested(data: WeaponData, flags: int, source: Control)
 
 var masteries: Dictionary = {}
+var kills: Dictionary = {}
 var heading: Label
 var total_label: Label
 var meter: ProgressBar
@@ -53,8 +54,9 @@ func _ready() -> void:
 	resized.connect(func() -> void: layout_in(size))
 
 
-func configure(progress: Dictionary) -> void:
+func configure(progress: Dictionary, weapon_kills: Dictionary = {}) -> void:
 	masteries = progress.duplicate()
+	kills = weapon_kills.duplicate()
 	var count := 0
 	for data in WeaponCatalog.ALL: count += WeaponMasteries.ids_for(_flags(data.id)).size()
 	total_label.text = "%d/%d" % [count, int(meter.max_value)]
@@ -72,14 +74,19 @@ func _rebuild() -> void:
 		card.queue_free()
 	cards.clear()
 	var query := search.text.strip_edges().to_lower()
-	for data in WeaponCatalog.ALL:
+	for data in WeaponKillRanks.weapons():
 		var flags := _flags(data.id)
+		var seals := data in WeaponCatalog.ALL
+		var weapon_kills := int(kills.get(str(data.id), 0))
+		var complete := flags == WeaponMasteries.all_flags() if seals else WeaponKillRanks.next_rank(weapon_kills) == null
 		if not query.is_empty() and not (data.display_name + " " + str(data.id) + (" Garotte" if data.id == &"floss_garrote" else "")).to_lower().contains(query): continue
-		if filter.selected == 1 and flags == WeaponMasteries.all_flags(): continue
-		if filter.selected == 2 and flags != WeaponMasteries.all_flags(): continue
+		if filter.selected == 1 and complete: continue
+		if filter.selected == 2 and not complete: continue
 		var card := WeaponMasteryCard.new()
 		card.data = data
 		card.flags = flags
+		card.kills = weapon_kills
+		card.has_seals = seals
 		grid.add_child(card)
 		card.pressed.connect(func() -> void: inspect_requested.emit(card.data, card.flags, card))
 		ControllerFocus.tag(card, "mastery:%s" % data.id)
@@ -109,9 +116,9 @@ func layout_in(extent: Vector2) -> void:
 	filter.size = Vector2(filter_width, 48)
 	grid.columns = clampi(floori((width + 12) / 262), 1, 4)
 	var cell := (width - (grid.columns - 1) * 12) / grid.columns
-	for card in cards: card.custom_minimum_size = Vector2(cell, 164)
+	for card in cards: card.custom_minimum_size = Vector2(cell, WeaponMasteryCard.HEIGHT)
 	grid.position = Vector2(0, 122)
 	grid.size.x = width
 	empty_label.position = Vector2(0, 132)
 	empty_label.size = Vector2(width, 32)
-	custom_minimum_size.y = 122 + maxf(48, ceili(float(cards.size()) / grid.columns) * 176 - 12)
+	custom_minimum_size.y = 122 + maxf(48, ceili(float(cards.size()) / grid.columns) * (WeaponMasteryCard.HEIGHT + 12) - 12)

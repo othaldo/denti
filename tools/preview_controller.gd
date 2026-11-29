@@ -77,6 +77,7 @@ func _run() -> void:
 			await _capture("pause_weapon_details", family, extent)
 			game.game_menu._show_achievements()
 			await _capture("masteries", family, extent)
+			game.game_menu.achievements_page.show_tab(&"weapons")
 			game.game_menu.achievements_view.cards[2].pressed.emit()
 			await _capture("mastery_details", family, extent)
 			game.game_menu.achievement_details.dismiss()

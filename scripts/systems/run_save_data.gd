@@ -89,7 +89,7 @@ static func _valid_structure(value: Dictionary) -> bool:
 	# Check container contracts before passing JSON values to typed subsystem APIs.
 	var mastery: Dictionary = value.get("weapon_mastery", {})
 	if not _containers(mastery, [], ["earned", "pending", "unlocks", "pending_unlocks"]): return false
-	if not _containers(value.get("meta_progress", {}), ["pending"], ["unlocks", "pending_unlocks"]): return false
+	if not _containers(value.get("meta_progress", {}), ["pending", "weapon_kills", "run_weapon_kills", "stat_sums", "stat_bests", "run_counts"], ["unlocks", "pending_unlocks", "rank_ups", "pending_rank_ups", "achievements", "pending_achievements", "touched_stats"]): return false
 	if mastery.has("eligible") and not mastery.eligible is bool: return false
 	if mastery.has("starter_id") and not mastery.starter_id is String: return false
 	for id in value.get("new_fusion_discoveries", []):

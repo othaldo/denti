@@ -62,7 +62,7 @@ func _ready() -> void:
 	sprite = Sprite2D.new()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.texture = data.held_texture()
-	sprite.material = WeaponSkins.staff_material(data)
+	sprite.material = _sprite_material()
 	sprite.offset = (Vector2(0.5, 0.5) - data.grip_anchor) * data.held_texture().get_size()
 	add_child(sprite)
 	if data.evolution_kind != &"":
@@ -145,10 +145,9 @@ func update_visual() -> void:
 		elastic.set_progress(progress())
 	if floss_cut != null:
 		floss_cut.set_pose(pose_data, progress(), idle_time, visual_density)
-	# Denti's face stays readable even when a weapon aims across the body from its root.
-	var across := absf(home_position.x) > 12.0 and home_position.x * aim.x < 0.0
-	var behind := WeaponMotion.is_contact(data) or across or sprite.position.y < -12.0
-	z_index = -1 if behind and cast_lift <= 0.0 else 1
+	# Weapons always stay in front of Denti; with eight headings a behind-body
+	# layer would hide them whenever Denti walks away from the camera.
+	z_index = 1
 
 
 func _physics_process(delta: float) -> void:
@@ -408,13 +407,20 @@ func refresh_affix_stats() -> void:
 	refresh_skin()
 
 
+## Element tint of class staffs, else the cosmetic kill-rank finish.
+func _sprite_material() -> ShaderMaterial:
+	var session := get_node_or_null("/root/GameSession")
+	var finish: StringName = session.weapon_finish(data.id) if session != null and session.has_method("weapon_finish") else &""
+	return WeaponFinishes.material_for(data, finish)
+
+
 func refresh_skin() -> void:
 	if data.attack_mode == &"cone":
 		WeaponElementVisuals.prepare_spray(data.element_skin, data.arc_degrees)
 	if sprite == null:
 		return
 	sprite.texture = data.held_texture()
-	sprite.material = WeaponSkins.staff_material(data)
+	sprite.material = _sprite_material()
 	sprite.offset = (Vector2(0.5, 0.5) - data.grip_anchor) * sprite.texture.get_size()
 	if working_head != null:
 		var angle := working_head.spin_angle

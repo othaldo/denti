@@ -58,6 +58,9 @@ var boss_dash_origin: Vector2 = Vector2.ZERO
 var pulse_flash_time: float = 0.0
 var dying: bool = false
 var death_resolved: bool = false
+## Last weapon that damaged this enemy; its lifetime kill record gets the kill,
+## including kills by that weapon's later damage-over-time ticks.
+var last_weapon_id: StringName = &""
 var death_elapsed: float = 0.0
 var is_enraged: bool = false
 var overtime_active: bool = false
@@ -705,6 +708,7 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 			return 0.0
 		elite_damage_budget = maxf(elite_damage_budget - applied, 0.0)
 	var counted := minf(applied, health)
+	if weapon != null: last_weapon_id = weapon.id
 	health -= applied
 	if boss_minion != null: boss_minion.spend(counted)
 	if opening: encounter.spend_opening(counted, proc_id)

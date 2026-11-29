@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"RANK_SENIOR"
+title = "Oberarzt"
+description = "Erreiche mit einer Waffe den Rang Oberarzt."
+category = &"collection"
+stat = &"best_kill_rank"
+mode = 2
+goal = 3
+tier = 2
+icon_page = 2
+icon_index = 10

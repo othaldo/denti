@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WIN_NECRODENT_NORMAL"
+title = "Nekrodent: Routine"
+description = "Gewinne als Nekrodent auf Normal oder höher."
+category = &"classes"
+stat = &"class_win_necrodent_normal"
+mode = 0
+goal = 1
+tier = 1
+icon_page = 2
+icon_index = 13
+art = &"class:necrodent"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WIN_RINSER_HARD"
+title = "Spültechniker: Härtefall"
+description = "Gewinne als Spültechniker auf Hard oder höher."
+category = &"classes"
+stat = &"class_win_rinser_hard"
+mode = 0
+goal = 1
+tier = 2
+icon_page = 2
+icon_index = 13
+art = &"class:rinser"

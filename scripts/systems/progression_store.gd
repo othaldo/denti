@@ -14,6 +14,15 @@ var class_victories: Array[String] = []
 ## Unlocked weapons/classes not tried yet ("weapon:id", "class:id") for "Neu" badges.
 var fresh_unlocks: Array[String] = []
 var necrodent_debug_unlocked := false
+## Lifetime kills per base weapon id (WeaponKillRanks).
+var weapon_kills: Dictionary = {}
+## Chosen cosmetic finish per weapon id; "none" turns it off, a missing entry
+## uses the finish of the highest reached rank.
+var weapon_finishes: Dictionary = {}
+## Lifetime achievement stats (sums and bests) beyond MetaCounters.
+var stats: Dictionary = {}
+## Earned achievement ids (AchievementCatalog), in award order.
+var achievements: Array[String] = []
 
 
 func load_from(path: String) -> void:
@@ -28,6 +37,10 @@ func load_from(path: String) -> void:
 	counters.clear()
 	class_victories.clear()
 	fresh_unlocks.clear()
+	weapon_kills.clear()
+	weapon_finishes.clear()
+	stats.clear()
+	achievements.clear()
 	var mastery: Variant = config.get_value("mastery", "weapons", {}) if loaded else {}
 	if mastery is Dictionary:
 		for id in mastery:
@@ -52,6 +65,25 @@ func load_from(path: String) -> void:
 		if opened is Array:
 			for entry in ClassUnlocks.ALL:
 				if str(entry.class_id) in opened: unlocked_classes.append(str(entry.class_id))
+		var kills: Variant = config.get_value("weapon_kills", "counts", {})
+		if kills is Dictionary:
+			for id in kills:
+				if WeaponKillRanks.valid_weapon(StringName(str(id))) and kills[id] is int and kills[id] > 0:
+					weapon_kills[str(id)] = int(kills[id])
+		var finishes: Variant = config.get_value("weapon_kills", "finishes", {})
+		if finishes is Dictionary:
+			for id in finishes:
+				if WeaponKillRanks.valid_weapon(StringName(str(id))) and finishes[id] is String and WeaponFinishes.known(StringName(finishes[id])):
+					weapon_finishes[str(id)] = str(finishes[id])
+		var saved_stats: Variant = config.get_value("achievements", "stats", {})
+		if saved_stats is Dictionary:
+			for key in saved_stats:
+				if key is String and key.length() <= 64 and saved_stats[key] is int and saved_stats[key] > 0:
+					stats[key] = int(saved_stats[key])
+		var earned: Variant = config.get_value("achievements", "earned", [])
+		if earned is Array:
+			for id in earned:
+				if id is String and Achievements.by_id(StringName(id)) != null and not achievements.has(id): achievements.append(id)
 		for id in config.get_value("dentipedia", "fusions", []):
 			if WeaponEvolutions.by_id(StringName(str(id))) != null and not discovered_fusions.has(str(id)):
 				discovered_fusions.append(str(id))
@@ -79,6 +111,10 @@ func save_to(path: String) -> Error:
 	config.set_value("unlocks", "fresh", fresh_unlocks.duplicate())
 	for key in MetaCounters.KEYS:
 		config.set_value("counters", key, int(counters.get(key, 0)))
+	config.set_value("weapon_kills", "counts", weapon_kills.duplicate())
+	config.set_value("weapon_kills", "finishes", weapon_finishes.duplicate())
+	config.set_value("achievements", "stats", stats.duplicate())
+	config.set_value("achievements", "earned", achievements.duplicate())
 	config.set_value("debug", "necrodent_unlocked", necrodent_debug_unlocked)
 	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
 	var error := config.save(temporary)

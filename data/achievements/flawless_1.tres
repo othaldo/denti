@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"FLAWLESS_1"
+title = "Ohne Kratzer"
+description = "Überstehe 1 Wellen ohne Schaden."
+category = &"challenges"
+stat = &"flawless_waves"
+mode = 0
+goal = 1
+tier = 1
+icon_page = 2
+icon_index = 5

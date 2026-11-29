@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WEAPON_MOUTHWASH_MORTAR_NORMAL"
+title = "Mundspülungs-Mörser: Bronze"
+description = "Gewinne mit Mundspülungs-Mörser als Startwaffe auf Normal oder höher."
+category = &"weapons"
+stat = &"seal:mouthwash_mortar:bronze"
+mode = 2
+goal = 1
+tier = 1
+icon_page = 2
+icon_index = 11
+art = &"weapon:mouthwash_mortar"

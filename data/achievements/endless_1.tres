@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"ENDLESS_1"
+title = "Überstunden"
+description = "Erreiche Welle 30 im Endlosmodus."
+category = &"progress"
+stat = &"endless_wave"
+mode = 1
+goal = 30
+tier = 1
+icon_page = 2
+icon_index = 2

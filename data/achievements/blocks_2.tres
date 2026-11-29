@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"BLOCKS_2"
+title = "Panzerzahn"
+description = "Blocke 1.000 Treffer mit Schilden."
+category = &"combat"
+stat = &"shield_blocks"
+mode = 0
+goal = 1000
+tier = 2
+icon_page = 0
+icon_index = 15

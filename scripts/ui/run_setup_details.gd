@@ -9,6 +9,10 @@ var scroll: ScrollContainer
 var close_button: Button
 var return_focus: Control
 var keyboard_focus := false
+## Optional choice above the close button (weapon finish in Achievements).
+var choice: OptionButton
+var choice_values: Array = []
+var choice_callback: Callable
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -36,6 +40,13 @@ func _ready() -> void:
 	DentiUIStyle.style_button(close_button)
 	panel.add_child(close_button)
 	close_button.pressed.connect(dismiss)
+	choice = OptionButton.new()
+	choice.fit_to_longest_item = false
+	choice.add_theme_font_size_override("font_size", 16)
+	choice.visible = false
+	panel.add_child(choice)
+	choice.item_selected.connect(func(index: int) -> void:
+		if choice_callback.is_valid() and index < choice_values.size(): choice_callback.call(choice_values[index]))
 	# Tab/directional focus cannot leave the modal's single action.
 	for direction in ["focus_next", "focus_previous", "focus_neighbor_left", "focus_neighbor_right", "focus_neighbor_top", "focus_neighbor_bottom"]:
 		close_button.set(direction, NodePath("."))
@@ -51,11 +62,26 @@ func present(title: String, text: String, source: Control) -> void:
 	heading.text = title
 	body.text = text
 	scroll.scroll_vertical = 0
+	set_choice([], [], 0, Callable())
 	visible = true
 	_layout()
 	RunSetupStyle.focus(close_button, keyboard_focus)
 	close_button.grab_focus()
 	DentiUIMotion.reveal(panel)
+
+## Shows a labelled option list; `callback` receives the chosen value.
+func set_choice(labels: Array, values: Array, selected: int, callback: Callable) -> void:
+	choice.clear()
+	for label in labels: choice.add_item(str(label))
+	choice_values = values.duplicate()
+	choice_callback = callback
+	choice.visible = not labels.is_empty()
+	if choice.visible: choice.select(clampi(selected, 0, labels.size() - 1))
+	for direction in ["focus_next", "focus_previous", "focus_neighbor_left", "focus_neighbor_right"]:
+		close_button.set(direction, close_button.get_path_to(choice) if choice.visible else NodePath("."))
+		choice.set(direction, choice.get_path_to(close_button))
+	_layout()
+
 
 func dismiss() -> void:
 	visible = false
@@ -82,14 +108,18 @@ func _layout() -> void:
 	var text_width := width - margin * 2
 	var heading_height := maxf(32, _text_height(heading.text, text_width, 24))
 	var body_height := maxf(28, _text_height(body.text, text_width, 17))
-	panel.size = Vector2(width, minf(safe.size.y - 24, heading_height + body_height + 132))
+	var choice_height := 56.0 if choice != null and choice.visible else 0.0
+	panel.size = Vector2(width, minf(safe.size.y - 24, heading_height + body_height + 132 + choice_height))
 	panel.position = (safe.position + (safe.size - panel.size) * 0.5) * factor
 	heading.position = Vector2(margin, 18)
 	heading.size = Vector2(text_width, heading_height)
 	scroll.position = Vector2(margin, heading_height + 36)
 	close_button.position = Vector2(margin, panel.size.y - 66)
 	close_button.size = Vector2(text_width, 48)
-	scroll.size = Vector2(text_width, maxf(36, close_button.position.y - 18 - scroll.position.y))
+	if choice_height > 0:
+		choice.position = Vector2(margin, close_button.position.y - choice_height)
+		choice.size = Vector2(text_width, 46)
+	scroll.size = Vector2(text_width, maxf(36, close_button.position.y - choice_height - 18 - scroll.position.y))
 
 func _text_height(text: String, width: float, font_size: int) -> float:
 	var paragraph := TextParagraph.new()

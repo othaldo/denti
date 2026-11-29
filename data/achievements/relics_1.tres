@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"RELICS_1"
+title = "Reliquie"
+description = "Wähle 5 Boss-Relikte."
+category = &"economy"
+stat = &"relics"
+mode = 0
+goal = 5
+tier = 1
+icon_page = 1
+icon_index = 15

@@ -50,6 +50,8 @@ Münzen. Klassensiege zählen auf jeder Schwierigkeit.
 
 [Meisterschafts-Siegel](WEAPON_MASTERIES.md) bleiben Trophäen pro Waffe und
 schalten nichts frei.
+[Waffen-Killränge](WEAPON_KILL_RANKS.md) zählen Kills pro Waffe und öffnen nur kosmetische Finishes.
+[Achievements](ACHIEVEMENTS.md): 204 Konto-Erfolge mit Lebenszeit-Statistiken, vorbereitet für Steam.
 
 ## Items
 

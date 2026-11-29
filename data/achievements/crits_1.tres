@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"CRITS_1"
+title = "Glanzlicht"
+description = "Lande 1.000 kritische Treffer."
+category = &"combat"
+stat = &"crits"
+mode = 0
+goal = 1000
+tier = 1
+icon_page = 0
+icon_index = 13

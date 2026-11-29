@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"STEAM_1"
+title = "Dampfbad"
+description = "Löse 50-mal Dampfstoß aus."
+category = &"elements"
+stat = &"reaction_steam"
+mode = 0
+goal = 50
+tier = 1
+icon_page = 0
+icon_index = 8

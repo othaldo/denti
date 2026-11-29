@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"HOLY_KILLS_1"
+title = "Erleuchtet"
+description = "Besiege 100 Gegner mit heiligen Malen."
+category = &"elements"
+stat = &"holy_kills"
+mode = 0
+goal = 100
+tier = 1
+icon_page = 0
+icon_index = 5

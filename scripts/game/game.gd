@@ -56,6 +56,7 @@ var ended: bool:
 var base_victory: bool = false
 var weapon_mastery := RunWeaponMastery.new()
 var meta_progress := RunMetaProgress.new()
+var achievement_tracker := RunAchievementTracker.new(meta_progress)
 ## Synergy item systems (docs/ITEM_SYNERGY_EXPANSION.md).
 var synergies: SynergyItems
 var new_fusion_discoveries: Array[String] = []
@@ -145,6 +146,7 @@ func _ready() -> void:
 	player.stats.damage_taken.connect(_record_player_damage)
 	player.dash.started.connect(telemetry.record_dash)
 	player.dash.contacted.connect(telemetry.record_dash_contact)
+	achievement_tracker.bind_player(player, items)
 	talent_panel = TalentPanel.new()
 	add_child(talent_panel)
 	talent_panel.talent_requested.connect(_on_talent_requested)
@@ -548,6 +550,8 @@ func _create_enemy(data: EnemyData, at: Vector2, treasure: bool = false) -> void
 	enemy.died.connect(relics.on_enemy_died)
 	enemy.died.connect(player.assassin_skills.on_enemy_died)
 	enemy.died.connect(player.notify_enemy_died)
+	enemy.died.connect(_on_enemy_died_for_weapon_kills)
+	achievement_tracker.watch_enemy(enemy)
 	enemy.attack_performed.connect(sound.play_cue)
 	if data.is_boss:
 		enemy.death_started.connect(_on_boss_death_started)
@@ -570,6 +574,11 @@ func _create_enemy(data: EnemyData, at: Vector2, treasure: bool = false) -> void
 	telemetry.record_spawn(data.is_boss, data.is_elite)
 	if data.is_boss:
 		boss = enemy
+
+
+## Lifetime kill ranks: the kill counts for the last weapon that hit.
+func _on_enemy_died_for_weapon_kills(enemy: Enemy, _amount: float) -> void:
+	if not ended and not enemy.data.is_boss_objective: meta_progress.record_weapon_kill(enemy.last_weapon_id)
 
 
 func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false) -> void:
@@ -618,6 +627,7 @@ func _on_goblin_stole(amount: int, at: Vector2, enemy: Enemy) -> void:
 
 func _on_goblin_reward(amount: int, capsule: Dictionary, enemy: Enemy) -> void:
 	telemetry.record_goblin(&"killed")
+	achievement_tracker.add(&"goblins_caught")
 	telemetry.record_goblin(&"recovered", amount)
 	if amount > 0:
 		# Values were rolled on their original drop. Do not multiply them again.
@@ -629,6 +639,7 @@ func _on_goblin_reward(amount: int, capsule: Dictionary, enemy: Enemy) -> void:
 
 func _on_goblin_escape(amount: int, enemy: Enemy) -> void:
 	telemetry.record_goblin(&"escaped")
+	if amount > 0: achievement_tracker.add(&"goblins_escaped")
 	telemetry.record_goblin(&"lost", amount)
 	LootGoblinRig.departure(self, enemy.global_position, float(amount) / enemy.loot_goblin.profile.capacity, enemy.loot_goblin.facing)
 	sound.play_cue(&"goblin_escape")
@@ -706,6 +717,7 @@ func _collect_chest(reward_id: StringName, amount: int, data: Dictionary) -> voi
 	else:
 		rewards.queue_chest(reward_id, amount)
 	telemetry.record_chest_found()
+	achievement_tracker.add(&"chests_found")
 	hud.chests_label.text = str(telemetry.wave_chests_found)
 
 
@@ -792,6 +804,7 @@ func _award_xp(amount: int) -> void:
 	while xp >= xp_goal:
 		xp -= xp_goal
 		level += 1
+		achievement_tracker.add(&"level_ups")
 		xp_goal = xp_goal_for_level(level)
 		rewards.earn_level()
 
@@ -892,6 +905,7 @@ func _on_level_reroll() -> void:
 	coins -= cost
 	rewards.level_rerolls += 1
 	telemetry.record_shop_spending(&"level_reroll", cost)
+	achievement_tracker.add(&"rerolls")
 	_show_level_choice()
 
 
@@ -914,6 +928,7 @@ func _on_chest_resolved(keep: bool) -> void:
 		coins += scrap_coins
 		telemetry.record_loot(&"coin", scrap_coins, &"chest_scrap")
 		telemetry.record_chest_scrapped()
+		achievement_tracker.add(&"chests_scrapped")
 	rewards.resolve_chest()
 	_advance_post_wave_rewards()
 
@@ -983,6 +998,7 @@ func _on_affix_scrapped() -> void:
 	coins += amount
 	telemetry.record_loot(&"coin", amount, &"chest_scrap")
 	telemetry.record_chest_scrapped()
+	achievement_tracker.add(&"chests_scrapped")
 	weapon_chest_panel.hide()
 	rewards.resolve_chest()
 	_advance_post_wave_rewards()
@@ -992,6 +1008,7 @@ func _on_relic_chosen(id: StringName) -> void:
 	if rewards.step != PostWaveRewards.Step.RELICS or not rewards.pending_relics.has(str(id)):
 		return
 	if relics.acquire(id):
+		achievement_tracker.add(&"relics")
 		rewards.resolve_relic()
 		_advance_post_wave_rewards()
 
@@ -1063,6 +1080,7 @@ func _finish_loot_collection() -> void:
 		if dialogue_id != &"":
 			rewards.queue_story(dialogue_id)
 			story.completed_boss_wave = wave.current_wave
+	achievement_tracker.wave_cleared(wave.current_wave, telemetry.wave_taken, coins, telemetry.kills, wave.current_wave > WaveController.MAX_WAVES)
 	meta_progress.flush(session, weapon_mastery.eligible)
 	rewards.weapon_upgrades.points += rewards.upgrade_income.finish_wave(player.stats.luck, randf())
 	rewards.finish_collection(wave.current_wave >= WaveController.MAX_WAVES and not wave.endless_enabled)
@@ -1071,7 +1089,7 @@ func _finish_loot_collection() -> void:
 
 func _advance_post_wave_rewards() -> void:
 	if mastery_notice != null and rewards.step != PostWaveRewards.Step.END:
-		mastery_notice.present(weapon_mastery.starter_id, weapon_mastery.take_pending(), meta_progress.take_pending_unlocks())
+		mastery_notice.present(weapon_mastery.starter_id, weapon_mastery.take_pending(), meta_progress.take_pending_unlocks(), meta_progress.take_pending_rank_ups(), meta_progress.take_pending_achievements())
 	var progress := rewards.choice_progress()
 	if rewards.step in [PostWaveRewards.Step.CHESTS, PostWaveRewards.Step.RELICS, PostWaveRewards.Step.WEAPONS]:
 		_present_rewards()
@@ -1188,8 +1206,13 @@ func _finish_run() -> void:
 		session.record_class_victory(player.stats.class_data.id, wave.difficulty_id, weapon_mastery.eligible)
 	recap["class_unlocks"] = _record_class_unlocks(true)
 	meta_progress.record_run_end(false)
+	achievement_tracker.best(&"run_kills", telemetry.kills)
+	achievement_tracker.victory(wave.difficulty_id, player.loadout.equipped().size(), player.loadout.used_slots() >= player.stats.root_capacity,
+		player.stats.health / maxf(player.stats.max_health, 1.0), story.enabled, player.stats.class_data.id)
 	meta_progress.flush(session, weapon_mastery.eligible, player.stats.class_data.id)
 	meta_progress.take_pending_unlocks()
+	meta_progress.take_pending_rank_ups()
+	meta_progress.take_pending_achievements()
 	_add_meta_recap(recap)
 	choice_panel.show_end(true, coins, recap)
 	_save_completed_report(true)
@@ -1246,6 +1269,8 @@ func _on_shop_buy(index: int) -> void:
 	coins -= offer.price
 	var purchase_source: Rect2 = shop_panel.offer_buttons[index].icon_rect.get_global_rect()
 	telemetry.record_shop_spending(&"weapon" if offer.weapon_data != null else &"item", offer.price)
+	achievement_tracker.count_run(&"purchases")
+	if offer.weapon_data != null: _track_weapon_tier()
 	shop.take_offer(index)
 	_update_shop_panel()
 	shop_panel.animate_purchase(purchase_source, offer)
@@ -1269,9 +1294,15 @@ func _on_shop_merge(index: int) -> void:
 		if plan != null: weapon_fusion_panel.show_plan(plan)
 		return
 	if not player.loadout.merge(index): return
+	achievement_tracker.add(&"fusions")
+	_track_weapon_tier()
 	_update_shop_panel()
 	shop_panel.animate_equipment(index)
 	_save_run()
+
+
+func _track_weapon_tier() -> void:
+	for weapon in player.loadout.equipped(): achievement_tracker.best(&"max_weapon_tier", weapon.tier)
 
 
 func _on_shop_evolve(index: int, recipe_id: StringName) -> void:
@@ -1288,6 +1319,8 @@ func _on_fusion_confirmed(plan: WeaponFusionPlan) -> void:
 		return
 	weapon_fusion_panel.hide()
 	weapon_fusion_panel.plan = null
+	achievement_tracker.add(&"evolutions" if plan.recipe_id != &"" else &"fusions")
+	_track_weapon_tier()
 	if plan.recipe_id != &"" and session.discover_fusion(plan.recipe_id):
 		new_fusion_discoveries.append(str(plan.recipe_id))
 	shop_panel.close_details()
@@ -1314,6 +1347,7 @@ func _on_shop_reroll() -> void:
 	var price := shop.reroll_price()
 	coins -= price
 	telemetry.record_shop_spending(&"reroll", price)
+	achievement_tracker.add(&"rerolls")
 	shop.reroll(wave.current_wave, player.stats.luck, player.loadout, items)
 	_update_shop_panel()
 	_save_run()
@@ -1362,6 +1396,8 @@ func _on_player_died() -> void:
 	var recap := _run_recap_data()
 	recap["class_unlocks"] = _record_class_unlocks(base_victory)
 	meta_progress.record_run_end(true, not base_victory)
+	achievement_tracker.best(&"run_kills", telemetry.kills)
+	if base_victory: achievement_tracker.best(&"endless_wave", wave.current_wave)
 	meta_progress.flush(session, weapon_mastery.eligible)
 	_add_meta_recap(recap)
 	choice_panel.show_end(false, coins, recap)
@@ -1380,6 +1416,10 @@ func _record_class_unlocks(victory: bool) -> Array[String]:
 func _add_meta_recap(recap: Dictionary) -> void:
 	recap["weapon_unlocks"] = meta_progress.unlocks.duplicate()
 	recap["near_unlocks"] = session.near_unlocks() if weapon_mastery.eligible else []
+	recap["kill_ranks"] = meta_progress.rank_ups.duplicate()
+	recap["achievements"] = meta_progress.achievements.duplicate()
+	recap["near_achievements"] = session.near_achievements(meta_progress.touched_stats) if weapon_mastery.eligible else []
+	recap["near_kill_ranks"] = session.near_kill_ranks(meta_progress.run_weapon_kills.keys()) if weapon_mastery.eligible else []
 
 
 func _save_completed_report(won: bool) -> void:

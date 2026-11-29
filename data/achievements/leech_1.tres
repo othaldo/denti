@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"LEECH_1"
+title = "Blutsauger"
+description = "Heile 1.000 Leben durch Lebensraub."
+category = &"elements"
+stat = &"leech_healing"
+mode = 0
+goal = 1000
+tier = 1
+icon_page = 0
+icon_index = 12

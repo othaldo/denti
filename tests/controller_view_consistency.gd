@@ -80,6 +80,7 @@ func _run() -> void:
 			await _settle()
 			_graph(menu.stage, "settings")
 			menu._show_achievements()
+			menu.achievements_page.show_tab(&"weapons")
 			await _settle()
 			_graph(menu.stage, "masteries")
 			var card: Button = menu.achievements_view.cards[2]

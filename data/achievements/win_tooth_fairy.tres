@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WIN_TOOTH_FAIRY"
+title = "Zahnfee: geschafft"
+description = "Gewinne Welle 20 als Zahnfee."
+category = &"classes"
+stat = &"class_win:tooth_fairy"
+mode = 2
+goal = 1
+tier = 1
+icon_page = 2
+icon_index = 13
+art = &"class:tooth_fairy"

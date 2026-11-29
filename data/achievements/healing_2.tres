@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"HEALING_2"
+title = "Heilquelle"
+description = "Heile insgesamt 50.000 Leben."
+category = &"combat"
+stat = &"healing"
+mode = 0
+goal = 50000
+tier = 2
+icon_page = 1
+icon_index = 4

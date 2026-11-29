@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"DODGES_2"
+title = "Wackelzahn"
+description = "Weiche 1.000 Treffern aus."
+category = &"combat"
+stat = &"dodges"
+mode = 0
+goal = 1000
+tier = 2
+icon_page = 0
+icon_index = 14

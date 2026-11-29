@@ -30,6 +30,7 @@ func _run() -> void:
 		await _capture("home_%dx%d.png" % [extent.x, extent.y])
 		print("home ", extent, " minimum=", menu.home.column.get_combined_minimum_size(), " available=", menu.home.available)
 		menu.actions[&"achievements"].pressed.emit()
+		menu.achievements_page.show_tab(&"weapons")
 		await _capture("overview_%dx%d.png" % [extent.x, extent.y])
 		menu.achievements_view.cards[1].pressed.emit()
 		await _capture("requirements_%dx%d.png" % [extent.x, extent.y])

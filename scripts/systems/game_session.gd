@@ -380,6 +380,104 @@ func record_weapon_mastery(id: StringName, flags: int) -> Array[String]:
 	return WeaponMasteries.ids_for(gained)
 
 
+## Adds run kills per weapon to the profile. Returns the reached ranks as
+## "weapon_id:rank_id"; nothing is awarded when saving fails.
+func add_weapon_kills(counts: Dictionary) -> Array[String]:
+	var gained: Array[String] = []
+	if test_scenario_id != &"": return gained
+	var before := progression_data.weapon_kills.duplicate()
+	for id in counts:
+		var key := str(WeaponKillRanks.canonical_id(StringName(str(id))))
+		var amount := int(counts[id])
+		if key == "" or amount <= 0: continue
+		var old := int(progression_data.weapon_kills.get(key, 0))
+		progression_data.weapon_kills[key] = old + amount
+		for rank in WeaponKillRanks.crossed(old, old + amount): gained.append("%s:%s" % [key, rank.id])
+	if _save_progression() != OK:
+		progression_data.weapon_kills = before
+		gained.clear()
+	return gained
+
+
+## The closest open kill rank of the weapons used in this run.
+func near_kill_ranks(weapon_ids: Array, limit: int = 1) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for id in weapon_ids:
+		var kills := weapon_kills(StringName(str(id)))
+		var next := WeaponKillRanks.next_rank(kills)
+		if next == null or not WeaponKillRanks.valid_weapon(StringName(str(id))): continue
+		result.append({"id": str(id), "rank": str(next.id), "current": kills, "goal": next.kills, "fraction": float(kills) / float(next.kills)})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.fraction > b.fraction)
+	return result.slice(0, limit)
+
+
+func weapon_kills(id: StringName) -> int:
+	return int(progression_data.weapon_kills.get(str(id), 0))
+
+
+## Cosmetic finish shown on this weapon (WeaponFinishes), &"" for none.
+func weapon_finish(id: StringName) -> StringName:
+	var base := WeaponKillRanks.canonical_id(id)
+	if base == &"": return &""
+	var kills := weapon_kills(base)
+	var chosen := StringName(str(progression_data.weapon_finishes.get(str(base), "")))
+	if chosen == WeaponFinishes.NONE: return &""
+	if chosen != &"" and WeaponFinishes.unlocked(chosen, kills): return chosen
+	var rank := WeaponKillRanks.rank_at(kills)
+	return rank.finish if rank != null else &""
+
+
+func set_weapon_finish(id: StringName, finish: StringName) -> bool:
+	var base := WeaponKillRanks.canonical_id(id)
+	if base == &"" or not (finish == WeaponFinishes.NONE or WeaponFinishes.unlocked(finish, weapon_kills(base))): return false
+	var before: Variant = progression_data.weapon_finishes.get(str(base), null)
+	progression_data.weapon_finishes[str(base)] = str(finish)
+	if _save_progression() != OK:
+		if before == null: progression_data.weapon_finishes.erase(str(base))
+		else: progression_data.weapon_finishes[str(base)] = before
+		return false
+	return true
+
+
+## Adds run achievement stats (sums) and bests, then awards every achievement
+## the profile now reaches, including ones from ranks, seals and unlocks.
+func add_achievement_stats(sums: Dictionary, bests: Dictionary = {}) -> Array[String]:
+	if test_scenario_id != &"": return []
+	var before_stats := progression_data.stats.duplicate()
+	var before_earned := progression_data.achievements.duplicate()
+	for key in sums:
+		var amount := int(sums[key])
+		if amount > 0 and Achievements.tracked(StringName(str(key)), AchievementData.Mode.TOTAL):
+			progression_data.stats[str(key)] = int(progression_data.stats.get(str(key), 0)) + amount
+	for key in bests:
+		if Achievements.tracked(StringName(str(key)), AchievementData.Mode.BEST):
+			progression_data.stats[str(key)] = maxi(int(progression_data.stats.get(str(key), 0)), int(bests[key]))
+	var gained := Achievements.newly_reached(progression_data)
+	if progression_data.stats == before_stats and gained.is_empty(): return gained
+	if _save_progression() != OK:
+		progression_data.stats = before_stats
+		progression_data.achievements.assign(before_earned)
+		gained.clear()
+	return gained
+
+
+## Closest open achievements whose stat this run moved, for the run end.
+## Hidden and one-off goals are skipped; each stat offers only its next tier.
+func near_achievements(touched: Array, limit: int = 2) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var seen := {}
+	for definition in AchievementCatalog.ALL:
+		var stat := str(definition.stat)
+		if definition.hidden or definition.goal <= 1 or definition.mode == AchievementData.Mode.DERIVED: continue
+		if not touched.has(stat) or seen.has(stat) or str(definition.id) in progression_data.achievements: continue
+		seen[stat] = true
+		var current := Achievements.value(definition, progression_data)
+		if current <= 0: continue
+		result.append({"id": str(definition.id), "current": current, "goal": definition.goal, "fraction": float(current) / float(definition.goal)})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.fraction > b.fraction)
+	return result.slice(0, limit)
+
+
 func item_unlocked(id: StringName) -> bool:
 	if not weapon_locks_enabled or test_scenario_id != &"": return true
 	return ItemUnlocks.unlocked(id, progression_data)

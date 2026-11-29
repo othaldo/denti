@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"EVOLUTION_ROOT_BREAKER"
+title = "Wurzelkanalbrecher"
+description = "Entdecke die Evolution Wurzelkanalbrecher."
+category = &"secrets"
+stat = &"evolution:root_breaker"
+mode = 2
+goal = 1
+tier = 2
+icon_page = 1
+icon_index = 14
+hidden = true
+art = &"weapon:root_breaker"

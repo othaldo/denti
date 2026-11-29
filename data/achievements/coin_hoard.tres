@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"COIN_HOARD"
+title = "Hamsterbacke"
+description = "Besitze 1.000 Münzen auf einmal."
+category = &"economy"
+stat = &"coins_held"
+mode = 1
+goal = 1000
+tier = 2
+icon_page = 2
+icon_index = 9

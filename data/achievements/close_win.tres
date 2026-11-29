@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"CLOSE_WIN"
+title = "Auf dem letzten Zahn"
+description = "Gewinne mit höchstens 10 % Leben."
+category = &"secrets"
+stat = &"close_wins"
+mode = 0
+goal = 1
+tier = 2
+icon_page = 2
+icon_index = 7
+hidden = true

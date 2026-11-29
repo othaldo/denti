@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"SEALS_3"
+title = "Siegelkammer"
+description = "Sammle 72 Meisterschaftssiegel."
+category = &"collection"
+stat = &"mastery_seals"
+mode = 2
+goal = 72
+tier = 3
+icon_page = 2
+icon_index = 11

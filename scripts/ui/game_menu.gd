@@ -13,6 +13,8 @@ var settings_view: MenuSettings
 var updates_view: MenuUpdates
 var actions: Dictionary = {}
 var achievements_view: AchievementsMenu
+var achievement_list: AchievementListView
+var achievements_page: AchievementsPage
 var achievement_details: RunSetupDetails
 var home_return_focus: StringName = &""
 var build_return_focus := ""
@@ -181,6 +183,8 @@ func _clear_rows() -> void:
 	settings_view = null
 	updates_view = null
 	achievements_view = null
+	achievement_list = null
+	achievements_page = null
 	if is_instance_valid(achievement_details): achievement_details.queue_free()
 	achievement_details = null
 	menu_stage.visible = true
@@ -576,15 +580,29 @@ func _show_achievements() -> void:
 	menu_stage.hide()
 	home_return_focus = &"achievements"
 	achievements_view = AchievementsMenu.new()
-	stage.present("Achievements", achievements_view, "", 1400)
-	achievements_view.configure(session.progression_data.weapon_masteries)
+	achievement_list = AchievementListView.new()
+	achievements_page = AchievementsPage.new().setup(achievement_list, achievements_view)
+	stage.present("Achievements", achievements_page, "", 1400)
+	achievement_list.configure(session.progression_data)
+	achievements_view.configure(session.progression_data.weapon_masteries, session.progression_data.weapon_kills)
 	achievement_details = RunSetupDetails.new()
 	root_control.add_child(achievement_details)
-	achievements_view.inspect_requested.connect(func(data: WeaponData, flags: int, source: Control) -> void:
-		achievement_details.present(data.display_name + " · Meisterschaften", WeaponMasteries.details(flags), source))
+	achievements_view.inspect_requested.connect(_inspect_achievement)
 	actions[&"back"] = stage.back_button
 	stage._refresh_focus()
 	stage.back_button.grab_focus()
+
+
+func _inspect_achievement(data: WeaponData, flags: int, source: Control) -> void:
+	var kills: int = session.weapon_kills(data.id)
+	var text := WeaponKillRanks.details(kills)
+	if data in WeaponCatalog.ALL: text = WeaponMasteries.details(flags) + "\n\n" + text
+	achievement_details.present(data.display_name + " · " + MetaCounters.number(kills) + " Kills", text, source)
+	var values := WeaponFinishes.choices(kills)
+	if values.size() <= 1: return
+	var labels: Array = values.map(func(id: StringName) -> String: return WeaponFinishes.display_name(id) if id == WeaponFinishes.NONE else "Finish · " + WeaponFinishes.display_name(id))
+	achievement_details.set_choice(labels, values, values.find(session.weapon_finish(data.id)) if session.weapon_finish(data.id) != &"" else 0,
+		func(id: StringName) -> void: session.set_weapon_finish(data.id, id))
 
 
 func _show_options() -> void:

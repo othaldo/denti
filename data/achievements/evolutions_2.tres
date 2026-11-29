@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"EVOLUTIONS_2"
+title = "Artenvielfalt"
+description = "Entwickle 25-mal eine Waffe weiter."
+category = &"economy"
+stat = &"evolutions"
+mode = 0
+goal = 25
+tier = 2
+icon_page = 1
+icon_index = 14

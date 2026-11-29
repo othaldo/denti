@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WINS_2"
+title = "Stammdenti"
+description = "Gewinne 10 Runs."
+category = &"progress"
+stat = &"wins"
+mode = 0
+goal = 10
+tier = 2
+icon_page = 2
+icon_index = 0

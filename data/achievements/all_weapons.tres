@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"ALL_WEAPONS"
+title = "Volles Sortiment"
+description = "Schalte alle Waffen frei."
+category = &"collection"
+stat = &"weapons_unlocked"
+mode = 2
+goal = 18
+tier = 2
+icon_page = 2
+icon_index = 12

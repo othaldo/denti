@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WIN_GOOD_OLD_MOLAR_NORMAL"
+title = "Good Old Molar: Routine"
+description = "Gewinne als Good Old Molar auf Normal oder höher."
+category = &"classes"
+stat = &"class_win_good_old_molar_normal"
+mode = 0
+goal = 1
+tier = 1
+icon_page = 2
+icon_index = 13
+art = &"class:good_old_molar"

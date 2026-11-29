@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"LEVELS_1"
+title = "Lernkurve"
+description = "Steige 100-mal im Level auf."
+category = &"economy"
+stat = &"level_ups"
+mode = 0
+goal = 100
+tier = 1
+icon_page = 1
+icon_index = 12

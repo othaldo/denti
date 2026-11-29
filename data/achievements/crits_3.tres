@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"CRITS_3"
+title = "Hochglanz"
+description = "Lande 100.000 kritische Treffer."
+category = &"combat"
+stat = &"crits"
+mode = 0
+goal = 100000
+tier = 3
+icon_page = 0
+icon_index = 13
