@@ -1,7 +1,7 @@
 extends "res://tests/support/test_runtime.gd"
 
 ## Audio 3, Anzeige 4 (ein Monitor), Grafik 4, Bedienung 3.
-var DESKTOP_CONTROLS := 14 + (1 if ReportUploader.configured() else 0)
+var DESKTOP_CONTROLS := 15 + (1 if ReportUploader.configured() else 0)
 
 
 func _initialize() -> void:

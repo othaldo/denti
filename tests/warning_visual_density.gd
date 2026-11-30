@@ -24,6 +24,8 @@ func _clear() -> void:
 		child.free()
 
 func _run() -> void:
+	# Ordinary enemy warnings are opt-in; this test covers how they draw.
+	root.get_node("GameSession").settings_data.enemy_warnings = true
 	batch = EnemySpatialIndex.new()
 	root.add_child(batch)
 	batch.process_mode = Node.PROCESS_MODE_DISABLED

@@ -22,6 +22,7 @@ var monitor_option: OptionButton
 var vsync_toggle: CheckButton
 var fps_limit_option: OptionButton
 var shake_toggle: CheckButton
+var enemy_warnings_toggle: CheckButton
 var damage_numbers_option: OptionButton
 var ui_sound_toggle: CheckButton
 var motion_toggle: CheckButton
@@ -102,6 +103,8 @@ func _build() -> void:
 	damage_numbers_option = _option_row(graphics, "Schadenszahlen", ["Alle", "Wenige", "Aus"],
 		func(index: int) -> void: session.call(&"set_damage_numbers", index))
 	shake_toggle = _toggle(graphics, "Bildschirmwackeln", "set_screen_shake")
+	enemy_warnings_toggle = _toggle(graphics, "Gegnerwarnungen", "set_enemy_warnings")
+	enemy_warnings_toggle.tooltip_text = "Bosse und Elite warnen immer"
 	fps_toggle = _toggle(graphics, "FPS anzeigen", "set_show_fps")
 	var controls := _section("Bedienung", other_sections)
 	ui_sound_toggle = _toggle(controls, "UI-Klänge", "set_ui_sounds")
@@ -322,6 +325,7 @@ func _sync_values() -> void:
 	_sync_window()
 	fps_toggle.set_pressed_no_signal(bool(session.get("show_fps")))
 	shake_toggle.set_pressed_no_signal(bool(session.get("screen_shake")))
+	enemy_warnings_toggle.set_pressed_no_signal(bool(session.get("enemy_warnings")))
 	damage_numbers_option.select(clampi(int(session.get("damage_numbers")), 0, SessionSettings.DamageNumbers.OFF))
 	_sync_fps_limits()
 	if vsync_toggle != null:

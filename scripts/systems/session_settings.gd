@@ -28,6 +28,8 @@ var monitor: int = -1
 var vsync: bool = true
 var fps_limit: int = 0
 var screen_shake: bool = true
+## Attack warnings of ordinary enemies; bosses and elites always warn.
+var enemy_warnings: bool = false
 var damage_numbers: int = DamageNumbers.ALL
 var controller_symbols: int = 0
 ## Playtest opt-in: send finished run reports (ReportUploader). Off by default.
@@ -65,6 +67,7 @@ func load_from(path: String) -> void:
 		var limit := int(config.get_value("display", "fps_limit", 0))
 		fps_limit = limit if limit in FPS_LIMITS else 0
 		screen_shake = bool(config.get_value("display", "screen_shake", true))
+		enemy_warnings = bool(config.get_value("display", "enemy_warnings", false))
 		damage_numbers = clampi(int(config.get_value("display", "damage_numbers", DamageNumbers.ALL)), 0, DamageNumbers.OFF)
 		controller_symbols = clampi(int(config.get_value("input", "controller_symbols", 0)), 0, ControllerMode.DISABLED)
 		report_upload = bool(config.get_value("privacy", "report_upload", false))
@@ -98,6 +101,7 @@ func save_to(path: String) -> Error:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "fps_limit", fps_limit)
 	config.set_value("display", "screen_shake", screen_shake)
+	config.set_value("display", "enemy_warnings", enemy_warnings)
 	config.set_value("display", "damage_numbers", damage_numbers)
 	config.set_value("display", "show_fps", show_fps)
 	config.set_value("display", "graphics_mode", graphics_mode)

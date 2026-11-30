@@ -10,6 +10,8 @@ func _settle() -> void:
 
 func _run() -> void:
 	var session: Node = root.get_node("GameSession")
+	# Ordinary enemy warnings are opt-in; this test covers how they draw.
+	session.settings_data.enemy_warnings = true
 	session.save_path = "user://test_attack_batch.json"
 	session.resume_requested = false
 	session.clear_run()

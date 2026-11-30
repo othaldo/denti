@@ -67,6 +67,8 @@ var fps_limit: int:
 	get: return settings_data.fps_limit
 var screen_shake: bool:
 	get: return settings_data.screen_shake
+var enemy_warnings: bool:
+	get: return settings_data.enemy_warnings
 var damage_numbers: int:
 	get: return settings_data.damage_numbers
 var report_upload: bool:
@@ -786,6 +788,11 @@ func set_fps_limit(limit: int) -> void:
 
 func set_screen_shake(enabled: bool) -> void:
 	settings_data.screen_shake = enabled
+	_save_settings()
+
+
+func set_enemy_warnings(enabled: bool) -> void:
+	settings_data.enemy_warnings = enabled
 	_save_settings()
 
 

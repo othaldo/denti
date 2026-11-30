@@ -11,6 +11,8 @@ func _settle() -> void:
 	for frame in 3: await process_frame
 func _run() -> void:
 	var session: Node = root.get_node("GameSession")
+	# Ordinary enemy warnings are opt-in; this test covers how they draw.
+	session.settings_data.enemy_warnings = true
 	session.save_path = "user://test_lane_endpoints.json"
 	session.resume_requested = false
 	session.clear_run()

@@ -22,6 +22,8 @@ func _physics_process(delta: float) -> void:
 	motion.step(self, delta)
 
 func _process(delta: float) -> void:
+	var session := get_node_or_null(^"/root/GameSession")
+	shadow_batch.show_normal_warnings = session == null or bool(session.get(&"enemy_warnings"))
 	var has_attack_visuals := shadow_batch.update()
 	warning_density.update(delta, shadow_batch.attack_enemies, shadow_batch.warning_count)
 	if has_attack_visuals or had_attack_visuals:

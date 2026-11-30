@@ -7,6 +7,8 @@ var texture: Texture2D
 var enemies: Array[Enemy] = []
 var attack_enemies: Array[Enemy] = []
 var warning_count := 0
+## Off: ordinary enemies attack without telegraphs (setting "Gegnerwarnungen").
+var show_normal_warnings := true
 
 func _init() -> void:
 	texture = CombatSpriteTextures.enemy_shadow()
@@ -39,7 +41,7 @@ func update() -> bool:
 	for enemy in enemies:
 		if enemy.is_queued_for_deletion() or not enemy.visible:
 			continue
-		if enemy.health > 0.0 and enemy.special_phase != Enemy.SpecialPhase.COOLDOWN:
+		if enemy.health > 0.0 and enemy.special_phase != Enemy.SpecialPhase.COOLDOWN and (show_normal_warnings or enemy.data.is_boss or enemy.data.is_elite):
 			attack_enemies.append(enemy)
 			if enemy.special_phase == Enemy.SpecialPhase.WARNING:
 				warning_count += 1
