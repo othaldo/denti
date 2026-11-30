@@ -23,6 +23,13 @@ func _run() -> void:
 	check(batch.parameters[3].b == 160 and batch.parameters[3].a == 29, "capsule changed its damage segment/radius")
 	WarningEffects.rectangle(owner, Rect2(60, 90, 40, 170), 0.6, tint, Transform2D.IDENTITY, BATCH.Phase.WARNING, true)
 	check(batch.parameters[4].b == 170 and batch.parameters[4].a == 20 and batch.transforms[4].origin.is_equal_approx(Vector2(80, 175)), "vertical rectangle fill or footprint is wrong")
+	# The fill covers only the inside plus its antialiased border; the edge
+	# keeps room for the glow, and timers have no fill quad at all.
+	check(batch.fill_transforms[4].origin.is_equal_approx(batch.transforms[4].origin), "fill quad moved away from its shape")
+	check(is_equal_approx(batch.fill_transforms[4].y.length(), 20 + BATCH.FILL_PADDING) and is_equal_approx(batch.transforms[4].y.length(), 20 + BATCH.PADDING), "fill or edge quad has the wrong padding")
+	WarningEffects.timer(owner, Vector2.ZERO, 16, 0.5, tint)
+	check(batch.fill_transforms[5].x == Vector2.ZERO and batch.transforms[5].x.length() > 0.0, "a timer draws an empty fill quad")
+	batch.count -= 1
 	var preserved: Transform2D = batch.transforms[0]
 	for i in 140: WarningEffects.circle(owner, Vector2(i, 20), 10, 0.5)
 	check(batch.capacity == 256 and batch.transforms[0] == preserved and batch.count == 145, "growing the batch lost existing warnings")
