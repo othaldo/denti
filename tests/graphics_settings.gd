@@ -35,8 +35,56 @@ func _check_adaptive_policy() -> void:
 	policy.reset()
 	check(not policy.economy and policy.warmup_elapsed == 0, "new run did not restore full resolution")
 
+func _check_render_steps_policy() -> void:
+	check(DynamicRenderScale.render_height(2160.0, 0) == 2160 and DynamicRenderScale.render_height(1000.0, 1728) == 1000, "render height ignores the native size")
+	check(DynamicRenderScale.next_cap(2160) == 1728 and DynamicRenderScale.next_cap(800) == 720 and DynamicRenderScale.next_cap(720) == 0, "render steps do not shrink by a fifth down to the layout height")
+	check(is_equal_approx(DynamicRenderScale.scale_for(2160.0, 1728), 0.8) and is_equal_approx(DynamicRenderScale.scale_for(1000.0, 1728), 1.0), "render scale does not match the cap")
+	var steps := DynamicRenderScale.new()
+	check(not steps.observe_frame(3.0), "startup stall lowered the resolution")
+	for frame in 60:
+		check(not steps.observe_frame(1.0 / 55.0), "55 FPS lowered the resolution")
+	var stepped := false
+	for frame in 80:
+		stepped = steps.observe_frame(1.0 / 40.0) or stepped
+	check(stepped and steps.warmup_elapsed < DynamicRenderScale.WARMUP_SECONDS, "two slow seconds did not lower the resolution and settle again")
+
+func _check_session_render_steps(session: Node) -> void:
+	session.display_profile_override = &"web"
+	session.set_graphics_mode(0)
+	session.native_render_height = 2160.0
+	check(session.render_height() == 0, "native web resolution reported as lowered")
+	session.render_scale.observe_frame(3.0)
+	for frame in 40:
+		session.render_scale.observe_frame(1.0 / 40.0)
+	for frame in 39:
+		session.render_scale.observe_frame(1.0 / 40.0)
+	session.graphics_sample_us = Time.get_ticks_usec() - 62500
+	session.update_graphics_performance(true)
+	check(session.render_height() == 1728 and not session.economy_graphics(), "slow web combat did not lower the resolution one step")
+	var saved := ConfigFile.new()
+	saved.load(session.settings_path)
+	check(int(saved.get_value("display", "web_render_height", 0)) == 1728, "the lowered resolution was not remembered")
+	var heights: Array[int] = []
+	for step in 6:
+		session.step_render_down()
+		heights.append(session.render_height())
+	check(heights.slice(0, 4) == [1382, 1105, 884, 720], "steps did not shrink evenly to the layout height: %s" % [heights])
+	check(session.economy_graphics(), "the lowest resolution did not hand over to economy mode")
+	session.begin_graphics_run()
+	check(not session.economy_graphics() and session.render_height() == 720, "a new run forgot the found resolution")
+	session.set_graphics_mode(0)
+	check(session.render_height() == 0, "choosing a graphics mode did not restart at native resolution")
+	session.set_graphics_mode(2)
+	session.settings_data.web_render_height = 1000
+	check(session.render_height() == 0, "full mode used the automatic resolution steps")
+	session.display_profile_override = &""
+	session.native_render_height = 0.0
+	session.set_graphics_mode(0)
+	check(session.render_height() == 0, "desktop used the web resolution steps")
+
 func _run() -> void:
 	_check_adaptive_policy()
+	_check_render_steps_policy()
 	var session: Node = root.get_node("GameSession")
 	var prior_path: String = session.settings_path
 	var prior_mode: int = session.graphics_mode
@@ -106,6 +154,7 @@ func _run() -> void:
 	session.adaptive_graphics.economy = true
 	session.set_graphics_mode(2)
 	check(not session.economy_graphics(), "manual full mode did not override the fallback")
+	_check_session_render_steps(session)
 	menu.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.settings_path))
 	session.settings_path = prior_path

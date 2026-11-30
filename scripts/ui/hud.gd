@@ -218,7 +218,9 @@ func _process(delta: float) -> void:
 	if fps_refresh_time > 0:
 		return
 	fps_refresh_time = 0.25
-	fps_label.text = "FPS %d" % Engine.get_frames_per_second()
+	var height: int = int(session.call(&"render_height")) if session != null and session.has_method(&"render_height") else 0
+	# A lowered web resolution shows next to the rate, e.g. "FPS 60 · 1105p".
+	fps_label.text = "FPS %d" % Engine.get_frames_per_second() if height <= 0 else "FPS %d · %dp" % [Engine.get_frames_per_second(), height]
 
 
 func _set_fps_visible(enabled: bool) -> void:

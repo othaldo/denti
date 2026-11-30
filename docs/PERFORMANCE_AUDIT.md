@@ -23,6 +23,20 @@ weiterhin den sichtbaren Bereich. Touch-Koordinaten und UI-Layout bleiben gleich
 Die manuelle Auswahl wird in den Einstellungen gespeichert. Sparsam und Voll
 lassen sich jederzeit ausdrücklich auswählen und übersteuern die Automatik.
 
+**Im Browser senkt Automatisch zuerst die Renderauflösung in Stufen**
+(`DynamicRenderScale`). Nach zwei Sekunden Anlaufzeit führen zwei Sekunden in
+Folge unter 50 FPS im Kampf zur nächsten Stufe: Die gerenderte Höhe sinkt auf
+80 % (etwa 64 % der Pixel), auf einem 4K-Monitor also 2160 → 1728 → 1382 →
+1105 → 884 → 720 Zeilen. Erst wenn 720 Zeilen, die logische Layouthöhe, noch zu
+langsam sind, übernimmt Sparsam. Technisch skaliert das Spiel
+`window.devicePixelRatio`, aus dem Godots Web-Canvas seine Puffergröße liest;
+der Browser streckt den kleineren Puffer auf die Fenstergröße. Layout, UI und
+Mauskoordinaten bleiben unverändert. Die gefundene Höhe wird gespeichert
+(`display/web_render_height`), sodass der nächste Start gleich passt; jede
+Moduswahl im Menü startet wieder in voller Auflösung. Die FPS-Anzeige nennt eine
+abgesenkte Auflösung mit, z. B. „FPS 60 · 1105p". Am PC bleibt es bei der
+20-FPS-Regel.
+
 Das nutzt Godots [Viewport-Stretching](https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html#stretch-mode)
 zur Begrenzung der Pixelarbeit. Es kann insbesondere auf hochauflösenden
 Handybildschirmen helfen; die Darstellung wird dabei etwas weicher.

@@ -78,6 +78,10 @@ var consent_prompt_enabled := true
 ## &"web" oder &"mobile", um die jeweilige Einstellungsseite zu prüfen.
 var display_profile_override: StringName = &""
 var adaptive_graphics: AdaptiveGraphics = ADAPTIVE_GRAPHICS.new()
+## Web: steps the canvas resolution down before economy mode takes over.
+var render_scale := DynamicRenderScale.new()
+## Native canvas height in device pixels; 0 outside the browser. Tests set it.
+var native_render_height: float = 0.0
 var graphics_sample_us: int = -1
 var application_focused: bool = true
 var ui_voice: AudioStreamPlayer
@@ -102,6 +106,8 @@ func _ready() -> void:
 	apply_display()
 	apply_volume()
 	apply_graphics()
+	if OS.has_feature("web") and not get_tree().root.size_changed.is_connected(apply_render_scale):
+		get_tree().root.size_changed.connect(apply_render_scale)
 	if DisplayServer.get_name() != "headless":
 		add_child(BOSS_PROJECTILE_WARMUP.new())
 	fps_display_changed.emit(show_fps)
@@ -137,6 +143,7 @@ static func use_economy_graphics(mode: int, automatic_economy: bool) -> bool:
 
 func begin_graphics_run() -> void:
 	adaptive_graphics.reset()
+	render_scale.suspend()
 	graphics_sample_us = -1
 	apply_graphics()
 
@@ -144,6 +151,45 @@ func begin_graphics_run() -> void:
 func suspend_graphics_sampling() -> void:
 	graphics_sample_us = -1
 	adaptive_graphics.suspend()
+	render_scale.suspend()
+
+
+## The browser steps its resolution down first; desktop drops straight to economy.
+func uses_render_steps() -> bool:
+	return display_profile() == &"web" and graphics_mode == GraphicsMode.AUTOMATIC
+
+
+## Rendered height in device pixels while steps apply; 0 = native or unknown.
+func render_height() -> int:
+	if not uses_render_steps() or native_render_height <= 0.0:
+		return 0
+	var height := DynamicRenderScale.render_height(native_render_height, settings_data.web_render_height)
+	return height if height < roundi(native_render_height) else 0
+
+
+func apply_render_scale() -> void:
+	var scale := 1.0
+	if uses_render_steps() and not economy_graphics() and native_render_height > 0.0:
+		scale = DynamicRenderScale.scale_for(native_render_height, settings_data.web_render_height)
+	var measured := DynamicRenderScale.apply(scale)
+	if measured > 0.0 and not is_equal_approx(measured, native_render_height):
+		native_render_height = measured
+		# The first call only learns the window; apply the stored cap now.
+		if uses_render_steps() and settings_data.web_render_height > 0:
+			DynamicRenderScale.apply(DynamicRenderScale.scale_for(native_render_height, settings_data.web_render_height))
+
+
+## One step down; at the floor the economy fallback takes over.
+func step_render_down() -> void:
+	var current := DynamicRenderScale.render_height(native_render_height, settings_data.web_render_height)
+	var next := DynamicRenderScale.next_cap(current)
+	if next <= 0:
+		adaptive_graphics.economy = true
+		apply_graphics()
+		return
+	settings_data.web_render_height = next
+	_save_settings()
+	apply_render_scale()
 
 
 func update_graphics_performance(combat_active: bool) -> void:
@@ -153,7 +199,13 @@ func update_graphics_performance(combat_active: bool) -> void:
 	var now := Time.get_ticks_usec()
 	var previous := graphics_sample_us
 	graphics_sample_us = now
-	if previous >= 0 and adaptive_graphics.observe_frame(float(now - previous) / 1000000.0):
+	if previous < 0:
+		return
+	var frame_seconds := float(now - previous) / 1000000.0
+	if uses_render_steps() and native_render_height > 0.0:
+		if not adaptive_graphics.economy and render_scale.observe_frame(frame_seconds):
+			step_render_down()
+	elif adaptive_graphics.observe_frame(frame_seconds):
 		apply_graphics()
 
 
@@ -170,6 +222,8 @@ func _notification(what: int) -> void:
 
 func set_graphics_mode(mode: int) -> void:
 	graphics_mode = clampi(mode, 0, 2) as GraphicsMode
+	# Choosing a mode starts the resolution search over at native size.
+	settings_data.web_render_height = 0
 	begin_graphics_run()
 	_save_settings()
 
@@ -185,6 +239,7 @@ func apply_graphics() -> void:
 	# Im Viewport-Modus rendert Godot genau in der logischen Layoutgröße; eine
 	# freie Vollbild-Auflösung ließe sich daher nicht ohne Layoutänderung bauen.
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if economy_graphics() else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	apply_render_scale()
 	graphics_changed.emit()
 
 

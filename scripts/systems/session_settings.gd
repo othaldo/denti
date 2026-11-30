@@ -17,6 +17,8 @@ var show_fps: bool = false
 var ui_sounds: bool = true
 var reduced_ui_motion: bool = false
 var graphics_mode: int = 0
+## Web: highest rendered height automatic graphics found smooth; 0 = native.
+var web_render_height: int = 0
 var code_entry_unlocked: bool = false
 var window_mode: int = WindowMode.WINDOWED
 ## Vector2i.ZERO lässt die Fenstergröße des Projekts bzw. Betriebssystems stehen.
@@ -52,6 +54,7 @@ func load_from(path: String) -> void:
 		ui_sounds = bool(config.get_value("ui", "sounds", true))
 		reduced_ui_motion = bool(config.get_value("ui", "reduced_motion", false))
 		graphics_mode = clampi(int(config.get_value("display", "graphics_mode", 0)), 0, 2)
+		web_render_height = maxi(int(config.get_value("display", "web_render_height", 0)), 0)
 		code_entry_unlocked = bool(config.get_value("debug", "code_entry_unlocked", false))
 		# Ältere Einstellungen kennen nur Vollbild an/aus; das war bereits randlos.
 		var legacy_mode := WindowMode.BORDERLESS if bool(config.get_value("display", "fullscreen", false)) else WindowMode.WINDOWED
@@ -98,6 +101,7 @@ func save_to(path: String) -> Error:
 	config.set_value("display", "damage_numbers", damage_numbers)
 	config.set_value("display", "show_fps", show_fps)
 	config.set_value("display", "graphics_mode", graphics_mode)
+	config.set_value("display", "web_render_height", web_render_height)
 	config.set_value("ui", "sounds", ui_sounds)
 	config.set_value("ui", "reduced_motion", reduced_ui_motion)
 	config.set_value("debug", "code_entry_unlocked", code_entry_unlocked)

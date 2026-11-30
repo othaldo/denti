@@ -154,7 +154,7 @@ Mit **F3** zeigt ein Debug-Build rollenden DPS, Kills pro Sekunde, Gegnerdichte,
 
 `.\tools\play_boss_stage.ps1` startet einen Bosskampf mit getrennten Test-Spielständen, z. B. `.\tools\play_boss_stage.ps1 -Boss emperor -Difficulty hell`. [Abläufe und Beutebudgets](docs/BOSS_STAGES.md).
 
-Unter **Einstellungen → Grafik** wechselt **Automatisch** bei anhaltend unter 20 FPS im Kampf für den Run auf **Sparsam** (begrenzte Renderauflösung und Schadenszahlen); **Voll** verwendet die Bildschirmauflösung.
+Unter **Einstellungen → Grafik** wechselt **Automatisch** bei anhaltend unter 20 FPS im Kampf für den Run auf **Sparsam** (begrenzte Renderauflösung und Schadenszahlen); im Browser senkt es vorher die Renderauflösung schrittweise, sobald der Kampf unter 50 FPS fällt, und merkt sich die passende Stufe. **Voll** verwendet die Bildschirmauflösung. [Details](docs/PERFORMANCE_AUDIT.md)
 
 ### Bots und Balance-Messungen
 
