@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WEAPON_CROWN_SHIELD_HARD"
+title = "Kronenschild: Silber"
+description = "Gewinne mit Kronenschild als Startwaffe auf Hard oder höher."
+category = &"weapons"
+stat = &"seal:crown_shield:silver"
+mode = 2
+goal = 1
+tier = 2
+icon_page = 2
+icon_index = 11
+art = &"weapon:crown_shield"

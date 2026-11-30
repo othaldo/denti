@@ -10,3 +10,5 @@ extends Resource
 @export var amount := 0
 ## Class whose first wave-20 victory opens the weapon.
 @export var class_victory: StringName = &""
+## Class that always has this weapon, even while it is locked for the others.
+@export var open_for_class: StringName = &""

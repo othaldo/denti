@@ -49,5 +49,5 @@ static func phase(index: int, count: int) -> float:
 
 
 static func visual_size(data: WeaponData, density: float = 1.0) -> float:
-	var limit := MAX_CONTACT_SIZE if is_contact(data) else MAX_RANGED_SIZE
+	var limit := MAX_CONTACT_SIZE if is_contact(data) or data.attack_mode == &"bash" else MAX_RANGED_SIZE
 	return minf(data.visual_size, limit) * density

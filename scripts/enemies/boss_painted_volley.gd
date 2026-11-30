@@ -34,7 +34,7 @@ func advance(delta: float, first: float) -> void:
 		if HazardGeometry.moving_circle(enemy.target, before, entry.at, profile.radius, first, first + step):
 			var health := enemy.target.stats.health
 			entries.remove_at(index)
-			enemy.target.take_hit(entry.damage, enemy.inflicted_statuses, &"boss_volley")
+			enemy.target.take_hit(entry.damage, enemy.inflicted_statuses, &"boss_volley", before - Vector2(entry.velocity).normalized() * 64.0)
 			damage_dealt += maxf(health - enemy.target.stats.health, 0)
 			if generation != _generation: return
 		elif entry.life <= 0: entries.remove_at(index)

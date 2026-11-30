@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/weapons/element_forms/tartar_spike_shield/normal.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="Icon_skin"]
+atlas = ExtResource("2")
+region = Rect2(64, 37, 382, 441)
+filter_clip = true
+
+[resource]
+script = ExtResource("1")
+role = "Stachelschlag mit Blutung"
+id = &"tartar_spike_shield"
+class_roles = Array[StringName]([&"contact", &"shield"])
+display_name = "Zahnsteinstachel"
+description = "1 Wurzel · Schneller Stachelschlag in Laufrichtung. Verursacht Blutung. Wächst mit Schmelz."
+hands = 1
+attack_mode = &"bash"
+damage_type = "Schnitt"
+base_damage = 11.0
+damage_stat = "melee"
+stat_scaling = 0.6
+interval = 0.62
+attack_range = 100.0
+arc_degrees = 80.0
+knockback = 10.0
+health_scaling = 0.15
+bleed_dps = 1.5
+bleed_duration = 3.0
+guard_arc_degrees = 50.0
+guard_strength = 45.0
+guard_thorns = 0.6
+damage_tiers = PackedFloat32Array(1.00, 1.40, 1.95, 2.65)
+visual_angle_degrees = 0
+price = 9
+held_style = "upright"
+attack_animation = "bash"
+visual_size = 60.0
+animation_duration = 0.26
+projectile_color = Color(1, 0.95, 0.8, 1)
+
+grip_anchor = Vector2(0.226759, 0.756589)
+tip_anchor = Vector2(0.791254, 0.502744)
+sprite = SubResource("Icon_skin")
+held_sprite = ExtResource("2")
+held_scale = 0.902375
+element_skins = {
+"fire": "res://data/weapon_skins/tartar_spike_shield/fire.tres",
+"ice": "res://data/weapon_skins/tartar_spike_shield/ice.tres",
+"poison": "res://data/weapon_skins/tartar_spike_shield/poison.tres",
+"electric": "res://data/weapon_skins/tartar_spike_shield/electric.tres",
+"bleed": "res://data/weapon_skins/tartar_spike_shield/bleed.tres",
+"wet": "res://data/weapon_skins/tartar_spike_shield/wet.tres"
+}

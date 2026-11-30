@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlayerClassData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://scripts/player/player_class_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/talents/guardian.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/classes/guardian_portrait.png" id="3"]
+[ext_resource type="Script" path="res://scripts/player/dash_data.gd" id="4"]
+[sub_resource type="Resource" id="Dash"]
+script = ExtResource("4")
+capacity = 100.0
+cost = 50.0
+distance = 60.0
+duration = 0.1
+contact_damage_multiplier = 1.0
+[resource]
+script = ExtResource("1")
+id = &"guardian"
+tagline = "Von vorn kommt nichts durch: Dein Schild fängt ab, was dich angreift."
+play_style = Array[String](["Trägt nur Schilde; jeder deckt einen eigenen Abschnitt vor Denti", "Jeder Block lädt Last auf seinen Schild; bricht er, klafft dort eine Lücke", "In Gegner hineinlaufen rammt sie; Treffer von der Seite beißen doppelt"])
+portrait = ExtResource("3")
+combat_sprite = ExtResource("3")
+display_name = "Hüter"
+description = "Der Hüter trägt nur Schilde, höchstens vier. Jeder Schild deckt einen eigenen Abschnitt vor ihm ab und fängt Bisse, Anstürme und Geschosse von dort ab. Treffer von der Seite oder von hinten beißen doppelt, solange ein Schild steht; Bodengefahren erwischen ihn voll. Jeder Block lädt Last auf den Schild, der ihn fängt; bricht er, klafft dort kurz eine Lücke. Wer in Gegner hineinläuft, rammt sie mit den Schilden. Sein Dash ist ein Schildstoß."
+root_capacity = 4
+allowed_weapon_roles = Array[StringName]([&"shield"])
+starting_stats = {"speed_bonus": -10.0, "max_health": 10.0}
+preferred_tags = Array[StringName]([&"defense", &"shield", &"melee"])
+dash_override = SubResource("Dash")
+talent_tree = ExtResource("2")

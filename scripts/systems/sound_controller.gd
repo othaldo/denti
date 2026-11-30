@@ -16,6 +16,8 @@ const PICKUP: AudioStreamWAV = preload("res://assets/audio/sfx/pickup.wav")
 const GOBLIN_ARRIVAL: AudioStreamWAV = preload("res://assets/audio/sfx/goblin_arrival.wav")
 const GOBLIN_CAUGHT: AudioStreamWAV = preload("res://assets/audio/sfx/goblin_caught.wav")
 const GOBLIN_ESCAPE: AudioStreamWAV = preload("res://assets/audio/sfx/goblin_escape.wav")
+const SHIELD_BLOCK: AudioStreamWAV = preload("res://assets/audio/sfx/shield_block.wav")
+const SHIELD_BREAK: AudioStreamWAV = preload("res://assets/audio/sfx/shield_break.wav")
 const VOICE_COUNT := 12
 
 var voices: Array[AudioStreamPlayer] = []
@@ -45,7 +47,7 @@ func play_cue(cue: StringName) -> void:
 	if effect == null:
 		return
 	var now := Time.get_ticks_msec()
-	var gap := 55 if cue == &"hit" else 85 if cue == &"pickup" or cue == &"down" else 0
+	var gap := 55 if cue == &"hit" else 85 if cue == &"pickup" or cue == &"down" else 90 if cue == &"block" else 0
 	if gap > 0 and last_play_ms.has(cue) and now - int(last_play_ms[cue]) < gap:
 		return
 	last_play_ms[cue] = now
@@ -83,12 +85,14 @@ func _stream_for(cue: StringName) -> AudioStreamWAV:
 		&"goblin_arrival": return GOBLIN_ARRIVAL
 		&"goblin_caught": return GOBLIN_CAUGHT
 		&"goblin_escape": return GOBLIN_ESCAPE
+		&"block": return SHIELD_BLOCK
+		&"guard_break": return SHIELD_BREAK
 	return null
 
 
 func _volume_for(cue: StringName) -> float:
 	match cue:
-		&"drill", &"acid", &"pickup": return -8.0
+		&"drill", &"acid", &"pickup", &"block": return -8.0
 		&"floss", &"down": return -6.0
 		&"hit": return -5.0
 		&"boss_warning": return -5.0

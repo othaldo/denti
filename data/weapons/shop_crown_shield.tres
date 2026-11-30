@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/weapons/crown_shield.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crown_shield"
+display_name = "Kronenschild"
+description = "2 Wurzeln · Schwerer, langsamer Kronenschlag in Laufrichtung. Betäubt oft. Wächst mit Schmelz."
+price = 15
+weapon_data = ExtResource("2")

@@ -513,5 +513,71 @@
       0.1
     ],
     "combat_visible_size": 80.0
+  },
+  "enamel_shield": {
+    "grip": [
+      0.11,
+      0.74
+    ],
+    "tip": [
+      0.5,
+      0.47
+    ],
+    "combat_visible_size": 52.0
+  },
+  "tartar_spike_shield": {
+    "grip": [
+      0.13,
+      0.8
+    ],
+    "tip": [
+      0.9,
+      0.5
+    ],
+    "combat_visible_size": 46.0
+  },
+  "mouth_mirror_shield": {
+    "grip": [
+      0.12,
+      0.68
+    ],
+    "tip": [
+      0.5,
+      0.42
+    ],
+    "combat_visible_size": 48.0
+  },
+  "cotton_roll_shield": {
+    "grip": [
+      0.06,
+      0.85
+    ],
+    "tip": [
+      0.5,
+      0.45
+    ],
+    "combat_visible_size": 50.0
+  },
+  "crown_shield": {
+    "grip": [
+      0.06,
+      0.85
+    ],
+    "tip": [
+      0.5,
+      0.45
+    ],
+    "combat_visible_size": 62.0
+  },
+  "rubber_dam_shield": {
+    "grip": [
+      0.05,
+      0.85
+    ],
+    "tip": [
+      0.5,
+      0.45
+    ],
+    "combat_visible_size": 60.0
   }
 }

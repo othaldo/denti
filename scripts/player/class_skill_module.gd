@@ -56,6 +56,11 @@ func on_weapon_hit(_enemy: Enemy, _weapon: WeaponData, _dealt: float) -> void: p
 func on_enemy_died(_enemy: Enemy) -> void: pass
 func on_loot_collected(_kind: StringName, _amount: int, _drop: Loot) -> void: pass
 func on_shield_blocked() -> void: pass
+## A directed hit with a known origin; return true to swallow it completely
+## (no damage, statuses, dodge roll, shield charge or i-frames).
+func intercept_hit(_amount: float, _source: StringName, _origin: Vector2, _attacker: Node2D) -> bool: return false
+## Damage factor for a hit that was not intercepted (1.0 = unchanged).
+func incoming_factor(_source: StringName, _origin: Vector2) -> float: return 1.0
 
 func move_factor() -> float: return 1.0
 func attack_speed_bonus() -> float: return 0.0

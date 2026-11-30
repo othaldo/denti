@@ -2,6 +2,8 @@ class_name WeaponData
 extends Resource
 
 const MIN_ATTACK_COOLDOWN := 0.05
+## Schmelz scaling counts maximum health above Denti's base, like other stat bonuses.
+const BASE_MAX_HEALTH := 100.0
 const WET_STATUS = preload("res://data/statuses/wet.tres")
 
 @export var chest_upgrades: Dictionary = {}
@@ -60,6 +62,29 @@ var element_skin: StringName = &""
 @export var exposure_duration: float = 0.0
 @export var projectile_shape: StringName = &"orb"
 
+@export_group("Shield")
+## Schmelz: +this many base damage per point of maximum health above the base.
+@export_range(0.0, 1.0) var health_scaling: float = 0.0
+## Shield bash: chance to stun normal enemies (elites shorter, bosses show a Blöße).
+@export_range(0.0, 1.0) var stun_chance: float = 0.0
+@export var stun_seconds: float = 0.0
+## Hüter only: width of the section this shield guards in front of Denti.
+@export_range(0.0, 180.0) var guard_arc_degrees: float = 0.0
+## Hüter only: load this shield takes before it breaks (Stufe I).
+@export var guard_strength: float = 0.0
+## Hüter only: a blocked bite is answered with this share of the shield's hit.
+@export_range(0.0, 2.0) var guard_thorns: float = 0.0
+## Hüter only: a blocked projectile flies back for this share of the shield's hit.
+@export_range(0.0, 3.0) var guard_reflect: float = 0.0
+## Hüter only: this share of blocked damage charges the shield's next strike.
+@export_range(0.0, 2.0) var guard_absorb: float = 0.0
+## Hüter only: blocked biters bounce away this many times as far.
+@export_range(0.0, 5.0) var guard_bounce: float = 0.0
+## Hüter only: repair time after a break, relative to the usual.
+@export_range(0.2, 3.0) var guard_repair_factor: float = 1.0
+## Every class: health restored by a strike that hits at least one enemy.
+@export var bash_heal: float = 0.0
+
 @export_group("Evolution")
 @export var evolution_kind: StringName = &""
 @export var evolution_damage_factor: float = 1.0
@@ -70,7 +95,7 @@ var element_skin: StringName = &""
 
 @export_group("Held animation")
 @export_enum("aimed", "upright", "staff") var held_style: String = "aimed"
-@export_enum("shoot", "lob", "pull", "thrust", "slash", "spin", "drill", "polish", "spray", "beam", "floss_cut") var attack_animation: String = "shoot"
+@export_enum("shoot", "lob", "pull", "thrust", "slash", "spin", "drill", "polish", "spray", "beam", "floss_cut", "bash") var attack_animation: String = "shoot"
 @export var tip_anchor: Vector2 = Vector2(0.85, 0.15)
 @export var visual_size: float = 58.0
 ## Compensates painted canvas padding; shared by every element of this weapon.
@@ -119,7 +144,7 @@ func interval_at_tier(tier: int) -> float:
 
 func raw_damage_with_stats(tier: int, stats: PlayerStats) -> float:
 	var flat := stats.melee_damage if damage_stat == "melee" else stats.ranged_damage
-	return maxf(damage_at_tier(tier) + flat * stat_scaling, 0.0)
+	return maxf(damage_at_tier(tier) + flat * stat_scaling + maxf(stats.max_health - BASE_MAX_HEALTH, 0.0) * health_scaling, 0.0)
 
 
 func damage_with_stats(tier: int, stats: PlayerStats, additional_bonus: float = 0.0) -> float:
@@ -217,6 +242,21 @@ func combat_text() -> String:
 		result += " · +%d Ziel vorwärts (%d %%)" % [contact_extra_targets, roundi(contact_extra_damage * 100.0)]
 	if attack_mode in [&"cone", &"sweep"]:
 		result += " · %d° Frontbogen" % roundi(arc_degrees)
+	if attack_mode == &"bash":
+		result += " · Schlag nur in Laufrichtung"
+	if health_scaling > 0.0:
+		result += " · +%s Schaden je Schmelz über 100" % ("%.2f" % health_scaling).replace(".", ",")
+	if stun_chance > 0.0:
+		result += " · %d %% Betäubung (%.1f s)" % [roundi(stun_chance * 100.0), stun_seconds]
+	if bash_heal > 0.0:
+		result += " · heilt %d je treffendem Schlag" % roundi(bash_heal)
+	if guard_arc_degrees > 0.0:
+		result += " · Hüter: %d° Deckung, %d Haltbarkeit" % [roundi(guard_arc_degrees), roundi(guard_strength)]
+		if guard_thorns > 0.0: result += ", Dornen"
+		if guard_reflect > 0.0: result += ", wirft Geschosse zurück"
+		if guard_absorb > 0.0: result += ", speichert Geblocktes für den nächsten Schlag"
+		if guard_bounce > 0.0: result += ", schleudert Beißer weg"
+		if guard_repair_factor < 1.0: result += ", schnelle Reparatur"
 	return result
 
 

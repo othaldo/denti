@@ -135,7 +135,7 @@ func free_choices(stats: PlayerStats, upgrades: Array[UpgradeData], node: Talent
 	return result
 
 static func class_allows(key: StringName, profile: PlayerClassData) -> bool:
-	return not (key == &"ranged_damage" and profile.allowed_weapon_roles == [&"contact"])
+	return not (key == &"ranged_damage" and not profile.allows_role(&"ranged"))
 
 ## The attribute a path node would grant with the next unspent level's grade.
 func attribute_choice(node: TalentNodeData, stats: PlayerStats, upgrades: Array[UpgradeData]) -> UpgradeData:
@@ -155,7 +155,7 @@ func stat_choice(key: StringName, stats: PlayerStats, upgrades: Array[UpgradeDat
 
 # Legacy drafts from the former separate attribute tab; the tree UI no longer offers this.
 func plan_stat(key: StringName, stats: PlayerStats, upgrades: Array[UpgradeData], count: int) -> bool:
-	if key == &"ranged_damage" and stats.class_data.allowed_weapon_roles == [&"contact"]: return false
+	if key == &"ranged_damage" and not stats.class_data.allows_role(&"ranged"): return false
 	if not enabled or used(stats.class_data.talent_tree) >= count or stat_choice(key, stats, upgrades) == null: return false
 	actions.append({"kind": "stat", "id": str(key)})
 	return true
@@ -278,7 +278,7 @@ static func valid(saved: Dictionary, profile: PlayerClassData) -> bool:
 			current[action.id] = int(current.get(action.id, 0)) + 1
 			used_points += node.cost
 		else:
-			if StringName(action.id) == &"ranged_damage" and profile.allowed_weapon_roles == [&"contact"]: return false
+			if StringName(action.id) == &"ranged_damage" and not profile.allows_role(&"ranged"): return false
 			used_points += 1
 	if used_points > saved.tiers.size(): return false
 	return true

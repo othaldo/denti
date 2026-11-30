@@ -25,6 +25,8 @@ const PULSE_FLASH_DURATION := 0.18
 const BOSS_DEATH_DURATION := 0.9
 const AURA_PULSE_INTERVAL := 0.4
 const AURA_HASTE_DURATION := 0.65
+const ELITE_STUN_FACTOR := 0.5
+const STAGGER_BONUS := 0.2
 const MAX_BLEED_STACKS := 9
 const WET_STATUS = preload("res://data/statuses/wet.tres")
 
@@ -79,6 +81,10 @@ var wet_time: float = 0.0
 var chill_time: float = 0.0
 var treasure_carrier: bool = false
 var exposure_time: float = 0.0
+## Shield bash: a stunned enemy neither moves nor attacks. Bosses are never
+## stunned; they show a Blöße instead and take more weapon damage.
+var stun_time: float = 0.0
+var stagger_time: float = 0.0
 var enamel_exposure: float = 0.0
 var haste_time: float = 0.0
 var haste_bonus: float = 0.0
@@ -292,6 +298,9 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_tick_overtime(delta)
 	chill_time = maxf(chill_time - delta, 0.0)
+	if stagger_time > 0.0:
+		stagger_time = maxf(stagger_time - delta, 0.0)
+		if stagger_time <= 0.0: queue_redraw()
 	if exposure_time > 0.0:
 		exposure_time = maxf(exposure_time - delta, 0.0)
 		if exposure_time <= 0.0:
@@ -348,6 +357,11 @@ func _physics_process(delta: float) -> void:
 	if loot_goblin != null:
 		loot_goblin.advance(delta)
 		return
+	if stun_time > 0.0:
+		stun_time = maxf(stun_time - delta, 0.0)
+		contact_timer = maxf(contact_timer - delta, 0.0)
+		if stun_time <= 0.0: queue_redraw()
+		return
 	if data.aura_radius > 0.0:
 		aura_timer -= delta
 		if aura_timer <= 0.0:
@@ -391,7 +405,7 @@ func try_contact_hit(during_dash: bool = false) -> void:
 	var charging := special_phase == SpecialPhase.ACTIVE and (active_special_attack == EnemyData.SpecialAttack.DASH or active_special_attack == EnemyData.SpecialAttack.BOSS and boss_move == BossMove.CHARGE)
 	charging = charging or encounter != null and encounter.charging()
 	contact_timer = 0.8 / overtime_attack_factor()
-	target.take_contact_hit(attack_damage if charging else contact_damage, inflicted_statuses, during_dash, &"charge" if charging else &"contact")
+	target.take_contact_hit(attack_damage if charging else contact_damage, inflicted_statuses, during_dash, &"charge" if charging else &"contact", self)
 
 
 func _update_sprite_facing(direction: Vector2) -> void:
@@ -549,7 +563,7 @@ func _activate_special(seconds_into_frame: float = -1.0) -> void:
 			attack_performed.emit(&"boss_charge")
 		else:
 			if target.damage_circle_at(global_position, data.attack_radius, seconds_into_frame):
-				target.take_hit(attack_damage, inflicted_statuses, &"boss_pulse")
+				target.take_hit(attack_damage, inflicted_statuses, &"boss_pulse", global_position, self)
 			pulse_flash_time = PULSE_FLASH_DURATION
 			attack_performed.emit(&"boss_pulse")
 			_reset_special()
@@ -582,7 +596,7 @@ func _activate_special(seconds_into_frame: float = -1.0) -> void:
 		_reset_special()
 	else:
 		if target.damage_circle_at(global_position, data.attack_radius, seconds_into_frame):
-			target.take_hit(attack_damage, inflicted_statuses, &"pulse")
+			target.take_hit(attack_damage, inflicted_statuses, &"pulse", global_position, self)
 		pulse_flash_time = PULSE_FLASH_DURATION
 		_reset_special()
 	queue_redraw()
@@ -601,7 +615,7 @@ func _reset_special() -> void:
 
 func _dash_impact(seconds_into_frame: float = -1.0) -> void:
 	if target.damage_circle_at(global_position, data.dash_impact_radius, seconds_into_frame):
-		target.take_hit(attack_damage, inflicted_statuses, &"dash_impact")
+		target.take_hit(attack_damage, inflicted_statuses, &"dash_impact", global_position, self)
 	pulse_flash_time = PULSE_FLASH_DURATION
 	queue_redraw()
 
@@ -641,6 +655,22 @@ func apply_wet(duration: float) -> void:
 	wet_time = maxf(wet_time, duration)
 	if not was_wet and wet_time > 0.0:
 		queue_redraw()
+
+
+## Shield bash: normal enemies freeze in place, elites for half as long.
+## Bosses never stop; they show a Blöße and take STAGGER_BONUS more weapon damage.
+func apply_stun(seconds: float) -> void:
+	if seconds <= 0.0 or health <= 0.0 or not is_targetable(): return
+	if data.is_boss:
+		stagger_time = maxf(stagger_time, seconds)
+	else:
+		stun_time = maxf(stun_time, seconds * (ELITE_STUN_FACTOR if data.is_elite else 1.0))
+		if special_phase != SpecialPhase.COOLDOWN: _reset_special()
+	queue_redraw()
+
+
+func is_stunned() -> bool:
+	return stun_time > 0.0
 
 
 func apply_enamel_exposure(bonus: float, duration: float) -> void:
@@ -684,6 +714,7 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 				queue_redraw()
 		return 0.0
 	additions = direct
+	if stagger_time > 0.0 and weapon != null: total *= 1.0 + STAGGER_BONUS
 	var applied := maxf(total * (1.0 - damage_reduction) / overtime_defense_factor(), 1.0 if amount > 0 else 0.0)
 	var opening := encounter != null and encounter.opening_open()
 	if encounter != null: applied = encounter.modify_damage(applied, incoming_direction, proc_id, opening)

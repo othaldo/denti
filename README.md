@@ -91,6 +91,7 @@ Jede Klasse hat eigene Wurzeln, Startwerte, einen klaren Nachteil und einen eige
 | Frostwächter | Dash stellt eine Eiswand quer hinter Denti. | … mit Eis-Waffe |
 | Zahnfee | Eingesammelte Beute feuert Lichtsplitter. | … mit Elektro-Waffe |
 | Kräuterzahn | Der Pflanzstab setzt Salbei, Kamille und Nelke, die selbst kämpfen; bis zu drei Stäbe mit eigenem Garten. [Konzept](docs/CLASS_HERB_DRUID.md) | Run ab Welle 15 mit drei Fernkampfwaffen beenden |
+| Hüter | Trägt nur Schilde, höchstens vier. Jeder Schild deckt einen eigenen Abschnitt in Blickrichtung und fängt Angriffe von dort ab; bricht er, klafft dort eine Lücke. [Schilde](docs/SHIELD_WEAPONS.md) | Run ab Welle 15 mit drei Kontaktwaffen beenden |
 | Nekrodent | Kämpft nicht selbst, sondern führt mit dem Extraktionsstab ein Gefolge aus Milch-, Backen- und Wachzähnen. | Welle 20 auf Normal oder höher mit Blutungs- oder Gift-Waffe gewinnen |
 
 Zehn Waffen öffnen sich über Zähler aus allen Runs (Kills, Bosse, Elites, Münzen, erster Tod) oder den ersten Sieg mit einer Klasse; das Run-Ende zeigt die nächsten Ziele.
@@ -113,6 +114,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.13.0** – Neue Klasse Hüter mit Schilden; Schilde als neue Waffenart (sechs Stück, mit Betäubung und Blöße), für alle Klassen nach einem Hüter-Sieg; Gegnerwarnungen optional; flüssigere Telegraphen und Web-Musik.
 - **0.12.1** – Hotfix: bessere Browser-Bildrate auf integrierten Grafikchips, Musik ohne Aussetzer, Arenen wieder in ihrer gemalten Helligkeit, Rerolls skalieren mit der Welle.
 - **0.12.0** – Run-Berichte mit Entscheidungen, knappen Momenten, Trefferquellen und Bewegung; freiwilliges Senden an die Entwicklung für Balance-Auswertungen.
 - **0.11.0** – Story-Arenen, Build-Items mit fremden Nachteilen, Waffenränge und 204 Achievements, Frostwächter und Spültechniker überarbeitet, Dash auf der Leertaste.

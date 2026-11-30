@@ -12,6 +12,7 @@ const ALL: Array[ClassUnlockData] = [
 	preload("res://data/unlocks/classes/tooth_fairy.tres"),
 	preload("res://data/unlocks/classes/necrodent.tres"),
 	preload("res://data/unlocks/classes/herb_druid.tres"),
+	preload("res://data/unlocks/classes/guardian.tres"),
 ]
 ## Plural role names for requirement texts.
 const ROLE_NAMES := {&"ranged": "Fernkampfwaffen", &"contact": "Kontaktwaffen"}

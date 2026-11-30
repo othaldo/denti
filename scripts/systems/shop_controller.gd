@@ -22,6 +22,12 @@ const WEAPON_OFFERS: Array[ShopOfferData] = [
 	preload("res://data/weapons/shop_floss_garrote.tres"),
 	preload("res://data/weapons/shop_prophylaxis_polisher.tres"),
 	preload("res://data/weapons/shop_fluoride_rocket.tres"),
+	preload("res://data/weapons/shop_enamel_shield.tres"),
+	preload("res://data/weapons/shop_tartar_spike_shield.tres"),
+	preload("res://data/weapons/shop_mouth_mirror_shield.tres"),
+	preload("res://data/weapons/shop_cotton_roll_shield.tres"),
+	preload("res://data/weapons/shop_crown_shield.tres"),
+	preload("res://data/weapons/shop_rubber_dam_shield.tres"),
 ]
 # Compatibility view for existing tools; gameplay uses the explicit catalogs.
 const CATALOG: Array[ShopOfferData] = ItemCatalog.ALL + WEAPON_OFFERS

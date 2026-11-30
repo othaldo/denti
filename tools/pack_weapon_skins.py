@@ -1,6 +1,6 @@
 """Compile approved paintings into runtime sprites and rigs, without repainting.
 
-python tools/pack_weapon_skins.py
+python tools/pack_weapon_skins.py [weapon_id ...]
 Requires Pillow. Originals under reference/element_forms remain byte-identical.
 All seven forms share one source crop, scale and canvas per weapon. Animation
 parts are mechanically extracted from each painting, not from the old atlases.
@@ -209,7 +209,7 @@ def build_pack(weapon_id, rig):
     visual_size = re.search(r'^visual_size = ([0-9.]+)', weapon_text, re.M)
     visual_size = float(visual_size[1]) if visual_size else 58.0
     mode = re.search(r'^attack_mode = &"([^"]+)"', weapon_text, re.M)[1]
-    limit = 100.0 if mode in ("melee", "area", "thrust", "sweep") else 76.0
+    limit = 100.0 if mode in ("melee", "area", "thrust", "sweep", "bash") else 76.0
     scale = float(rig["combat_visible_size"]) / (min(visual_size, limit) * normal_span / SIZE)
     base_fields["held_scale"] = "%.6f" % scale
     update_weapon(weapon_id, base_fields.copy(), normal_region)
@@ -249,18 +249,24 @@ def update_weapon(weapon_id, fields, icon_region):
 
 
 def main():
+    import sys
+    only = set(sys.argv[1:])
     layout = json.loads((DATA / "rigs.json").read_text(encoding="utf-8"))
     expected = {p.parent.name for p in SOURCE.glob("*/manifest.json")}
     assert expected <= set(layout), "Every approved weapon needs an explicit rig"
     # A rig may be prepared before its paintings exist (e.g. a new class staff).
-    result = {}
+    manifest_path = DATA / "build_manifest.json"
+    # With weapon ids as arguments, only those packs are rebuilt; others keep their entry.
+    result = json.loads(manifest_path.read_text(encoding="utf-8")) if only and manifest_path.exists() else {}
     for weapon_id, rig in layout.items():
+        if only and weapon_id not in only:
+            continue
         if weapon_id not in expected:
             print("Waiting for paintings:", weapon_id)
             continue
         result[weapon_id] = build_pack(weapon_id, rig)
         print("Packed", weapon_id)
-    (DATA / "build_manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding="utf-8")
+    manifest_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding="utf-8")
     print("PASS: %d runtime forms plus matching animation parts; source paintings preserved." % (len(result) * len(KINDS)))
 
 

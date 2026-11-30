@@ -3,6 +3,11 @@ extends Sprite2D
 
 enum Heading { NORTH, NORTHEAST, EAST, SOUTHEAST, SOUTH, SOUTHWEST, WEST, NORTHWEST }
 
+
+## Unit vector of one of the eight shown headings.
+static func heading_direction(heading: int) -> Vector2:
+	return Vector2.from_angle(float(heading - Heading.EAST) * TAU / 8.0)
+
 const ART := {
 	&"good_old_molar": preload("res://assets/denti/locomotion/good_old_molar.png"),
 	&"assassin": preload("res://assets/denti/locomotion/assassin.png"),
@@ -12,6 +17,7 @@ const ART := {
 	&"frost_warden": preload("res://assets/denti/locomotion/frost_warden.png"),
 	&"necrodent": preload("res://assets/denti/locomotion/necrodent.png"),
 	&"herb_druid": preload("res://assets/denti/locomotion/herb_druid.png"),
+	&"guardian": preload("res://assets/denti/locomotion/guardian.png"),
 }
 const ROOT_MOTION := preload("res://scripts/player/denti_root_motion.gdshader")
 # The frame packer aligns the painted body and its soles to these coordinates.
@@ -20,7 +26,7 @@ const PAINTED_HEIGHT := 150.0
 const WALK_DISTANCE := 80.0
 const ROOT_START_BY_CLASS := {
 	&"tooth_fairy": 0.74, &"ember": 0.78, &"rinser": 0.75,
-	&"frost_warden": 0.78, &"necrodent": 0.75, &"herb_druid": 0.80,
+	&"frost_warden": 0.78, &"necrodent": 0.75, &"herb_druid": 0.80, &"guardian": 0.78,
 }
 
 @onready var body := get_parent() as Sprite2D

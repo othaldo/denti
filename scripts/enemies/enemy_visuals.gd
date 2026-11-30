@@ -73,6 +73,14 @@ static func draw(enemy: Enemy) -> void:
 		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 8.0, 0.0, TAU, 24, Color(0.36, 0.86, 1.0, 0.88), 3.0)
 	if enemy.exposure_time > 0.0:
 		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 6.0, 0.0, TAU, 24, Color(0.65, 1.0, 0.70, 0.8), 2.0)
+	if enemy.stun_time > 0.0 or enemy.stagger_time > 0.0:
+		# Shield bash: three dizzy dots above a stunned enemy; a gold ring marks a boss's Blöße.
+		if enemy.stun_time > 0.0:
+			var crown := Vector2(0.0, -enemy.data.radius - 10.0)
+			for dot in 3:
+				CombatDrawCache.arc(enemy, crown + Vector2(10.0 * float(dot - 1), 0.0), 3.0, 0.0, TAU, 8, Color(1.0, 0.85, 0.35, 0.95), 3.0)
+		else:
+			CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 10.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.3, 0.9), 3.0)
 	if enemy.haste_time > 0.0:
 		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 8.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.73, 0.9), 3.0)
 	if enemy.data.is_elite:

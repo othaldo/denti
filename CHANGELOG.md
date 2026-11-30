@@ -2,6 +2,16 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.13.0 — 30.11.2026
+
+- **Neue Klasse: Hüter.** Der Hüter trägt nur Schilde, höchstens vier. Jeder Schild deckt einen eigenen Abschnitt vor ihm ab und fängt Bisse, Anstürme und Geschosse von dort vollständig ab. Jeder Block und jeder eigene Schlag lädt Last auf den Schild; bricht er, hängt er grau vor Denti und dort klafft kurz eine Lücke. Treffer von der Seite und von hinten beißen doppelt. Läuft der Hüter in Gegner hinein, rammen ihn seine Schilde. Talentbaum mit drei Ästen (Spiegel, Stampfer, Vorhut) und 21 gemalten Talentsymbolen; freigeschaltet durch einen Run ab Welle 15 mit drei Kontaktwaffen. [Details](docs/SHIELD_WEAPONS.md).
+
+- **Schilde als neue Waffenart:** Schmelzschild, Zahnsteinstachel, Mundspiegel, Watterolle, Kronenschild und Kofferdam schlagen nur in Laufrichtung, nie nach hinten. Sie stoßen zurück, können betäuben (Bosse zeigen stattdessen eine Blöße und nehmen mehr Waffenschaden) und wachsen mit Schmelz. Jeder Schild hat beim Hüter eine eigene Eigenheit: Dornen, Geschosse zurückwerfen, geblockten Schaden speichern, Beißer wegschleudern oder besonders viel aushalten. Andere Klassen bekommen Schilde nach dem ersten Sieg auf Welle 20 mit dem Hüter.
+
+- **Gegnerwarnungen optional:** Unter Grafik → Gegnerwarnungen lassen sich die Bodenwarnungen gewöhnlicher Gegner zuschalten; Bosse und Eliten warnen immer.
+
+- **Flüssiger:** Gegner-Telegraphen kosten gut ein Drittel weniger Grafikzeit, die Arena wird in einem Durchgang gezeichnet, die Web-Auflösung sinkt bei Bedarf stufenweise, und die Web-Musik knackt nicht mehr bei langsamen Bildern.
+
 ## 0.12.1 — 30.11.2026
 
 - **Flüssiger im Browser auf schwächeren Rechnern:** Der Effekt-Shader der gemalten Arenen lief über das ganze Bild, auch über den Boden, und die Randmasse wurde unter dem Boden mitgezeichnet. Er läuft jetzt nur noch auf dem Rand, die Masse nur noch um den Boden herum, und Boden und Masse haben Mipmaps. Integrierte Grafikchips erreichen wieder deutlich höhere Bildraten.

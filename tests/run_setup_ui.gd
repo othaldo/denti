@@ -114,6 +114,8 @@ func _run() -> void:
 		check(view.weapon_view.preview.get_global_rect().encloses(view.weapon_name.get_global_rect()), "long weapon name escapes the compact preview")
 		for stat in view.weapon_view.stat_buttons:
 			check(stat.get_global_rect().encloses(stat.get_child(0).get_child(0).get_global_rect()), "stat icon/value group overlaps its neighbor")
+	# Details follow the focused card; keyboard focus was left on an earlier card above.
+	view.icon_buttons[view.options.size() - 1].grab_focus()
 	view.details_button.pressed.emit()
 	await _settle()
 	check(view.details.visible and view.details.body.text.contains(view.weapon_view.selected_weapon().combat_text()), "optional details lost weapon mechanics")

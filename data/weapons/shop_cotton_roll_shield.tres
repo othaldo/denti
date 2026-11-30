@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/weapons/cotton_roll_shield.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cotton_roll_shield"
+display_name = "Watterolle"
+description = "1 Wurzel · Weicher Schlag in Laufrichtung, heilt bei Treffern. Wächst mit Schmelz."
+price = 8
+weapon_data = ExtResource("2")

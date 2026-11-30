@@ -20,6 +20,12 @@ const ALL: Array[WeaponData] = [
 	preload("res://data/weapons/floss_garrote.tres"),
 	preload("res://data/weapons/prophylaxis_polisher.tres"),
 	preload("res://data/weapons/fluoride_rocket.tres"),
+	preload("res://data/weapons/enamel_shield.tres"),
+	preload("res://data/weapons/tartar_spike_shield.tres"),
+	preload("res://data/weapons/mouth_mirror_shield.tres"),
+	preload("res://data/weapons/cotton_roll_shield.tres"),
+	preload("res://data/weapons/crown_shield.tres"),
+	preload("res://data/weapons/rubber_dam_shield.tres"),
 ]
 
 # Compatibility alias: starters always follow the regular catalog, never evolutions.

@@ -6,6 +6,8 @@ signal dash_finished
 signal damaged(position: Vector2, amount: float)
 ## A hit reached Denti's defenses (before dodge, shield and armor).
 signal hit_attempted(source: StringName)
+## A class module intercepted a directed hit before it reached the stats.
+signal hit_blocked(source: StringName, amount: float)
 
 const MIN_IFRAMES := 0.2
 const MAX_IFRAMES := 0.4
@@ -13,6 +15,9 @@ const FULL_IFRAMES_DAMAGE_FRACTION := 0.15
 const ATTACK_ANIMATION_DURATION := 0.18
 const DODGE_IFRAMES := 0.15
 const DASH_PULSE_RADIUS := 110.0
+## Hits without a known origin (floor hazards, fields, status) can never be
+## intercepted by directed defenses.
+const NO_ORIGIN := Vector2.INF
 
 @onready var stats: PlayerStats = $Stats
 @onready var loadout: WeaponLoadout = $Weapons
@@ -348,21 +353,29 @@ func play_attack_animation(aim: Vector2, kind: StringName = &"brush") -> void:
 	attack_performed.emit(kind)
 
 
-func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], during_dash: bool = false, source: StringName = &"contact") -> float:
+func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], during_dash: bool = false, source: StringName = &"contact", attacker: Node2D = null) -> float:
 	if during_dash or dash.active:
 		dash.contacted.emit()
 		# A zero multiplier means a true pass-through: no damage, no shield or dodge roll.
 		if dash.config.contact_damage_multiplier <= 0.0: return 0.0
 		amount *= dash.config.contact_damage_multiplier
-	return take_hit(amount, inflicted_statuses, source)
+	var origin := attacker.global_position if attacker != null else NO_ORIGIN
+	return take_hit(amount, inflicted_statuses, source, origin, attacker)
 
 
 ## `source` only labels telemetry ("what hit Denti"); it never changes damage.
-func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], source: StringName = &"hazard") -> float:
+## `origin` is where the hit came from; only hits with an origin can be
+## intercepted by a directed class defense (Hüter shield).
+func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], source: StringName = &"hazard", origin: Vector2 = NO_ORIGIN, attacker: Node2D = null) -> float:
 	if hurt_time > 0.0 or dodge_time > 0.0 or stats.health <= 0.0:
 		return 0.0
 	hit_source = source
 	hit_attempted.emit(source)
+	if origin.is_finite() and _intercepted(amount, source, origin, attacker):
+		hit_source = &"status"
+		hit_blocked.emit(source, amount)
+		return 0.0
+	for module in skill_modules: amount *= module.incoming_factor(source, origin)
 	var actual := stats.take_damage(amount * items.first_hit_factor())
 	hit_source = &"status"
 	if actual > 0.0:
@@ -371,6 +384,12 @@ func take_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], source:
 		damaged.emit(global_position + Vector2(0.0, -28.0), actual)
 		status_effects.apply_attacks(inflicted_statuses)
 	return actual
+
+
+func _intercepted(amount: float, source: StringName, origin: Vector2, attacker: Node2D) -> bool:
+	for module in skill_modules:
+		if module.intercept_hit(amount, source, origin, attacker): return true
+	return false
 
 
 func _on_dodged() -> void:

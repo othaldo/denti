@@ -549,9 +549,9 @@ func item_unlocked(id: StringName) -> bool:
 	return ItemUnlocks.unlocked(id, progression_data)
 
 
-func weapon_unlocked(id: StringName) -> bool:
+func weapon_unlocked(id: StringName, class_id: StringName = &"") -> bool:
 	if not weapon_locks_enabled or test_scenario_id != &"": return true
-	return WeaponUnlocks.unlocked(id, progression_data)
+	return WeaponUnlocks.unlocked(id, progression_data, class_id)
 
 
 func mastery_flags(id: StringName) -> int:

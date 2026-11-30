@@ -31,7 +31,7 @@ func advance(delta: float, seconds_in_frame: float) -> void:
 		entry.life -= delta
 		if HazardGeometry.moving_circle(player, before, after, encounter.profile.heart_radius, seconds_in_frame, seconds_in_frame + step):
 			entries.remove_at(index)
-			player.take_hit(entry.damage, encounter.enemy.inflicted_statuses, &"boss_volley")
+			player.take_hit(entry.damage, encounter.enemy.inflicted_statuses, &"boss_volley", before - Vector2(entry.velocity).normalized() * 64.0)
 			# Retaliation can kill the boss and cancel this entire volley inside
 			# take_hit(). Never continue iterating a cleared/restored batch.
 			if generation != _generation: return

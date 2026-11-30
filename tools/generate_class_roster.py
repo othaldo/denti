@@ -1,7 +1,7 @@
 """Generate class and talent-tree resources for the roster classes.
 
 Writes data/classes/<id>.tres and data/talents/<id>.tres for Zahnfee, Glutzahn,
-Spültechniker and Frostwächter. Each tree has three branches of 18 grid cells
+Spültechniker, Frostwächter, Kräuterzahn and Hüter. Each tree has three branches of 18 grid cells
 (6 rows x 3 columns): attributes and free roots, entry talents, the branch
 skill in row 3, three skill modifiers in row 4 and a keystone in row 5.
 Usage: python tools/generate_class_roster.py [class_id ...]
@@ -13,14 +13,16 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLACEHOLDER_PORTRAIT = "res://assets/denti/denti_unarmed.png"
 ## Painted class portraits; until a file exists the placeholder is used.
-PORTRAITS = {class_id: "assets/classes/%s_portrait.png" % class_id for class_id in ["tooth_fairy", "ember", "rinser", "frost_warden", "herb_druid"]}
+PORTRAITS = {class_id: "assets/classes/%s_portrait.png" % class_id for class_id in ["tooth_fairy", "ember", "rinser", "frost_warden", "herb_druid", "guardian"]}
 ## First DentiUIIcons.talent() index of each class atlas (8 columns x 3 rows,
 ## one row per branch, nodes left to right in tree order). The existing atlases
 ## reserve 32 + 15 + 14 cells, including Assassin's unused final cell.
 ATLAS_COLUMNS = 8
 ATLAS_BASE = {"tooth_fairy": 61, "ember": 85, "rinser": 109, "frost_warden": 133,
     # Kräuterzahn: own atlas loaded at runtime (DentiUIIcons.HERB_TALENT_FIRST).
-    "herb_druid": 400}
+    "herb_druid": 400,
+    # Hüter: own atlas loaded at runtime (DentiUIIcons.GUARDIAN_TALENT_FIRST).
+    "guardian": 424}
 
 
 def a(stat, ranks):
@@ -202,6 +204,40 @@ CLASSES = {
              f(), k("herb_poison_garden", "Giftgarten", "Nelkenknospen vergiften statt zu verlangsamen.", {"herb_poison_garden": 1}), f()],
         ],
     },
+    "guardian": {
+        "name": "Hüter",
+        "tagline": "Von vorn kommt nichts durch: Dein Schild fängt ab, was dich angreift.",
+        "style": ["Trägt nur Schilde; jeder deckt einen eigenen Abschnitt vor Denti", "Jeder Block lädt Last auf seinen Schild; bricht er, klafft dort eine Lücke", "In Gegner hineinlaufen rammt sie; Treffer von der Seite beißen doppelt"],
+        "description": "Der Hüter trägt nur Schilde, höchstens vier. Jeder Schild deckt einen eigenen Abschnitt vor ihm ab und fängt Bisse, Anstürme und Geschosse von dort ab. Treffer von der Seite oder von hinten beißen doppelt, solange ein Schild steht; Bodengefahren erwischen ihn voll. Jeder Block lädt Last auf den Schild, der ihn fängt; bricht er, klafft dort kurz eine Lücke. Wer in Gegner hineinläuft, rammt sie mit den Schilden. Sein Dash ist ein Schildstoß.",
+        "roots": 4,
+        # Nahkampf only: the shield matters when Denti stands in the horde.
+        "roles": ["shield"],
+        "starting": {"speed_bonus": -10.0, "max_health": 10.0},
+        "tags": ["defense", "shield", "melee"],
+        # Schildstoß: a short lunge; two per full root power.
+        "dash": {"capacity": 100.0, "cost": 50.0, "distance": 60.0, "duration": 0.1, "contact_damage_multiplier": 1.0},
+        "branches": ["Spiegel", "Stampfer", "Vorhut"],
+        "tree": [
+            [a("armor", 10), t("guard_wide", "Breiter Schild", "Der Schild deckt einen breiteren Bogen ab. Je Rang.", 2, {"guard_arc": 1}, icon=424), a("max_health", 10),
+             a("crit_chance", 3), t("guard_parry", "Parade", "Ein abgefangener Ansturm lässt den Stürmer kurz taumeln. Ein Boss zeigt dann kurz eine Blöße und nimmt 20 % mehr Waffenschaden, höchstens alle 6 s.", 1, {"guard_parry": 1}, parent="guard_wide", icon=426), a("regen", 10),
+             f(), a("armor", 6), f(),
+             f(), s("guard_mirror", "Spiegelschild", "Abgefangene Geschosse fliegen zum nächsten Gegner vor dir zurück. Nahkämpfer, die du abfängst, erleiden Rückschlagschaden.", {"skill_mirror": 1}, icon=425), a("melee_damage", 6),
+             m("mirror_pierce", "Hochglanz", "Zurückgeworfene Geschosse treffen auch den nächsten Gegner dahinter.", {"mirror_pierce": 1}, icon=427), m("mirror_hunter", "Kopfjäger", "Spiegelschüsse suchen sich bevorzugt Eliten und Bosse.", {"mirror_hunter": 1}, icon=428), m("mirror_shards", "Splitterkante", "Rückschlag trifft auch die Gegner neben dem Angreifer, halb so stark.", {"mirror_shards": 1}, icon=429),
+             f(), k("guard_mirror_wall", "Spiegelwand", "Spiegel- und Rückschlagschaden doppelt, aber jeder Block lädt 30 % mehr Last.", {"guard_mirror_wall": 1}, icon=430), f()],
+            [a("melee_damage", 8), t("guard_heavy", "Schwerer Stoß", "Schildstoß +20 % Schaden je Rang.", 3, {"guard_shove": 1}, icon=432), a("damage_bonus", 8),
+             a("dash_recovery_bonus", 6), t("shove_wide", "Weiter Stoß", "Der Schildstoß reicht weiter und trifft einen breiteren Kegel.", 1, {"shove_wide": 1}, parent="guard_heavy", icon=434), a("max_health", 10),
+             f(), a("melee_damage", 6), f(),
+             f(), s("guard_quake", "Erdstoß", "Ein Schildstoß mit mehr als vier Fünfteln Last trifft rundherum statt nur nach vorn, mit 50 % mehr Schaden.", {"skill_quake": 1}, icon=433), a("damage_bonus", 6),
+             m("quake_after", "Nachbeben", "Kurz nach dem Erdstoß folgt eine zweite Welle mit halbem Schaden.", {"quake_after": 1}, icon=435), m("quake_early", "Frühes Beben", "Erdstoß schon ab drei Fünfteln Last.", {"quake_early": 1}, icon=436), m("quake_heal", "Atempause", "Der Erdstoß heilt dich um 1 je getroffenem Gegner, höchstens 8.", {"quake_heal": 1}, icon=437),
+             f(), k("guard_strain", "Zerreißprobe", "Last sinkt nicht mehr von selbst, nur der Schildstoß leert sie. Schildstoß +50 % Schaden.", {"guard_strain": 1}, icon=438), f()],
+            [a("speed_bonus", 6), t("guard_steady", "Zähe Deckung", "Last sinkt nach einem Block schneller wieder ab. Je Rang.", 3, {"guard_recover": 1}, icon=440), a("max_health", 10),
+             a("regen", 10), t("guard_thick", "Dicker Schmelz", "Der Schild hält mehr aus, bevor er bricht. Je Rang.", 3, {"guard_thick": 1}, icon=442), a("dodge_chance", 4),
+             f(), t("guard_repair", "Schnelle Reparatur", "Nach einem Bruch ist der Schild schneller wieder da. Je Rang.", 2, {"guard_repair": 1}, parent="guard_thick", icon=443), f(),
+             f(), s("guard_ram", "Ramme", "Läufst du mit dem Schild in Gegner, schiebst du sie vor dir her und lädst nur halb so viel Last. Prallen sie gegen andere Gegner, nehmen beide Schaden. Bosse lassen sich nicht schieben.", {"skill_ram": 1}, icon=441), a("armor", 6),
+             m("ram_plough", "Schneepflug", "Die Ramme schiebt weiter und trifft einen größeren Umkreis.", {"ram_plough": 1}, icon=444), m("ram_sprint", "Sturmlauf", "Nach einer Ramme läufst du 2 s lang 10 % schneller.", {"ram_sprint": 1}, icon=445), t("guard_back", "Rückendeckung", "Ein Treffer von hinten macht halben statt doppelten Schaden, höchstens alle 8 s.", 1, {"guard_back": 1}, icon=446),
+             f(), k("guard_unstoppable", "Unaufhaltsam", "Kein Bewegungsmalus mehr, aber nach einem Bruch dauert die Reparatur doppelt so lange.", {"guard_unstoppable": 1}, {"speed_bonus": 10}, icon=447), f()],
+        ],
+    },
 }
 
 
@@ -301,7 +337,8 @@ def write_class(class_id, spec):
               ] + (['combat_sprite = ExtResource("3")'] if portrait_path(class_id) != PLACEHOLDER_PORTRAIT else []) + [
               'display_name = "%s"' % spec["name"], 'description = "%s"' % spec["description"],
               "root_capacity = %d" % spec["roots"],
-              ] + (['exclusive_weapon_id = &"%s"' % spec["exclusive"]] if spec.get("exclusive") else []) + [
+              ] + (['exclusive_weapon_id = &"%s"' % spec["exclusive"]] if spec.get("exclusive") else []) + (
+              ["allowed_weapon_roles = Array[StringName]([%s])" % ", ".join('&"%s"' % role for role in spec["roles"])] if spec.get("roles") else []) + [
               "starting_stats = %s" % fmt(spec["starting"]),
               "preferred_tags = Array[StringName]([%s])" % ", ".join('&"%s"' % tag for tag in spec["tags"])]
     if dash: lines.append('dash_override = SubResource("Dash")')

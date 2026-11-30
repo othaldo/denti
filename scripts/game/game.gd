@@ -3,6 +3,7 @@ extends Node2D
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const LOOT_SCENE: PackedScene = preload("res://scenes/game/loot.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/ui/damage_number.tscn")
+const BLOCK_FEEDBACK_GAP_MS := 400
 const RUN_SNAPSHOT: Script = preload("res://scripts/systems/run_snapshot.gd")
 const SPAWN_PADDING := 32.0
 const MAX_ACTIVE_ENEMIES := 110
@@ -84,6 +85,8 @@ var behaviour_sample_timer: float = 0.0
 const BEHAVIOUR_SAMPLE_SECONDS := 0.25
 var camera_shake_time: float = 0.0
 var hud_refresh_time: float = 0.0
+## Last "Block" message, so dense hordes do not stack the word.
+var block_feedback_ms: int = -1000
 var telemetry := RunTelemetry.new()
 var journal := RunJournal.new()
 var rewards := PostWaveRewards.new()
@@ -174,6 +177,9 @@ func _ready() -> void:
 	player.attack_performed.connect(sound.play_attack)
 	player.damaged.connect(_on_player_damaged)
 	player.damaged.connect(items.on_player_hurt)
+	player.hit_blocked.connect(_on_player_blocked)
+	var guardian := player.skill_module(&"guardian") as GuardianSkills
+	if guardian != null: guardian.guard_broken.connect(_on_guard_broken)
 	items.feedback.connect(_show_item_feedback)
 	items.enchantment_support.connect(telemetry.record_enchantment_support)
 	relics.feedback.connect(_show_item_feedback)
@@ -227,7 +233,7 @@ func _ready() -> void:
 		return
 	mastery_notice = WeaponMasteryNotice.new()
 	add_child(mastery_notice)
-	shop.weapon_available = session.weapon_unlocked
+	shop.weapon_available = func(id: StringName) -> bool: return session.weapon_unlocked(id, player.stats.class_data.id)
 	arena.bind_camera(player.get_node("Camera2D"))
 	items.item_available = session.item_unlocked
 	var prepared_weapon := WeaponCatalog.by_id(session.pending_start_weapon_id)
@@ -247,7 +253,7 @@ func _ready() -> void:
 	var exclusive_id := player.stats.class_data.exclusive_weapon_id
 	if exclusive_id != &"":
 		prepared_weapon = WeaponCatalog.by_id(exclusive_id)
-	if WeaponCatalog.is_starter(prepared_weapon) and session.weapon_unlocked(prepared_weapon.id) and player.loadout.acquire(prepared_weapon):
+	if WeaponCatalog.is_starter(prepared_weapon) and session.weapon_unlocked(prepared_weapon.id, player.stats.class_data.id) and player.loadout.acquire(prepared_weapon):
 		weapon_mastery.begin(prepared_weapon.id, session.test_scenario_id == &"")
 		if session.selected_story_mode:
 			story.start()
@@ -279,7 +285,7 @@ func _show_starters(selected_id: StringName = &"") -> void:
 	starter_pending = true
 	var starters: Array[WeaponData] = []
 	for weapon in WeaponCatalog.starters_for(player.stats.class_data):
-		if player.loadout.can_acquire(weapon) and session.weapon_unlocked(weapon.id):
+		if player.loadout.can_acquire(weapon) and session.weapon_unlocked(weapon.id, player.stats.class_data.id):
 			starters.append(weapon)
 	choice_panel.starter_selection.class_profile = player.stats.class_data
 	choice_panel.show_starters(starters, selected_id)
@@ -337,7 +343,7 @@ func _on_story_travel_finished() -> void:
 func _on_starter_chosen(weapon: WeaponData) -> void:
 	if not starter_pending:
 		return
-	if not WeaponCatalog.is_starter(weapon) or not session.weapon_unlocked(weapon.id) or not player.loadout.acquire(weapon):
+	if not WeaponCatalog.is_starter(weapon) or not session.weapon_unlocked(weapon.id, player.stats.class_data.id) or not player.loadout.acquire(weapon):
 		_show_starters()
 		return
 	starter_pending = false
@@ -775,6 +781,21 @@ func _on_enemy_affix_damaged(at: Vector2, amount: float, kind: StringName) -> vo
 func _on_player_damaged(at: Vector2, amount: float) -> void:
 	_show_damage_number(at, amount, true)
 	sound.play_cue(&"hurt")
+
+
+## Hüter shield: every intercepted hit clangs; the word shows at a calm rate.
+func _on_player_blocked(_source: StringName, _amount: float) -> void:
+	sound.play_cue(&"block")
+	var now := Time.get_ticks_msec()
+	if now - block_feedback_ms < BLOCK_FEEDBACK_GAP_MS: return
+	block_feedback_ms = now
+	_show_item_feedback("Block", player.global_position + Vector2(0, -58), GuardianSkills.GOLD)
+
+
+func _on_guard_broken(at: Vector2) -> void:
+	sound.play_cue(&"guard_break")
+	camera_shake_time = maxf(camera_shake_time, 0.25)
+	_show_item_feedback("Bruch", at + Vector2(0, -24), GuardianSkills.STRAIN)
 
 
 func _on_status_applied(kind: DentiStatus.Type) -> void:

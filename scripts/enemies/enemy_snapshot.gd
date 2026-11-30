@@ -18,7 +18,7 @@ static func capture(enemy: Enemy) -> Dictionary:
 		"affix_effects": enemy.affix_effects.save_data(), "bleed_stacks": enemy.bleed_stacks, "bleed_dps": enemy.bleed_dps,
 		"bleed_time": enemy.bleed_time, "bleed_tick": enemy.bleed_tick,
 		"wet_time": enemy.wet_time,
-		"exposure_time": enemy.exposure_time, "enamel_exposure": enemy.enamel_exposure,
+		"exposure_time": enemy.exposure_time, "enamel_exposure": enemy.enamel_exposure, "stun_time": enemy.stun_time, "stagger_time": enemy.stagger_time,
 		"haste_time": enemy.haste_time, "haste_bonus": enemy.haste_bonus,
 		"aura_timer": enemy.aura_timer,
 		"boss_damage_budget": enemy.boss_damage_budget, "boss_phase": enemy.boss_phase,
@@ -76,6 +76,8 @@ static func restore(enemy: Enemy, entry: Dictionary, boss_pending: bool = false)
 	enemy.chill_time = maxf(float(entry.get("chill_time", 0.0)), 0.0)
 	enemy.wet_time = maxf(float(entry.get("wet_time", 0.0)), 0.0)
 	enemy.exposure_time = maxf(float(entry.get("exposure_time", 0.0)), 0.0)
+	enemy.stun_time = clampf(float(entry.get("stun_time", 0.0)), 0.0, 5.0)
+	enemy.stagger_time = clampf(float(entry.get("stagger_time", 0.0)), 0.0, 5.0)
 	enemy.enamel_exposure = clampf(float(entry.get("enamel_exposure", 0.0)), 0.0, 0.30)
 	enemy.haste_time = clampf(float(entry.get("haste_time", 0.0)), 0.0, Enemy.AURA_HASTE_DURATION)
 	enemy.haste_bonus = clampf(float(entry.get("haste_bonus", 0.0)), 0.0, 1.0)

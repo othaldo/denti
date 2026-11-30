@@ -29,6 +29,10 @@ func rule_for(stat: StringName) -> ClassStatRuleData:
 		if rule.stat == stat: return rule
 	return null
 
+## Whether weapons of this role may be equipped (an empty list allows all).
+func allows_role(role: StringName) -> bool:
+	return allowed_weapon_roles.is_empty() or role in allowed_weapon_roles
+
 func valid() -> bool:
 	if id == &"" or display_name.is_empty() or rules_version < 1 or root_capacity < 1: return false
 	if talent_tree != null and not talent_tree.valid(): return false

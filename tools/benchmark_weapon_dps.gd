@@ -71,6 +71,8 @@ func _measure(data: WeaponData, tier: int, scenario: String) -> Dictionary:
 			node.free()
 	game.boss = null
 	game.player.loadout.restore([{"id": str(data.id), "tier": tier}])
+	# Shields strike in the walk direction; the targets stand to the right.
+	game.player.locomotion.facing = DentiLocomotion.Heading.EAST
 	var weapon: WeaponInstance = game.player.loadout.equipped()[0]
 	weapon.set_physics_process(false)
 	var distance := 45.0 if scenario == "close" else data.range_at_tier(tier) * (1.0 if scenario == "edge" else 0.65)

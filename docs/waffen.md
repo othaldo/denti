@@ -2,7 +2,7 @@
 
 Zusätzlich gibt es sechs geheime Mk-IV-Evolutionen. Ihre Option erscheint erst, wenn alle Voraussetzungen erfüllt sind; normale Angebote verraten keine Rezepte. Mehrere freiwillige Evolutionen pro Run sind möglich, auch vom gleichen Typ. [Entwicklungsdokumentation mit Rezepten und Tests](WEAPON_EVOLUTIONS.md).
 
-Denti beginnt ohne fest ins Charakterbild eingebaute Waffe. Vor Welle 1 kann jede der 18 Standardwaffen gewählt werden: Icon antippen, Mk-I-Details ansehen und mit „Run starten“ bestätigen. Weitere Exemplare gibt es im Shop. Geheime Evolutionen bleiben ausgeschlossen. [Startauswahl](STARTER_SELECTION.md).
+Denti beginnt ohne fest ins Charakterbild eingebaute Waffe. Vor Welle 1 kann jede der 24 Standardwaffen gewählt werden (Schilde erst nach einem Hüter-Sieg, außer für den Hüter): Icon antippen, Mk-I-Details ansehen und mit „Run starten“ bestätigen. Weitere Exemplare gibt es im Shop. Geheime Evolutionen bleiben ausgeschlossen. [Startauswahl](STARTER_SELECTION.md).
 
 Standardmäßig besitzt Denti **6 Wurzeln**. Die Kapazität ist ein gespeicherter
 Spielerparameter und kann für Klassen oder Challenges abweichen; angebotene
@@ -45,6 +45,12 @@ die Einschätzung gegenüber reinen Einzelziel-DPS verändern.
 | Zahnseiden-Schneide | 2 | Doppelter Zahnseidenhieb nach vorn | Zwei feste Griffe, zwei ausfahrende Fäden; 220–270 Reichweite, kurzer Rückstoß und 3,2 Blutungsschaden/s für 3,5 s. |
 | Prophylaxe-Polierer | 1 | Schneller Licht-Nahkampf | 120 Reichweite, 4 Rückstoß und +10 Prozentpunkte Waffen-Crit. Jeder dritte Angriff pro Waffenexemplar ist kritisch; ein weiteres Ziel vorwärts auf der sichtbaren Hiebspur erhält 40 % Schaden. Ersatzkontakt bei totem Ziel. |
 | Fluorid-Rakete | 2 | Schmelz-Rakete | Hoher Flächenschaden, große Explosion und lange Pause; explodiert auch am Reichweitenende. |
+| Schmelzschild | 1 | Schildschlag in Laufrichtung | 100°-Kegel vor Denti, nie nach hinten. Starker Rückstoß, 25 % Chance auf 0,8 s Betäubung; Bosse zeigen stattdessen eine Blöße (+20 % Waffenschaden). +0,25 Schaden je Schmelz über 100. [Schilde](SHIELD_WEAPONS.md) |
+| Zahnsteinstachel | 1 | Stachelschlag in Laufrichtung | Schneller 80°-Kegel vor Denti mit 1,5 Blutungsschaden/s für 3 s. +0,15 Schaden je Schmelz über 100. Beim Hüter: Dornen. |
+| Mundspiegel | 1 | Spiegelschlag in Laufrichtung | Schmaler Licht-Schlag mit +15 Prozentpunkten Waffen-Crit. Beim Hüter: nur 30° Deckung, wirft geblockte Geschosse zum Schützen zurück. |
+| Watterolle | 1 | Weicher Schlag in Laufrichtung | Heilt 1 je treffendem Schlag. Beim Hüter: speichert geblockten Schaden für den nächsten Schlag, halbe Reparaturzeit. |
+| Kronenschild | 2 | Schwerer Kronenschlag | Langsam und hart, 60 % Chance auf 1,2 s Betäubung. Beim Hüter: sehr hohe Haltbarkeit. |
+| Kofferdam | 1 | Breiter Gummischlag | 130°-Kegel mit sehr starkem Rückstoß, kaum Schaden. Beim Hüter: 100° Deckung, schleudert geblockte Beißer weit weg. |
 
 Die Waffen haben eigene Sprites unter `assets/weapons/` und werden getrennt von Dentis Körper animiert. Alle Standardwaffen und Evolutionen verwenden ihre [Normal- und Elementformen](WEAPON_SKINS.md). Projektilfarbe, Tempo, Reichweite und Trefferform liegen in den jeweiligen `WeaponData`-Ressourcen unter `data/weapons/`.
 
@@ -87,6 +93,12 @@ pro Treffer und Ziel, nicht der Gesamtschaden eines Kegels oder einer Explosion.
 | Zahnseiden-Schneide | 44 | 1,20 s | 220 | 15 |
 | Prophylaxe-Polierer | 10 | 0,28 s | 120 | 10 |
 | Fluorid-Rakete | 70 | 2,40 s | 550 | 18 |
+| Schmelzschild | 16 | 0,90 s | 115 | 9 |
+| Zahnsteinstachel | 11 | 0,62 s | 100 | 9 |
+| Mundspiegel | 10 | 0,70 s | 110 | 10 |
+| Watterolle | 9 | 0,75 s | 105 | 8 |
+| Kronenschild | 34 | 1,40 s | 125 | 15 |
+| Kofferdam | 6 | 0,80 s | 120 | 8 |
 
 Alle zehn Waffen sind im normalen Shop erhältlich und unterstützen vier Stufen,
 Fusion, Verkauf und Fortsetzen. Alle Standardwaffen stehen als Mk-I-Start zur Wahl, zehn davon nach einer [Freischaltung](META_PROGRESSION.md).

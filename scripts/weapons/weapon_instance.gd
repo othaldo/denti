@@ -45,6 +45,15 @@ var floss_cut: WeaponFlossCut
 var skill_boost := 0.0
 var skill_crit := false
 var skill_attack := false
+## Watterolle: blocked damage stored for the next shield strike.
+var bash_charge := 0.0
+## Hüter: the shield is held in front of its own section instead of on its root.
+var guard_held := false
+var guard_offset := 0.0
+## Hüter: share of the repair still ahead after this shield broke (1 = just broke).
+var guard_broken_share := 0.0
+const BROKEN_TINT := Color(0.5, 0.46, 0.46, 0.55)
+const GUARD_HOLD_RADIUS := 44.0
 
 
 func configure(weapon: WeaponData, weapon_tier: int = 1) -> void:
@@ -121,10 +130,19 @@ func _track_beam() -> void:
 func update_visual() -> void:
 	if sprite == null:
 		return
-	var pose_data := WeaponMotion.pose(data, tier, home_position, aim, progress(), idle_time, aim_distance, visual_density)
+	var home := home_position
+	if guard_held and player != null:
+		home = bash_direction().rotated(guard_offset) * GUARD_HOLD_RADIUS
+	var pose_data := WeaponMotion.pose(data, tier, home, aim, progress(), idle_time, aim_distance, visual_density)
 	sprite.position = pose_data.position
 	sprite.rotation = pose_data.rotation
 	sprite.scale = pose_data.scale
+	if guard_held:
+		# A broken Hüter shield hangs grey and tilted until it is repaired.
+		var sag := 1.0 if guard_broken_share > 0.0 else 0.0
+		sprite.position += Vector2(0.0, 12.0) * sag
+		sprite.rotation += 0.45 * signf(sprite.scale.x) * sag
+		sprite.modulate = BROKEN_TINT if sag > 0.0 else Color.WHITE
 	var cast_lift := 0.0
 	if data.id == &"extraction_staff" and player != null:
 		var necrodent := NecrodentSkills.for_player(player)
@@ -172,6 +190,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if evolution != null and evolution.charge_time > 0:
 		return
+	if data.attack_mode == &"bash":
+		_bash_when_ready()
+		return
 	var reach := data.range_at_tier(tier)
 	var nearest := EnemySpatialIndex.nearest(get_tree(), player.enemy_index, anchor_position(), reach, true)
 	if nearest == null:
@@ -207,6 +228,37 @@ func _plant() -> void:
 	player.play_attack_animation(aim, &"brush")
 
 
+## Shield: strikes only in Denti's shown walk direction, never behind.
+func bash_direction() -> Vector2:
+	return DentiLocomotion.heading_direction(player.locomotion.facing)
+
+
+## Enemies inside the bash cone in front of Denti, nearest first.
+func bash_targets() -> Array[Enemy]:
+	var direction := bash_direction()
+	var from := player.global_position
+	var result: Array[Enemy] = []
+	for enemy in player.nearby_enemies(from, data.range_at_tier(tier)):
+		if enemy == null or enemy.health <= 0.0 or not enemy.is_targetable(): continue
+		if WeaponAttackShapes.contains(data, tier, from, direction, enemy.global_position, enemy.data.radius):
+			result.append(enemy)
+	result.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+	return result
+
+
+func _bash_when_ready() -> void:
+	var targets := bash_targets()
+	if targets.is_empty():
+		engagement_pending = true
+		return
+	if engagement_pending:
+		engagement_pending = false
+		cooldown = attack_interval() * attack_phase
+		if cooldown > 0.0:
+			return
+	_begin_attack(targets)
+
+
 func attack_interval() -> float:
 	var interval := data.cooldown_at_tier(tier, player.stats.attack_interval, player.items.attack_interval_factor())
 	if player.molar_skills != null: interval *= player.molar_skills.weapon_interval_factor(self)
@@ -219,12 +271,17 @@ func attack_interval() -> float:
 func force_attack(boost: float, guaranteed_crit: bool = false) -> bool:
 	if data.attack_mode in [&"command", &"plant"]: return false
 	if attack_time > 0.0 or (evolution != null and evolution.charge_time > 0): return false
-	var nearest := EnemySpatialIndex.nearest(get_tree(), player.enemy_index, anchor_position(), data.range_at_tier(tier), true)
-	if nearest == null: return false
+	var targets: Array[Enemy] = []
+	if data.attack_mode == &"bash":
+		targets = bash_targets()
+	else:
+		var nearest := EnemySpatialIndex.nearest(get_tree(), player.enemy_index, anchor_position(), data.range_at_tier(tier), true)
+		if nearest != null: targets.append(nearest)
+	if targets.is_empty(): return false
 	skill_attack = true
 	skill_boost = boost
 	skill_crit = guaranteed_crit
-	_begin_attack([nearest])
+	_begin_attack(targets)
 	skill_attack = false
 	skill_boost = 0.0
 	skill_crit = false
@@ -234,7 +291,7 @@ func force_attack(boost: float, guaranteed_crit: bool = false) -> bool:
 func _begin_attack(targets: Array[Enemy]) -> void:
 	var nearest := targets[0]
 	aim_distance = anchor_position().distance_to(nearest.global_position)
-	aim = anchor_position().direction_to(nearest.global_position)
+	aim = bash_direction() if data.attack_mode == &"bash" else anchor_position().direction_to(nearest.global_position)
 	hold_position = home_position
 	hit_point = to_local(nearest.global_position)
 	beam_target_id = nearest.get_instance_id() if data.attack_mode in [&"beam", &"beam_line"] else 0
@@ -265,7 +322,7 @@ func _begin_attack(targets: Array[Enemy]) -> void:
 	attack_time = attack_duration
 	var critical := player.stats.last_roll_critical
 	update_visual()
-	if not WeaponMotion.is_contact(data):
+	if not WeaponMotion.is_contact(data) and data.attack_mode != &"bash":
 		aim_at(nearest.global_position)
 	var evolution_attack := evolution != null and evolution.on_attack(targets, damage, critical)
 	if WeaponMotion.is_contact(data):
@@ -275,7 +332,7 @@ func _begin_attack(targets: Array[Enemy]) -> void:
 	var sound_kind: StringName = &"brush"
 	if data.attack_animation == "floss_cut" or data.attack_mode in [&"area", &"sweep"]:
 		sound_kind = &"floss"
-	elif data.attack_mode in [&"melee", &"thrust"]:
+	elif data.attack_mode in [&"melee", &"thrust", &"bash"]:
 		sound_kind = &"drill"
 	player.play_attack_animation(aim, sound_kind)
 	queue_redraw()
@@ -293,6 +350,20 @@ func _fire(targets: Array[Enemy], damage: float, critical: bool) -> void:
 				projectile.launch(muzzle, aim.rotated(angle), damage if is_zero_approx(angle) else damage * 0.55, data, player.items, critical, tier, affixes, 1.0 if index == 0 else 0.55, instance_uid)
 		&"beam":
 			WeaponAttackShapes.hit(targets[0], data, tier, damage, critical, player.items, aim, affixes, 1.0, true, instance_uid)
+		&"bash":
+			# The whole front cone is struck at once; the shield may stun.
+			var struck := bash_targets()
+			var total := damage + bash_charge
+			bash_charge = 0.0
+			for enemy in struck:
+				WeaponAttackShapes.hit(enemy, data, tier, total, critical, player.items, aim, affixes, 1.0, true, instance_uid)
+				if data.stun_chance > 0.0 and enemy.health > 0.0 and randf() < data.stun_chance:
+					enemy.apply_stun(data.stun_seconds)
+			if data.bash_heal > 0.0 and not struck.is_empty():
+				player.stats.heal(data.bash_heal)
+			if guard_held and not struck.is_empty():
+				var guard := player.skill_module(&"guardian") as GuardianSkills
+				if guard != null: guard.strike_strain(self)
 		&"beam_line", &"cone":
 			# Acquisition uses Denti's range; the emitted shape uses the barrel's range.
 			for enemy in player.nearby_enemies(muzzle, data.range_at_tier(tier)):
@@ -397,6 +468,11 @@ func _draw() -> void:
 			var end := to_local(beam_segment()[1])
 			WeaponElementVisuals.strip(self, element, AttackEffects.Shape.UV, muzzle, end, data.attack_width * 1.5, Color(1, 1, 1, fade), idle_time)
 			WeaponElementVisuals.flash(self, element, muzzle, data.attack_width * 0.7, color, idle_time)
+		&"bash":
+			var center := to_local(player.global_position)
+			var half := deg_to_rad(data.arc_degrees * 0.5)
+			var radius := data.range_at_tier(tier) * lerpf(0.55, 0.9, fraction)
+			draw_arc(center, radius, aim.angle() - half, aim.angle() + half, 20, Color(1.0, 0.95, 0.8, fade * 0.8), 6.0 * fade + 1.0, true)
 		&"cone":
 			WeaponElementVisuals.spray(self, element, muzzle, aim, data.range_at_tier(tier), data.arc_degrees, Color(1, 1, 1, fade * 0.85), idle_time)
 

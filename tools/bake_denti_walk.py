@@ -17,8 +17,9 @@ CLASS_IDS = (
     "frost_warden",
     "necrodent",
     "herb_druid",
+    "guardian",
 )
-EAST_ART = {"tooth_fairy", "rinser", "frost_warden"}
+EAST_ART = {"tooth_fairy", "rinser", "frost_warden", "guardian"}
 CELL_WIDTH, CELL_HEIGHT = 224, 192
 BODY_HEIGHT = 150
 ALPHA_MASK = [0] * 32 + [255] * 224
@@ -75,5 +76,8 @@ def bake(class_id: str) -> None:
 
 if __name__ == "__main__":
     DESTINATION.mkdir(parents=True, exist_ok=True)
-    for class_id in CLASS_IDS:
+    import sys
+
+    # Optional class ids bake only those atlases; without arguments all of them.
+    for class_id in sys.argv[1:] or CLASS_IDS:
         bake(class_id)

@@ -26,7 +26,7 @@ func _rules() -> void:
 		var open := WeaponUnlocks.unlocked(weapon.id, fresh)
 		check(open == (weapon.id in BASE), "unexpected fresh unlock state: " + str(weapon.id))
 		if not open: locked_count += 1
-	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 10, "every rule should lock exactly one standard weapon")
+	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 16, "every rule should lock exactly one standard weapon")
 	for entry in WeaponUnlocks.ALL:
 		check(WeaponCatalog.by_id(entry.weapon_id) in WeaponCatalog.ALL, "invalid rule " + str(entry.weapon_id))
 		# No chains: a rule names a lifetime counter or a class, never a weapon.
@@ -37,8 +37,14 @@ func _rules() -> void:
 		if profile.exclusive_weapon_id != &"": continue
 		var starts := 0
 		for weapon in WeaponCatalog.ALL:
-			if WeaponEligibility.starter(weapon, profile, profile.root_capacity) and WeaponUnlocks.unlocked(weapon.id, fresh): starts += 1
+			if WeaponEligibility.starter(weapon, profile, profile.root_capacity) and WeaponUnlocks.unlocked(weapon.id, fresh, profile.id): starts += 1
 		check(starts >= 1, "class lacks fresh starters: " + str(profile.id))
+	# Shields: always the Hüter's; for every other class only after a Hüter victory.
+	check(WeaponUnlocks.unlocked(&"enamel_shield", fresh, &"guardian"), "the Hüter has to unlock his own shields")
+	check(not WeaponUnlocks.unlocked(&"enamel_shield", fresh, &"good_old_molar"), "shields open for others before a Hüter victory")
+	var guarded := ProgressionStore.new()
+	guarded.class_victories.append("guardian")
+	check(WeaponUnlocks.unlocked(&"tartar_spike_shield", guarded, &"good_old_molar"), "a Hüter victory does not open shields for all")
 	var progress := ProgressionStore.new()
 	progress.counters["kills"] = 499
 	check(not WeaponUnlocks.unlocked(&"cavity_grinder", progress), "Karies-Fräse opened before 500 kills")

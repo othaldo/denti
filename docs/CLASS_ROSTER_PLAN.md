@@ -178,6 +178,9 @@ die nächste startet.
 
 ## Später denkbar
 
+- **Hüter** (Schild, gerichtetes Abfangen): eigener Plan in
+  [CLASS_GUARDIAN.md](CLASS_GUARDIAN.md).
+
 - **Fadenmeister** (Blutung): Spannt Zahnseide zwischen Gegnern; Laufen zieht die
   Fäden straff.
 - **Kariesteufel** (Zucker): Gegnerdichte gibt Tempo, Abstand lässt es zerfallen.

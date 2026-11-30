@@ -3,6 +3,7 @@ extends RefCounted
 
 const ACTIVE_START := 0.22
 const ACTIVE_END := 0.72
+const BASH_SHOVE := 22.0
 
 
 static func is_contact(data: WeaponData) -> bool:
@@ -107,6 +108,9 @@ static func pose(data: WeaponData, tier: int, home: Vector2, aim: Vector2, progr
 				rotation += sin(progress * TAU * 2.0) * 0.045
 			"beam":
 				grip -= aim * pulse * 3.0
+			"bash":
+				# The shield shoves forward in the walk direction and returns.
+				grip += aim * pulse * BASH_SHOVE
 	return {"position": grip, "rotation": rotation, "scale": scale}
 
 

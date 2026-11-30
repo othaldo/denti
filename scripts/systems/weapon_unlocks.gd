@@ -16,6 +16,12 @@ const ALL: Array[WeaponUnlockData] = [
 	preload("res://data/unlocks/water_turbine.tres"),
 	preload("res://data/unlocks/uv_lamp.tres"),
 	preload("res://data/unlocks/fluoride_rocket.tres"),
+	preload("res://data/unlocks/enamel_shield.tres"),
+	preload("res://data/unlocks/tartar_spike_shield.tres"),
+	preload("res://data/unlocks/mouth_mirror_shield.tres"),
+	preload("res://data/unlocks/cotton_roll_shield.tres"),
+	preload("res://data/unlocks/crown_shield.tres"),
+	preload("res://data/unlocks/rubber_dam_shield.tres"),
 ]
 
 
@@ -25,9 +31,11 @@ static func rule(id: StringName) -> WeaponUnlockData:
 	return null
 
 
-static func unlocked(id: StringName, progression: ProgressionStore) -> bool:
+## With `class_id`, a weapon that class always carries counts as open.
+static func unlocked(id: StringName, progression: ProgressionStore, class_id: StringName = &"") -> bool:
 	var entry := rule(id)
 	if entry == null: return true
+	if class_id != &"" and entry.open_for_class == class_id: return true
 	if entry.class_victory != &"": return str(entry.class_victory) in progression.class_victories
 	return int(progression.counters.get(str(entry.counter), 0)) >= entry.amount
 

@@ -865,7 +865,7 @@ func _show_setup_weapons() -> void:
 	for weapon in WeaponCatalog.starters_for(profile):
 		if not WeaponEligibility.starter(weapon, profile, setup.root_capacity): continue
 		options.append(weapon)
-		if not session.weapon_unlocked(weapon.id): locked[weapon.id] = WeaponUnlocks.requirement(weapon.id, session.progression_data)
+		if not session.weapon_unlocked(weapon.id, setup.class_id): locked[weapon.id] = WeaponUnlocks.requirement(weapon.id, session.progression_data)
 	setup.mark_reached(page)
 	setup_selector.show_preparation(setup, options, locked)
 	setup.weapon_id = setup_selector.selected_id
@@ -887,7 +887,7 @@ func _start_new_game(difficulty_id: StringName) -> void:
 
 
 func _launch_prepared_run(weapon: WeaponData) -> void:
-	if launching_run or setup == null or not WeaponCatalog.is_starter(weapon) or not session.weapon_unlocked(weapon.id) or not session.class_unlocked(setup.class_id) or not WeaponEligibility.starter(weapon, ClassCatalog.by_id(setup.class_id), setup.root_capacity):
+	if launching_run or setup == null or not WeaponCatalog.is_starter(weapon) or not session.weapon_unlocked(weapon.id, setup.class_id) or not session.class_unlocked(setup.class_id) or not WeaponEligibility.starter(weapon, ClassCatalog.by_id(setup.class_id), setup.root_capacity):
 		return
 	if not session.select_difficulty(setup.difficulty_id):
 		_show_difficulty()

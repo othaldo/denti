@@ -47,6 +47,8 @@ func launch(at: Vector2, aim: Vector2, projectile_speed: float, amount: float, p
 		halo_sprite.visible = false
 
 
+const ORIGIN_LOOKBACK := 64.0
+
 func _physics_process(delta: float) -> void:
 	var before := global_position
 	global_position += direction * speed * delta
@@ -58,8 +60,10 @@ func _physics_process(delta: float) -> void:
 		var hit_target := target
 		var hit_statuses := inflicted_statuses
 		var hit_damage := damage
+		# Origin behind the flight path: the side the projectile came from.
+		var origin := before - direction * ORIGIN_LOOKBACK
 		_retire()
-		hit_target.take_hit(hit_damage, hit_statuses, &"projectile")
+		hit_target.take_hit(hit_damage, hit_statuses, &"projectile", origin)
 		return
 	elif lifetime <= 0.0:
 		_retire()

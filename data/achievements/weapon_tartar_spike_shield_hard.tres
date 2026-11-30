@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"WEAPON_TARTAR_SPIKE_SHIELD_HARD"
+title = "Zahnsteinstachel: Silber"
+description = "Gewinne mit Zahnsteinstachel als Startwaffe auf Hard oder höher."
+category = &"weapons"
+stat = &"seal:tartar_spike_shield:silver"
+mode = 2
+goal = 1
+tier = 2
+icon_page = 2
+icon_index = 11
+art = &"weapon:tartar_spike_shield"

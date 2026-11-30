@@ -12,7 +12,7 @@ static func contains(weapon: WeaponData, tier: int, origin: Vector2, direction: 
 			var closest := Geometry2D.get_closest_point_to_segment(target, origin, origin + direction * reach)
 			var hit_radius := weapon.attack_width * 0.5 + radius
 			return closest.distance_squared_to(target) <= hit_radius * hit_radius
-		&"cone", &"sweep":
+		&"cone", &"sweep", &"bash":
 			# Include enemy circles touching a cone edge; large bosses stay hittable.
 			var distance := offset.length()
 			if distance <= radius:
