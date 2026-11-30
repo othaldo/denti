@@ -167,6 +167,32 @@ func _run() -> void:
 	finish_checks()
 
 
+## Integrated GPUs pay per shaded pixel: the floor, its variation and its light
+## are one pass, nothing is drawn under the opaque floor, and the dark shadow
+## pass of the edges skips the mass life shader.
+func _check_single_floor_pass(arena: DentiArena) -> void:
+	var floor_layer := arena.get_node("Floor") as CanvasItem
+	var floor_material := floor_layer.material as ShaderMaterial
+	check(floor_material != null and floor_material.shader == DentiArena.FLOOR_SHADER, "floor overlay is not baked into the floor pass")
+	var overlay := floor_material.get_shader_parameter("overlay") as Texture2D
+	check(overlay != null and overlay.get_width() >= int(arena.arena_size.x / DentiArena.OVERLAY_CELL), "floor overlay does not cover the arena")
+	check(arena.get_node("MassEdgeShadow").material == null, "the edge shadow runs the mass life shader")
+	var bands := DentiArena.VoidLayer._bands_around(Rect2(-100, -100, 1200, 900), Rect2(0, 0, 1000, 700))
+	var covered := 0.0
+	for band in bands:
+		check(not band.intersects(Rect2(0, 0, 1000, 700)), "void band reaches under the floor")
+		covered += band.get_area()
+	check(is_equal_approx(covered, 1200.0 * 900.0 - 1000.0 * 700.0), "void bands leave gaps around the floor")
+	# The light used to be a layer over the details; its tint must land on the
+	# same colour for a detail of the cell's mean colour.
+	var mean := Color(0.3, 0.35, 0.4)
+	var at := arena.arena_size * Vector2(0.9, 0.85)
+	var light := arena._light_at(at / arena.arena_size)
+	var expected := mean * (1.0 - light.a) + light * light.a
+	var tinted := mean * arena._light_tint(at, mean)
+	check(absf(tinted.r - expected.r) < 0.002 and absf(tinted.b - expected.b) < 0.002, "details lose the light they had under the old layer")
+
+
 ## The mass animates by colour; moments come and go but never touch the floor.
 func _check_ambient(arena: DentiArena) -> void:
 	var material := arena.get_node("MassEdges").material as ShaderMaterial
@@ -174,6 +200,7 @@ func _check_ambient(arena: DentiArena) -> void:
 	check(arena.material == null, "the floor must not run the mass life shader")
 	check(arena.get_node("Void").material == material, "surrounding mass does not share the mass life")
 	check(float(material.get_shader_parameter("sparkle")) == arena.theme.life_sparkle, "mass life ignores the theme values")
+	_check_single_floor_pass(arena)
 	var ambient := arena.ambient
 	var keep_out := ambient.floor_rect()
 	check(ambient.active() and ambient.get_child_count() == 0, "moments started without a reason")

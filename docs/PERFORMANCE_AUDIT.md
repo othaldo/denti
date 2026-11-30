@@ -37,6 +37,23 @@ Moduswahl im Menü startet wieder in voller Auflösung. Die FPS-Anzeige nennt ei
 abgesenkte Auflösung mit, z. B. „FPS 60 · 1105p". Am PC bleibt es bei der
 20-FPS-Regel.
 
+**Arena-Füllrate, 30.11.2026.** Integrierte Grafikchips sind bei hoher
+Auflösung durch die Zahl der schattierten Pixel begrenzt.
+`tools/benchmark_render_layers.gd` rendert die Arena in einen 16384 × 9216
+großen Puffer (etwa 18 4K-Bilder je Frame) und blendet eine Ebene nach der
+anderen aus. Vorher kosteten Dinge, die man nicht sieht, den Großteil der Zeit:
+die Void-Farbe unter dem deckenden Boden (~27 %), die Hell-/Dunkel-Variation
+(~20 %) und das Licht (~20 %) als eigene Vollbildebenen. Jetzt zeichnet die
+Void-Farbe nur noch neben dem Boden (bei gemalter Masse gar nicht), und
+Variation und Licht sind in eine kleine vorberechnete Textur gebacken, die der
+Bodenshader (`arena_floor.gdshader`) im selben Durchgang aufträgt. Deko auf dem
+Boden bekommt das Licht als Tönung, die für die mittlere Farbe jeder Zelle exakt
+dem alten Ergebnis entspricht. Der dunkle Schattendurchgang der Kanten läuft
+ohne den Masse-Shader. Ergebnis auf der RTX 4070 in diesem Maßstab: Arenamitte
+8,7–9,8 → 4,3–4,6 ms, Ecke mit Rand 10–12 → 5,8–6,6 ms.
+`tools/capture_arena_views.gd` speichert Vergleichsbilder; die Mitte weicht
+höchstens 3/255 ab.
+
 Das nutzt Godots [Viewport-Stretching](https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html#stretch-mode)
 zur Begrenzung der Pixelarbeit. Es kann insbesondere auf hochauflösenden
 Handybildschirmen helfen; die Darstellung wird dabei etwas weicher.

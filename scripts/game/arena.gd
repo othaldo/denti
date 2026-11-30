@@ -26,6 +26,11 @@ const VARIATION_CELL := 48.0
 const BOSS_MOOD_SECONDS := 1.2
 const SWAY_SHADER: Shader = preload("res://scripts/game/arena_sway.gdshader")
 const MASS_LIFE_SHADER := preload("res://scripts/game/arena_mass_life.gdshader")
+const FLOOR_SHADER := preload("res://scripts/game/arena_floor.gdshader")
+## World size of one texel of the baked floor overlay (variation and light).
+const OVERLAY_CELL := 16.0
+## Radius of the light in floor UV, from its centre to the vignette.
+const LIGHT_REACH := 0.62
 ## How far a deep boundary clump grows past the regular line, in object heights.
 const BOUNDARY_PUSH := 0.42
 ## Along-wall noise frequency: roughly one deep clump every few hundred units.
@@ -69,9 +74,16 @@ var details: Array[Dictionary] = []
 ## Boundary objects along the walls: foot position, angle, size, cell, row.
 var boundary: Array[Dictionary] = []
 var boss_mood := false
-var _variation: Texture2D
-var _light: Texture2D
+## Variation and light over the floor, premultiplied (FLOOR_SHADER).
+var _overlay: Texture2D
+var _light_gradient: Gradient
+## Mean colour per atlas cell (_cell_means), keyed by atlas texture.
+var _cell_mean_cache: Dictionary = {}
 var _void_layer: VoidLayer
+var _floor_layer: FloorLayer
+var _floor_material: ShaderMaterial
+## Shadow pass of the edges, without the mass life shader it does not need.
+var _edge_shadow_layer: EdgeLayer
 ## Broken mass edges, the only arena part that carries the mass life shader.
 var _edge_layer: EdgeLayer
 var _particles: CPUParticles2D
@@ -86,10 +98,24 @@ var _shadow: Texture2D
 ## mass life shader runs only where the mass is painted, never over the floor.
 class EdgeLayer extends Node2D:
 	var arena: DentiArena
+	var shadow := false
 
 	func _draw() -> void:
-		if arena.is_massive():
-			arena._draw_mass_edges(self)
+		if not arena.is_massive():
+			return
+		if shadow:
+			arena._draw_mass_edge_shadow(self)
+		else:
+			arena._draw_mass_edge_pass(self, Color.WHITE, 0.0)
+
+
+## The floor with variation and light baked into one shaded pass, behind the
+## arena's own drawing.
+class FloorLayer extends Node2D:
+	var arena: DentiArena
+
+	func _draw() -> void:
+		arena._draw_floor(self)
 
 
 ## Drawn behind the arena; redraws every frame only while its texture scrolls.
@@ -106,7 +132,7 @@ class VoidLayer extends Node2D:
 	func _draw() -> void:
 		var viewport_size := get_viewport_rect().size
 		var area := Rect2(-viewport_size, arena.arena_size + viewport_size * 2.0)
-		draw_rect(area, arena.void_color)
+		var floor_rect := Rect2(Vector2.ZERO, arena.arena_size)
 		if arena.theme != null and arena.theme.is_massive():
 			# The surrounding terrain is one painted mass, scaled to its world size.
 			var mass := arena.theme.tiled("mass")
@@ -117,13 +143,15 @@ class VoidLayer extends Node2D:
 			# The opaque floor hides everything inside the arena, so the mass is
 			# only drawn in the four bands around it; on weak GPUs every shaded
 			# pixel counts. Each band starts on the tile grid to keep the pattern.
-			var floor_rect := Rect2(Vector2.ZERO, arena.arena_size)
+			# The mass is opaque too, so no void colour goes underneath.
 			for band in _bands_around(area, floor_rect):
 				var start := origin + ((band.position - origin) / tile).floor() * tile
 				draw_texture_rect(mass, Rect2(start * factor, (band.end - start) * factor), true)
 			draw_set_transform(Vector2.ZERO)
 			_draw_falloff(area, 0.0, arena.theme.mass_far_shade, arena.theme.mass_falloff)
 			return
+		for band in _bands_around(area, floor_rect):
+			draw_rect(band, arena.void_color)
 		var texture := arena.theme.tiled("void") if arena.theme != null else null
 		if texture == null: return
 		var size := texture.get_size()
@@ -257,6 +285,19 @@ func _ready() -> void:
 	_void_layer.arena = self
 	_void_layer.show_behind_parent = true
 	add_child(_void_layer)
+	_floor_layer = FloorLayer.new()
+	_floor_layer.name = "Floor"
+	_floor_layer.arena = self
+	_floor_layer.show_behind_parent = true
+	_floor_material = ShaderMaterial.new()
+	_floor_material.shader = FLOOR_SHADER
+	_floor_layer.material = _floor_material
+	add_child(_floor_layer)
+	_edge_shadow_layer = EdgeLayer.new()
+	_edge_shadow_layer.name = "MassEdgeShadow"
+	_edge_shadow_layer.arena = self
+	_edge_shadow_layer.shadow = true
+	add_child(_edge_shadow_layer)
 	_edge_layer = EdgeLayer.new()
 	_edge_layer.name = "MassEdges"
 	_edge_layer.arena = self
@@ -297,8 +338,8 @@ func _resize() -> void:
 
 func _redraw() -> void:
 	queue_redraw()
-	if _void_layer != null: _void_layer.queue_redraw()
-	if _edge_layer != null: _edge_layer.queue_redraw()
+	for layer: CanvasItem in [_void_layer, _floor_layer, _edge_shadow_layer, _edge_layer]:
+		if layer != null: layer.queue_redraw()
 
 
 ## Deterministic layout for the current theme, size and seed.
@@ -316,8 +357,7 @@ func _rebuild() -> void:
 		_place_props(rng)
 		_place_details(rng)
 		_place_boundary(rng)
-	_variation = _variation_texture(rng.randi())
-	_light = _light_texture()
+	_overlay = ImageTexture.create_from_image(_overlay_image(rng.randi()))
 	_sync_boundary()
 	if ambient != null: ambient.rebuild(_ambient_motion_allowed())
 	_apply_mass_life()
@@ -605,7 +645,27 @@ static func _shuffle(values: Array, rng: RandomNumberGenerator) -> void:
 		values[swap] = held
 
 
-func _variation_texture(noise_seed: int) -> Texture2D:
+## Variation and light over the floor as one premultiplied image. Two blended
+## layers collapse into one, so the floor shader draws them in its own pass.
+func _overlay_image(noise_seed: int) -> Image:
+	var size := Vector2i((arena_size / OVERLAY_CELL).ceil()).max(Vector2i.ONE)
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var variation := _variation_image(noise_seed)
+	if variation != null:
+		variation.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+	_light_gradient = _make_light_gradient()
+	for y in size.y:
+		for x in size.x:
+			var under := variation.get_pixel(x, y) if variation != null else Color(0, 0, 0, 0)
+			var light := _light_at((Vector2(x, y) + Vector2.ONE * 0.5) / Vector2(size))
+			var alpha := 1.0 - (1.0 - under.a) * (1.0 - light.a)
+			var color := Color(under.r, under.g, under.b) * under.a * (1.0 - light.a) + Color(light.r, light.g, light.b) * light.a
+			image.set_pixel(x, y, Color(color.r, color.g, color.b, alpha))
+	return image
+
+
+## Large-scale light/dark variation against visible tiling, one texel per cell.
+func _variation_image(noise_seed: int) -> Image:
 	var strength := theme.variation if theme != null else 0.0
 	if strength <= 0.0: return null
 	var noise := FastNoiseLite.new()
@@ -617,23 +677,60 @@ func _variation_texture(noise_seed: int) -> Texture2D:
 		for x in cells.x:
 			var value := noise.get_noise_2d(x, y)
 			image.set_pixel(x, y, Color(1, 1, 1, value * strength) if value > 0.0 else Color(0, 0, 0, -value * strength * 1.2))
-	return ImageTexture.create_from_image(image)
+	return image
 
 
-func _light_texture() -> Texture2D:
+## Warm light in the room, darkening towards the walls.
+func _make_light_gradient() -> Gradient:
 	if theme == null: return null
 	var gradient := Gradient.new()
 	gradient.set_color(0, theme.light_color)
 	gradient.set_color(1, Color(0, 0, 0, theme.vignette))
 	gradient.add_point(0.45, Color(theme.light_color, theme.light_color.a * 0.4))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = theme.light_center
-	texture.fill_to = theme.light_center + Vector2(0.62, 0.0)
-	texture.width = 256
-	texture.height = 256
-	return texture
+	return gradient
+
+
+## Light colour (straight alpha) at `uv` across the floor (0..1 per axis).
+func _light_at(uv: Vector2) -> Color:
+	if _light_gradient == null: return Color(0, 0, 0, 0)
+	return _light_gradient.sample(clampf(uv.distance_to(theme.light_center) / LIGHT_REACH, 0.0, 1.0))
+
+
+## The light as a multiplier for a piece drawn over it (details, landmarks).
+## The light blends towards its colour, which a multiplier can only match for
+## one colour: the piece's mean colour, so its pixels land where they did when
+## the light was a layer on top.
+func _light_tint(at: Vector2, mean: Color) -> Color:
+	var light := _light_at(at / arena_size)
+	var tint := Color(1, 1, 1)
+	for channel in 3:
+		tint[channel] = 1.0 - light.a + light[channel] * light.a / maxf(mean[channel], 0.05)
+	return tint
+
+
+## Alpha-weighted mean colour of each cell of `atlas`, computed once per atlas.
+func _cell_means(atlas: Texture2D, grid: Vector2i) -> Array[Color]:
+	if _cell_mean_cache.has(atlas):
+		return _cell_mean_cache[atlas]
+	var means: Array[Color] = []
+	var image := atlas.get_image()
+	if image != null and image.is_compressed():
+		image.decompress()
+	for cell in grid.x * grid.y:
+		var mean := Color(1, 1, 1)
+		if image != null:
+			var piece := image.get_region(Rect2i(ArenaTheme.cell(atlas, grid, cell)))
+			piece.resize(16, 16, Image.INTERPOLATE_BILINEAR)
+			var sum := Color(0, 0, 0, 0)
+			for y in 16:
+				for x in 16:
+					var pixel := piece.get_pixel(x, y)
+					sum += Color(pixel.r * pixel.a, pixel.g * pixel.a, pixel.b * pixel.a, pixel.a)
+			if sum.a > 0.0:
+				mean = Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a)
+		means.append(mean)
+	_cell_mean_cache[atlas] = means
+	return means
 
 
 func _configure_particles() -> void:
@@ -668,21 +765,15 @@ func _configure_particles() -> void:
 
 
 func _draw() -> void:
-	var floor_rect := Rect2(Vector2.ZERO, arena_size)
-	_draw_floor(floor_rect)
-	if _variation != null:
-		draw_texture_rect(_variation, floor_rect, false)
-	_draw_atlas_items(theme.texture("details") if theme != null else null, ArenaTheme.DETAIL_GRID, details, theme.detail_tint if theme != null else Color.WHITE)
+	# The floor with variation and light is its own layer (FloorLayer). Pieces
+	# on it carry the light as a tint instead of a full-screen layer on top.
+	_draw_atlas_items(theme.texture("details") if theme != null else null, ArenaTheme.DETAIL_GRID, details, theme.detail_tint if theme != null else Color.WHITE, true)
 	if is_massive():
 		# One painted terrain: no landmarks, decals or loose objects.
-		if _light != null:
-			draw_texture_rect(_light, floor_rect, false)
-		# The edges follow in their own layer (EdgeLayer).
+		# The edges follow in their own layers (EdgeLayer).
 		return
-	_draw_atlas_items(theme.texture("landmarks") if theme != null else null, ArenaTheme.LANDMARK_GRID, landmarks)
-	_draw_atlas_items(theme.texture("decals") if theme != null else null, ArenaTheme.DECAL_GRID, decals)
-	if _light != null:
-		draw_texture_rect(_light, floor_rect, false)
+	_draw_atlas_items(theme.texture("landmarks") if theme != null else null, ArenaTheme.LANDMARK_GRID, landmarks, Color.WHITE, true)
+	_draw_atlas_items(theme.texture("decals") if theme != null else null, ArenaTheme.DECAL_GRID, decals, Color.WHITE, true)
 	if has_boundary():
 		_draw_boundary_shadows()
 		return
@@ -694,10 +785,9 @@ func _draw() -> void:
 ## The broken edge of the surrounding mass. Strips tile along each wall; the
 ## bottom and right walls use mirrored copies. The opaque part covers the wall
 ## band, the irregular line with its dark rim reaches `edge_reach` into the room.
-func _draw_mass_edges(canvas: CanvasItem) -> void:
+func _draw_mass_edge_shadow(canvas: CanvasItem) -> void:
 	if theme.edge_shadow > 0.0:
 		_draw_mass_edge_pass(canvas, Color(0, 0, 0, theme.edge_shadow), theme.edge_shadow_offset)
-	_draw_mass_edge_pass(canvas, Color.WHITE, 0.0)
 
 
 ## One pass over all edge strips and corners. The shadow pass is dark and
@@ -810,27 +900,42 @@ func _draw_strip(canvas: CanvasItem, texture: Texture2D, origin: Vector2, mirror
 		at += segment
 
 
-func _draw_floor(floor_rect: Rect2) -> void:
+## Draws the floor onto `canvas` (FloorLayer) and points its shader at the part
+## of the floor UV the overlay covers.
+func _draw_floor(canvas: CanvasItem) -> void:
+	var floor_rect := Rect2(Vector2.ZERO, arena_size)
 	var tile := theme.tiled("floor") if theme != null else null
+	_floor_material.set_shader_parameter("overlay", _overlay)
 	if tile == null:
 		var texture_size := floor_texture.get_size()
 		var cover_scale := maxf(arena_size.x / texture_size.x, arena_size.y / texture_size.y)
-		var source_size := arena_size / cover_scale
-		draw_texture_rect_region(floor_texture, floor_rect, Rect2((texture_size - source_size) / 2.0, source_size))
+		var source := Rect2((texture_size - arena_size / cover_scale) / 2.0, arena_size / cover_scale)
+		_floor_material.set_shader_parameter("overlay_origin", source.position / texture_size)
+		_floor_material.set_shader_parameter("overlay_span", source.size / texture_size)
+		canvas.draw_texture_rect_region(floor_texture, floor_rect, source)
 		return
 	var factor := tile.get_width() / theme.floor_world_size
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / factor)
-	draw_texture_rect(tile, Rect2(Vector2.ZERO, arena_size * factor), true)
-	draw_set_transform(Vector2.ZERO)
+	# A tiled rect runs its UV from 0 to (drawn size / texture size).
+	_floor_material.set_shader_parameter("overlay_origin", Vector2.ZERO)
+	_floor_material.set_shader_parameter("overlay_span", arena_size * factor / tile.get_size())
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / factor)
+	canvas.draw_texture_rect(tile, Rect2(Vector2.ZERO, arena_size * factor), true)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
-func _draw_atlas_items(atlas: Texture2D, grid: Vector2i, items: Array[Dictionary], tint: Color = Color.WHITE) -> void:
+func _draw_atlas_items(atlas: Texture2D, grid: Vector2i, items: Array[Dictionary], tint: Color = Color.WHITE, lit: bool = false) -> void:
 	if atlas == null: return
+	var means: Array[Color] = []
+	if lit:
+		means = _cell_means(atlas, grid)
 	for item in items:
 		var source := ArenaTheme.cell(atlas, grid, int(item.cell))
 		var size := float(item.size)
+		var color := Color(tint, tint.a * float(item.get("alpha", 1.0)))
+		if lit:
+			color *= _light_tint(item.at, Color(tint, 1.0) * means[int(item.cell)])
 		draw_set_transform(item.at, float(item.angle))
-		draw_texture_rect_region(atlas, Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), source, Color(tint, tint.a * float(item.get("alpha", 1.0))))
+		draw_texture_rect_region(atlas, Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), source, color)
 	draw_set_transform(Vector2.ZERO)
 
 
