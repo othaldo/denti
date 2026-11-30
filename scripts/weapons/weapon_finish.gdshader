@@ -5,6 +5,13 @@ shader_type canvas_item;
 
 uniform int mode = 1;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
+// In fragment() COLOR already holds texture x modulate; sampling TEXTURE again
+// needs the plain vertex colour, or the image is multiplied in twice (too dark).
+varying vec4 vertex_color;
+
+void vertex() {
+	vertex_color = COLOR;
+}
 
 float luminance(vec3 color) {
 	return dot(color, vec3(0.299, 0.587, 0.114));
@@ -61,5 +68,5 @@ void fragment() {
 		color += vec3(1.0, 0.97, 0.85) * twinkle * 0.8 * base.a;
 	}
 	vec4 result = vec4(mix(base.rgb, color, strength), base.a);
-	COLOR = result * COLOR;
+	COLOR = result * vertex_color;
 }

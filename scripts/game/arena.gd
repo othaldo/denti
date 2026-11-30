@@ -72,12 +72,24 @@ var boss_mood := false
 var _variation: Texture2D
 var _light: Texture2D
 var _void_layer: VoidLayer
+## Broken mass edges, the only arena part that carries the mass life shader.
+var _edge_layer: EdgeLayer
 var _particles: CPUParticles2D
 var _mood_tween: Tween
 var _camera: Camera2D
 var _boundary_layer: Node2D
 var _sway_materials: Dictionary = {}
 var _shadow: Texture2D
+
+
+## The broken mass edges in front of the floor. A layer of its own so the
+## mass life shader runs only where the mass is painted, never over the floor.
+class EdgeLayer extends Node2D:
+	var arena: DentiArena
+
+	func _draw() -> void:
+		if arena.is_massive():
+			arena._draw_mass_edges(self)
 
 
 ## Drawn behind the arena; redraws every frame only while its texture scrolls.
@@ -102,7 +114,13 @@ class VoidLayer extends Node2D:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / factor)
 			var tile := Vector2.ONE * arena.theme.mass_world_size
 			var origin := area.position.snapped(tile) - tile + offset
-			draw_texture_rect(mass, Rect2(origin * factor, (area.end - origin + tile) * factor), true)
+			# The opaque floor hides everything inside the arena, so the mass is
+			# only drawn in the four bands around it; on weak GPUs every shaded
+			# pixel counts. Each band starts on the tile grid to keep the pattern.
+			var floor_rect := Rect2(Vector2.ZERO, arena.arena_size)
+			for band in _bands_around(area, floor_rect):
+				var start := origin + ((band.position - origin) / tile).floor() * tile
+				draw_texture_rect(mass, Rect2(start * factor, (band.end - start) * factor), true)
 			draw_set_transform(Vector2.ZERO)
 			_draw_falloff(area, 0.0, arena.theme.mass_far_shade, arena.theme.mass_falloff)
 			return
@@ -112,6 +130,23 @@ class VoidLayer extends Node2D:
 		var start := area.position.snapped(size) - size + offset
 		draw_texture_rect(texture, Rect2(start, area.end - start + size), true)
 		_draw_falloff(area, arena.theme.void_near_shade, arena.theme.void_far_shade, arena.theme.void_falloff)
+
+	## Top, bottom, left and right parts of `area` outside `hole`.
+	static func _bands_around(area: Rect2, hole: Rect2) -> Array[Rect2]:
+		var bands: Array[Rect2] = []
+		var inner := area.intersection(hole)
+		if inner.size.x <= 0.0 or inner.size.y <= 0.0:
+			bands.append(area)
+			return bands
+		for band in [
+			Rect2(area.position, Vector2(area.size.x, inner.position.y - area.position.y)),
+			Rect2(Vector2(area.position.x, inner.end.y), Vector2(area.size.x, area.end.y - inner.end.y)),
+			Rect2(Vector2(area.position.x, inner.position.y), Vector2(inner.position.x - area.position.x, inner.size.y)),
+			Rect2(Vector2(inner.end.x, inner.position.y), Vector2(area.end.x - inner.end.x, inner.size.y)),
+		]:
+			if band.size.x > 0.0 and band.size.y > 0.0:
+				bands.append(band)
+		return bands
 
 	## The surroundings sink into darkness away from the walls, so the arena reads
 	## as a raised clearing and the mass gains depth.
@@ -222,6 +257,10 @@ func _ready() -> void:
 	_void_layer.arena = self
 	_void_layer.show_behind_parent = true
 	add_child(_void_layer)
+	_edge_layer = EdgeLayer.new()
+	_edge_layer.name = "MassEdges"
+	_edge_layer.arena = self
+	add_child(_edge_layer)
 	_boundary_layer = Node2D.new()
 	_boundary_layer.name = "Boundary"
 	add_child(_boundary_layer)
@@ -259,6 +298,7 @@ func _resize() -> void:
 func _redraw() -> void:
 	queue_redraw()
 	if _void_layer != null: _void_layer.queue_redraw()
+	if _edge_layer != null: _edge_layer.queue_redraw()
 
 
 ## Deterministic layout for the current theme, size and seed.
@@ -300,7 +340,9 @@ func _apply_mass_life() -> void:
 		shader_material.set_shader_parameter("sparkle", theme.life_sparkle)
 		shader_material.set_shader_parameter("sway_key", theme.life_sway_key)
 		shader_material.set_shader_parameter("sway", theme.life_sway)
-	self.material = shader_material
+	# Only the mass gets the shader: running it over the floor and its overlays
+	# halved the frame rate on integrated GPUs.
+	if _edge_layer != null: _edge_layer.material = shader_material
 	if _void_layer != null: _void_layer.material = shader_material
 
 
@@ -635,7 +677,7 @@ func _draw() -> void:
 		# One painted terrain: no landmarks, decals or loose objects.
 		if _light != null:
 			draw_texture_rect(_light, floor_rect, false)
-		_draw_mass_edges()
+		# The edges follow in their own layer (EdgeLayer).
 		return
 	_draw_atlas_items(theme.texture("landmarks") if theme != null else null, ArenaTheme.LANDMARK_GRID, landmarks)
 	_draw_atlas_items(theme.texture("decals") if theme != null else null, ArenaTheme.DECAL_GRID, decals)
@@ -652,15 +694,15 @@ func _draw() -> void:
 ## The broken edge of the surrounding mass. Strips tile along each wall; the
 ## bottom and right walls use mirrored copies. The opaque part covers the wall
 ## band, the irregular line with its dark rim reaches `edge_reach` into the room.
-func _draw_mass_edges() -> void:
+func _draw_mass_edges(canvas: CanvasItem) -> void:
 	if theme.edge_shadow > 0.0:
-		_draw_mass_edge_pass(Color(0, 0, 0, theme.edge_shadow), theme.edge_shadow_offset)
-	_draw_mass_edge_pass(Color.WHITE, 0.0)
+		_draw_mass_edge_pass(canvas, Color(0, 0, 0, theme.edge_shadow), theme.edge_shadow_offset)
+	_draw_mass_edge_pass(canvas, Color.WHITE, 0.0)
 
 
 ## One pass over all edge strips and corners. The shadow pass is dark and
 ## pushed into the room, so only the part beyond the silhouette stays visible.
-func _draw_mass_edge_pass(tint: Color, shift: float) -> void:
+func _draw_mass_edge_pass(canvas: CanvasItem, tint: Color, shift: float) -> void:
 	var depth := theme.edge_depth
 	var inner_line := WALL_WIDTH + depth * theme.edge_reach + shift
 	var pad := depth
@@ -675,24 +717,24 @@ func _draw_mass_edge_pass(tint: Color, shift: float) -> void:
 	var length_y := arena_size.y - side_start * 2.0
 	var length_x := arena_size.x + pad * 2.0
 	# Side strips end under the horizontal ones, which are drawn on top.
-	_draw_strip(vertical, Vector2(inner_line - depth, side_start), Vector2.ONE, length_y, true, false, tint)
+	_draw_strip(canvas, vertical, Vector2(inner_line - depth, side_start), Vector2.ONE, length_y, true, false, tint)
 	if right != null:
-		_draw_strip(right, Vector2(arena_size.x - inner_line, side_start), Vector2.ONE, length_y, true, true, tint)
+		_draw_strip(canvas, right, Vector2(arena_size.x - inner_line, side_start), Vector2.ONE, length_y, true, true, tint)
 	else:
-		_draw_strip(vertical, Vector2(arena_size.x - inner_line + depth, side_start), Vector2(-1.0, 1.0), length_y, true, false, tint)
-	_draw_strip(horizontal, Vector2(-pad, inner_line - depth), Vector2.ONE, length_x, false, false, tint)
+		_draw_strip(canvas, vertical, Vector2(arena_size.x - inner_line + depth, side_start), Vector2(-1.0, 1.0), length_y, true, false, tint)
+	_draw_strip(canvas, horizontal, Vector2(-pad, inner_line - depth), Vector2.ONE, length_x, false, false, tint)
 	if bottom != null:
-		_draw_strip(bottom, Vector2(-pad, arena_size.y - inner_line), Vector2.ONE, length_x, false, true, tint)
+		_draw_strip(canvas, bottom, Vector2(-pad, arena_size.y - inner_line), Vector2.ONE, length_x, false, true, tint)
 	else:
-		_draw_strip(horizontal, Vector2(-pad, arena_size.y - inner_line + depth), Vector2(1.0, -1.0), length_x, false, false, tint)
-	_draw_mass_corners(inner_line, depth, tint)
-	draw_set_transform(Vector2.ZERO)
+		_draw_strip(canvas, horizontal, Vector2(-pad, arena_size.y - inner_line + depth), Vector2(1.0, -1.0), length_x, false, false, tint)
+	_draw_mass_corners(canvas, inner_line, depth, tint)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## Inner corners of the floor, painted as one piece: the mass in the upper left,
 ## the broken edge curving around the corner. Bottom corners use their own art
 ## when present so nothing hangs upside down.
-func _draw_mass_corners(inner_line: float, depth: float, tint: Color) -> void:
+func _draw_mass_corners(canvas: CanvasItem, inner_line: float, depth: float, tint: Color) -> void:
 	var top := theme.texture("edge_corner")
 	if top == null: return
 	var bottom := theme.texture("edge_corner_b")
@@ -701,23 +743,23 @@ func _draw_mass_corners(inner_line: float, depth: float, tint: Color) -> void:
 	var far_x := arena_size.x - inner_line + size.x
 	var far_y := arena_size.y - inner_line + size.y
 	for corner in [[Vector2(near, near), Vector2.ONE, top], [Vector2(far_x, near), Vector2(-1, 1), top]]:
-		draw_set_transform(corner[0], 0.0, corner[1])
-		_draw_faded_piece(corner[2], size, false, tint)
+		canvas.draw_set_transform(corner[0], 0.0, corner[1])
+		_draw_faded_piece(canvas, corner[2], size, false, tint)
 	if bottom != null:
 		# Painted as the lower-left corner: floor up and to the right, mass below left.
 		for corner in [[Vector2(near, arena_size.y - inner_line), Vector2.ONE], [Vector2(far_x, arena_size.y - inner_line), Vector2(-1, 1)]]:
-			draw_set_transform(corner[0], 0.0, corner[1])
-			_draw_faded_piece(bottom, size, true, tint)
+			canvas.draw_set_transform(corner[0], 0.0, corner[1])
+			_draw_faded_piece(canvas, bottom, size, true, tint)
 	else:
 		for corner in [[Vector2(near, far_y), Vector2(1, -1)], [Vector2(far_x, far_y), Vector2(-1, -1)]]:
-			draw_set_transform(corner[0], 0.0, corner[1])
-			_draw_faded_piece(top, size, false, tint)
+			canvas.draw_set_transform(corner[0], 0.0, corner[1])
+			_draw_faded_piece(canvas, top, size, false, tint)
 
 
 ## A corner piece whose two outer sides fade into the mass behind it. For the
 ## top-left piece these are the top and left sides; `bottom_piece` means the
 ## lower-left piece, whose outer sides are the bottom and left ones.
-func _draw_faded_piece(texture: Texture2D, size: Vector2, bottom_piece: bool, tint: Color = Color.WHITE) -> void:
+func _draw_faded_piece(canvas: CanvasItem, texture: Texture2D, size: Vector2, bottom_piece: bool, tint: Color = Color.WHITE) -> void:
 	var stops := [0.0, EDGE_FADE / EDGE_CORNER_SCALE, 1.0]
 	for row in 2:
 		for column in 2:
@@ -731,7 +773,7 @@ func _draw_faded_piece(texture: Texture2D, size: Vector2, bottom_piece: bool, ti
 				uvs.append(Vector2(u, v))
 				var outer := corner.x == 0 or (corner.y == 0 if not bottom_piece else corner.y == 2)
 				colors.append(Color(tint, 0.0) if outer else tint)
-			draw_polygon(points, colors, uvs, texture)
+			canvas.draw_polygon(points, colors, uvs, texture)
 
 
 ## Repeats an edge strip along the wall only. Repeating it across the wall too
@@ -739,7 +781,7 @@ func _draw_faded_piece(texture: Texture2D, size: Vector2, bottom_piece: bool, ti
 ## outer side fades out, so the strip melts into the mass behind it instead of
 ## showing a seam. `reversed`: the mass side is at the far end of the image
 ## (dedicated bottom and right strips).
-func _draw_strip(texture: Texture2D, origin: Vector2, mirror: Vector2, length: float, vertical: bool, reversed: bool = false, tint: Color = Color.WHITE) -> void:
+func _draw_strip(canvas: CanvasItem, texture: Texture2D, origin: Vector2, mirror: Vector2, length: float, vertical: bool, reversed: bool = false, tint: Color = Color.WHITE) -> void:
 	var depth := theme.edge_depth
 	var image_depth := float(texture.get_width() if vertical else texture.get_height())
 	var segment := float(texture.get_height() if vertical else texture.get_width()) * depth / image_depth
@@ -751,7 +793,7 @@ func _draw_strip(texture: Texture2D, origin: Vector2, mirror: Vector2, length: f
 	if reversed:
 		stops = [0.0, 1.0 - EDGE_FADE, 1.0]
 		alphas = [solid, solid, clear]
-	draw_set_transform(origin, 0.0, mirror)
+	canvas.draw_set_transform(origin, 0.0, mirror)
 	var at := 0.0
 	while at < length:
 		for band in 2:
@@ -764,7 +806,7 @@ func _draw_strip(texture: Texture2D, origin: Vector2, mirror: Vector2, length: f
 				var across := corner.y * depth
 				points.append(Vector2(across, along) if vertical else Vector2(along, across))
 				uvs.append(Vector2(corner.y, corner.x) if vertical else Vector2(corner.x, corner.y))
-			draw_polygon(points, PackedColorArray([alphas[band], alphas[band], alphas[band + 1], alphas[band + 1]]), uvs, texture)
+			canvas.draw_polygon(points, PackedColorArray([alphas[band], alphas[band], alphas[band + 1], alphas[band + 1]]), uvs, texture)
 		at += segment
 
 

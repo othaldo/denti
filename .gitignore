@@ -65,3 +65,7 @@ Denti.pck
 
 # Painted mastery seals remain crisp at selection-card scale.
 !assets/ui/weapon_mastery_badges.png.import
+
+# Painted arena floor and mass are drawn scaled down; mipmaps keep that cheap on integrated GPUs.
+!assets/environment/themes/*/floor.png.import
+!assets/environment/themes/*/mass.png.import

@@ -123,6 +123,9 @@ const PARTICLE_CELLS := 5
 @export var particle_color := Color(1.0, 1.0, 1.0, 0.7)
 @export var particle_amount := 0
 
+## Tiled parts imported with mipmaps.
+const MIPMAPPED := ["floor", "mass"]
+
 var _textures: Dictionary = {}
 
 
@@ -153,6 +156,10 @@ func tiled(part: String) -> Texture2D:
 			repeating = CanvasTexture.new()
 			repeating.diffuse_texture = source
 			repeating.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			# Floor and mass are painted larger than they are drawn; mipmaps keep
+			# the scaled-down sampling cheap on integrated GPUs (imported with them).
+			if part in MIPMAPPED:
+				repeating.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_textures[key] = repeating
 	return _textures[key]
 

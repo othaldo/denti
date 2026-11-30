@@ -2,6 +2,16 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.12.1 — 30.11.2026
+
+- **Flüssiger im Browser auf schwächeren Rechnern:** Der Effekt-Shader der gemalten Arenen lief über das ganze Bild, auch über den Boden, und die Randmasse wurde unter dem Boden mitgezeichnet. Er läuft jetzt nur noch auf dem Rand, die Masse nur noch um den Boden herum, und Boden und Masse haben Mipmaps. Integrierte Grafikchips erreichen wieder deutlich höhere Bildraten.
+
+- **Musik ohne Aussetzer im Browser:** Die gestreamte Musik bekommt im Web einen größeren Puffer und reißt bei kurzen Rucklern nicht mehr ab. Die Musik wird jetzt gestreamt statt bei jedem Wechsel komplett dekodiert.
+
+- **Arenen wieder so hell wie gemalt:** Ein Shader-Fehler hat Boden und Randmasse der Story-Arenen stark abgedunkelt; dasselbe galt für Waffen-Finishes und schwankende Randobjekte.
+
+- **Shop-Rerolls skalieren mit der Welle:** Der erste Reroll kostet 2 + Welle/2, jeder weitere im selben Shop ein Drittel der Welle mehr (mindestens 1). Späte Shops lassen sich nicht mehr fast gratis durchwürfeln.
+
 ## 0.12.0 — 29.11.2026
 
 - **Run-Berichte für das Balancing:** Jeder beendete Run hält fest, was wann gekauft, verworfen, verzaubert und gewählt wurde, wie knapp jede Welle war (tiefstes HP, Momente unter 25 %), wovon Denti getroffen wurde (Kontakt, Ansturm, Projektile, Boss- und Elite-Angriffe, Status) und wie gespielt wurde (Bewegung, Rand, Nähe zu Gegnern). Der Bericht nennt auch, was Denti am Ende erwischt hat. [Details](docs/RUN_REPORTS.md).

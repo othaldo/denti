@@ -169,8 +169,9 @@ func _run() -> void:
 
 ## The mass animates by colour; moments come and go but never touch the floor.
 func _check_ambient(arena: DentiArena) -> void:
-	var material := arena.material as ShaderMaterial
+	var material := arena.get_node("MassEdges").material as ShaderMaterial
 	check(material != null and material.shader == DentiArena.MASS_LIFE_SHADER, "massive arena has no mass life")
+	check(arena.material == null, "the floor must not run the mass life shader")
 	check(arena.get_node("Void").material == material, "surrounding mass does not share the mass life")
 	check(float(material.get_shader_parameter("sparkle")) == arena.theme.life_sparkle, "mass life ignores the theme values")
 	var ambient := arena.ambient
@@ -192,13 +193,13 @@ func _check_ambient(arena: DentiArena) -> void:
 	var reduced: bool = session.reduced_ui_motion
 	session.reduced_ui_motion = true
 	arena.set_story_chapter(StoryCatalog.CHAPTERS[0])
-	check(arena.material == null and ambient.moment_count() == 0, "reduced motion keeps the mass moving")
+	check(arena.get_node("MassEdges").material == null and ambient.moment_count() == 0, "reduced motion keeps the mass moving")
 	session.reduced_ui_motion = reduced
 	# Without the atlas there are no moments; the mass still lives.
 	var atlas: Texture2D = arena.theme._textures["ambient"]
 	arena.theme._textures["ambient"] = null
 	arena.set_story_chapter(StoryCatalog.CHAPTERS[0])
 	check(not ambient.active() and not ambient.spawn_moment(Rect2(Vector2.ZERO, arena.arena_size).grow(160.0)), "moments without art")
-	check(arena.material != null, "mass life needs the moment atlas")
+	check(arena.get_node("MassEdges").material != null, "mass life needs the moment atlas")
 	arena.theme._textures["ambient"] = atlas
 	await process_frame

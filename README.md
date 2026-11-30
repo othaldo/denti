@@ -113,6 +113,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.12.1** – Hotfix: bessere Browser-Bildrate auf integrierten Grafikchips, Musik ohne Aussetzer, Arenen wieder in ihrer gemalten Helligkeit, Rerolls skalieren mit der Welle.
 - **0.12.0** – Run-Berichte mit Entscheidungen, knappen Momenten, Trefferquellen und Bewegung; freiwilliges Senden an die Entwicklung für Balance-Auswertungen.
 - **0.11.0** – Story-Arenen, Build-Items mit fremden Nachteilen, Waffenränge und 204 Achievements, Frostwächter und Spültechniker überarbeitet, Dash auf der Leertaste.
 - **0.10.0** – Laufanimation in acht Richtungen, Elementpflanzen des Kräuterzahns, neuer Soundtrack, PC-Anzeigeeinstellungen.

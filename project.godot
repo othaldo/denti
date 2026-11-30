@@ -15,13 +15,14 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Denti: Divine Dentistry"
-config/version="0.12.0"
+config/version="0.12.1"
 run/main_scene="res://scenes/ui/game_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [audio]
 
 buses/default_bus_layout="res://assets/audio/audio_buses.tres"
+driver/output_latency.web=100
 
 [autoload]
 

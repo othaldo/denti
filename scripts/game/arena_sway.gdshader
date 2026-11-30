@@ -15,8 +15,12 @@ uniform float height = 512.0;
 // Scenery mute: share of grey mixed in, then a multiplicative tint.
 uniform float desaturate = 0.0;
 uniform vec4 tint : source_color = vec4(1.0);
+// In fragment() COLOR already holds texture x modulate; sampling TEXTURE again
+// needs the plain vertex colour, or the image is multiplied in twice (too dark).
+varying vec4 vertex_color;
 
 void vertex() {
+	vertex_color = COLOR;
 	// Bodies are pivoted at their foot: higher vertices have more negative y.
 	float rise = clamp(-VERTEX.y / height, 0.0, 1.0);
 	float bend = clamp((rise - knee) / (1.0 - knee), 0.0, 1.0);
@@ -27,7 +31,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 color = texture(TEXTURE, UV) * COLOR;
+	vec4 color = texture(TEXTURE, UV) * vertex_color;
 	float grey = dot(color.rgb, vec3(0.299, 0.587, 0.114));
 	color.rgb = mix(color.rgb, vec3(grey), desaturate) * tint.rgb;
 	COLOR = color;
