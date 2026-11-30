@@ -35,6 +35,14 @@ var player: AudioStreamPlayer
 var outgoing: AudioStreamPlayer
 var _outgoing_cue: StringName = &""
 var _positions: Dictionary[StringName, float] = {}
+## Every track loaded once and kept. On the Web each stream object is decoded
+## into a browser sample the first time it plays; a fresh load would register
+## (and keep) another full copy on every cue switch.
+var _streams: Dictionary[StringName, AudioStream] = {}
+## Web samples report no playback position, so each deck keeps its own clock:
+## the track position it started at and when (Time.get_ticks_usec()).
+var _deck_start_position: Dictionary[AudioStreamPlayer, float] = {}
+var _deck_start_usec: Dictionary[AudioStreamPlayer, int] = {}
 var _under_dialogue := false
 var _fade_elapsed := FADE_DURATION
 var _outgoing_fade_duration := FADE_DURATION
@@ -134,9 +142,12 @@ func _switch_to(cue: StringName) -> void:
 		_remember_position(player, replaced_cue)
 		_release(player)
 		if cue != &"":
-			player.stream = load(CUES[cue]) as AudioStreamOggVorbis
+			player.stream = _stream_for(cue)
 			player.volume_db = SILENT_DB
-			player.play(_positions.get(cue, 0.0))
+			var from: float = _positions.get(cue, 0.0)
+			player.play(from)
+			_deck_start_position[player] = from
+			_deck_start_usec[player] = Time.get_ticks_usec()
 	current_cue = cue
 	_begin_fade(release_time)
 
@@ -151,11 +162,32 @@ func _begin_fade(release_time: float) -> void:
 func _make_player() -> AudioStreamPlayer:
 	var deck := AudioStreamPlayer.new()
 	deck.bus = BUS
-	# Web defaults to sample playback, which decodes a whole track into a browser
-	# audio buffer on every switch; long crossfaded music must stream instead.
-	deck.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	deck.playback_type = playback_type()
 	add_child(deck)
 	return deck
+
+
+## The Web build has no audio thread: streamed music is decoded and mixed on
+## the main thread between frames and crackles as soon as frames run long.
+## Browser samples play on the browser's own audio thread instead. Desktop
+## mixes on its own thread and streams.
+static func playback_type() -> AudioServer.PlaybackType:
+	return AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
+
+
+func _stream_for(cue: StringName) -> AudioStream:
+	if not _streams.has(cue):
+		_streams[cue] = load(CUES[cue]) as AudioStream
+	return _streams[cue]
+
+
+## Position in the track the deck plays, looping like the track does.
+func playback_position(deck: AudioStreamPlayer) -> float:
+	if deck.playback_type != AudioServer.PLAYBACK_TYPE_SAMPLE or not _deck_start_usec.has(deck):
+		return deck.get_playback_position()
+	var position: float = _deck_start_position[deck] + float(Time.get_ticks_usec() - _deck_start_usec[deck]) / 1000000.0
+	var length := deck.stream.get_length() if deck.stream != null else 0.0
+	return fposmod(position, length) if length > 0.0 else position
 
 
 func _release(deck: AudioStreamPlayer) -> void:
@@ -172,7 +204,7 @@ func _stop_outgoing() -> void:
 
 func _remember_position(deck: AudioStreamPlayer, cue: StringName) -> void:
 	if deck.playing and cue in RESUMABLE:
-		_positions[cue] = deck.get_playback_position()
+		_positions[cue] = playback_position(deck)
 
 
 func _set_gain(deck: AudioStreamPlayer, gain: float) -> void:

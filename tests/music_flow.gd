@@ -19,7 +19,9 @@ func _run() -> void:
 	choose_panel(game.choice_panel, 0)
 	var arena_deck := music.player
 	check(music.current_cue == &"arena" and arena_deck.playing and music.outgoing.playing, "wave one did not crossfade from the starter menu")
-	check(music.player.playback_type == AudioServer.PLAYBACK_TYPE_STREAM and music.outgoing.playback_type == AudioServer.PLAYBACK_TYPE_STREAM, "music decks must stream; Web sample playback decodes whole tracks on every switch")
+	check(music.player.playback_type == MusicController.playback_type() and music.outgoing.playback_type == MusicController.playback_type(), "music decks ignore the platform playback type")
+	check(MusicController.playback_type() == AudioServer.PLAYBACK_TYPE_STREAM, "desktop music must stream on its audio thread")
+	_check_web_sample_clock(music)
 	_settle(music)
 	check(is_equal_approx(arena_deck.volume_db, MusicController.PLAY_DB) and not music.outgoing.playing, "crossfade did not settle")
 
@@ -133,3 +135,20 @@ func _settle(music: MusicController) -> void:
 
 func _check_intermission(music: MusicController, deck: AudioStreamPlayer, screen: String) -> void:
 	check(music.current_cue == &"intermission" and music.player == deck and deck.playing and deck.get_playback_position() >= 7.5 and not music.outgoing.playing, "intermission music interrupted at %s" % screen)
+
+
+## Web samples are decoded once per stream object and report no position:
+## every cue keeps one stream, and sample decks count their own position.
+func _check_web_sample_clock(music: MusicController) -> void:
+	check(music._stream_for(&"arena") == music._stream_for(&"arena"), "a cue loads its track again; Web would decode another copy")
+	var deck := AudioStreamPlayer.new()
+	deck.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+	deck.stream = music._stream_for(&"pillow")
+	var length := deck.stream.get_length()
+	music._deck_start_position[deck] = length - 1.0
+	music._deck_start_usec[deck] = Time.get_ticks_usec() - 3000000
+	var position := music.playback_position(deck)
+	check(absf(position - 2.0) < 0.1, "sample clock does not loop with the track (%.2f)" % position)
+	music._deck_start_position.erase(deck)
+	music._deck_start_usec.erase(deck)
+	deck.free()
