@@ -510,7 +510,12 @@ func _spawn_horde(data: EnemyData, count: int) -> void:
 ## near a wall the view is no longer centred on Denti.
 func _view_center() -> Vector2:
 	var camera := player.get_node_or_null("Camera2D") as Camera2D
-	return camera.get_screen_center_position() if camera != null and camera.is_inside_tree() else player.global_position
+	if camera == null or not camera.is_inside_tree():
+		return player.global_position
+	# Wave start teleports Denti to the centre; a stale scroll would place the
+	# opening spawns and bosses right next to Denti.
+	camera.force_update_scroll()
+	return camera.get_screen_center_position()
 
 
 func _spawn_edge() -> int:

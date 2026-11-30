@@ -39,6 +39,17 @@ func _run() -> void:
 			if at.x < DentiArena.WALL_WIDTH or at.y < DentiArena.WALL_WIDTH or at.x > arena.arena_size.x - DentiArena.WALL_WIDTH or at.y > arena.arena_size.y - DentiArena.WALL_WIDTH or (delta.x <= 640.0 and delta.y <= 360.0):
 				_fail("enemy spawn is inside the camera view or outside the wall")
 				return
+	# Wave start teleports Denti to the centre while the camera still shows the
+	# last wave's corner; spawns must follow Denti, not the stale view.
+	player.global_position = arena.arena_size - Vector2.ONE * DentiArena.PLAYER_MARGIN
+	camera.force_update_scroll()
+	player.global_position = arena.arena_size / 2.0
+	for index in 20:
+		var spawn: Vector2 = game._spawn_position(game._spawn_edge())
+		var gap: Vector2 = (spawn - player.global_position).abs()
+		if gap.x <= 640.0 and gap.y <= 360.0:
+			_fail("wave-start spawn used the stale camera and landed next to Denti")
+			return
 	player.global_position = Vector2.ONE * DentiArena.PLAYER_MARGIN
 	camera.force_update_scroll()
 	# Life now lives at the bottom on desktop; only the top timer is relevant
