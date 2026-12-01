@@ -1,9 +1,44 @@
-[gd_resource type="Resource" script_class="AcidKingData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="AcidKingData" load_steps=7 format=3]
 [ext_resource type="Script" path="res://scripts/enemies/acid_king_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/encounters/king_overpressure.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/acid_collector.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_body_strike_data.gd" id="9"]
+
+[sub_resource type="Resource" id="Fist"]
+script = ExtResource("9")
+kind = 2
+trigger_distance = 290.0
+reach = 290.0
+body_scale = 0.78
+warning_seconds = 0.62
+strike_seconds = 0.16
+recovery_seconds = 1.35
+chain_recovery_seconds = 0.12
+damage_factor = 0.8
+source = &"boss_king_fist"
+chain_by_phase = PackedInt32Array(2)
+followup_warning_seconds = 0.55
+
+[sub_resource type="Resource" id="Shove"]
+script = ExtResource("9")
+kind = 1
+trigger_distance = 520.0
+reach = 420.0
+overshoot = 80.0
+body_scale = 0.85
+warning_seconds = 0.8
+strike_seconds = 0.35
+recovery_seconds = 1.35
+chain_recovery_seconds = 0.12
+damage_factor = 0.9
+source = &"boss_king_shove"
+chain_by_phase = PackedInt32Array(2)
+followup_warning_seconds = 0.5
+finisher = SubResource("Fist")
+
 [resource]
 script = ExtResource("1")
 pressure_profile = ExtResource("2")
 collector = ExtResource("3")
 closed_damage_factor = 0.55
+body_strikes = Array[ExtResource("9")]([SubResource("Shove")])

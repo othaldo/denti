@@ -42,17 +42,31 @@ func _run() -> void:
 	var results: Array[Dictionary] = []
 	var previous_near_warning := INF
 	var previous_far_warning := INF
+	var previous_shove_recovery := INF
+	var previous_wave_width := -1.0
 	for difficulty: DifficultyData in DifficultyCatalog.ALL:
 		var boss := _spawn(difficulty)
 		var attack := boss.acid_king_encounter
 		var profile := attack.profile
-		check(profile != original and profile.shards != original.shards and original.shards.speed == 210, "difficulty modified the shared King resource")
+		check(profile != original and profile.shards != original.shards and original.shards.speed == 330, "difficulty modified the shared King resource")
 		check(profile.warning_seconds == original.warning_seconds and profile.shift_warning_seconds == original.shift_warning_seconds, "difficulty changed unrelated channel warnings")
 		check(profile.stomp_near_warning_seconds < previous_near_warning and profile.stomp_warning_seconds < previous_far_warning and profile.stomp_near_warning_seconds >= 0.6, "stone wave windup did not scale readably with difficulty")
+		var shove := profile.body_strikes[0]
+		var original_shove := original.body_strikes[0]
+		check(shove != original_shove and is_equal_approx(original_shove.recovery_seconds, 1.35), "difficulty mutated the shared shove resource")
+		check(shove.recovery_seconds < previous_shove_recovery and shove.recovery_seconds >= profile.minimum_body_strike_recovery_seconds, "shove recovery did not get shorter across difficulties with a safe minimum")
+		check(shove.warning_seconds == original_shove.warning_seconds and shove.followup_warning_seconds == original_shove.followup_warning_seconds, "difficulty shortened a shove warning")
+		check(is_equal_approx(shove.chain_recovery_seconds, original_shove.chain_recovery_seconds * difficulty.boss_recovery_multiplier), "shove follow-up cadence ignored difficulty")
+		check(shove.finisher != original_shove.finisher and is_equal_approx(shove.finisher.recovery_seconds, shove.recovery_seconds), "fist pause ignored difficulty or reused the shared resource")
+		check(shove.finisher.warning_seconds == original_shove.finisher.warning_seconds and shove.finisher.followup_warning_seconds == original_shove.finisher.followup_warning_seconds, "difficulty shortened a fist warning")
+		check(profile.fist_wave_half_width > previous_wave_width and profile.fist_wave_warning_seconds == original.fist_wave_warning_seconds, "fist wave did not scale through its width with a fixed reaction window")
+		check((profile.fist_wave_half_width == 0.0 and shove.finisher.slam_followup_lead_seconds == 0.0) if difficulty == DifficultyCatalog.EASY else (profile.fist_wave_half_width > 0.0 and shove.finisher.slam_followup_lead_seconds > 0.0), "difficulty enabled the advanced fist combo on the wrong tier")
+		previous_wave_width = profile.fist_wave_half_width
+		previous_shove_recovery = shove.recovery_seconds
 		previous_near_warning = profile.stomp_near_warning_seconds
 		previous_far_warning = profile.stomp_warning_seconds
 		check(profile.rows(2) == 4 + difficulty.boss_volley_bonus and profile.shard_count(2) == 7 + difficulty.boss_volley_bonus * 2, "King action/projectile counts ignore difficulty")
-		check(is_equal_approx(profile.shards.speed, 210 * difficulty.boss_projectile_speed_multiplier), "King shard speed ignores difficulty")
+		check(is_equal_approx(profile.shards.speed, 330 * difficulty.boss_projectile_speed_multiplier), "King shard speed ignores difficulty")
 		var warnings := [0]
 		boss.attack_performed.connect(func(kind: StringName):
 			if kind == &"boss_warning": warnings[0] += 1)

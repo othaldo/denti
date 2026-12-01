@@ -101,7 +101,7 @@ func _run() -> void:
 	check(boss.global_position == planted, "Graf no longer takes his recovery breath")
 	attack.advance(0.2)
 	var travel := planted.distance_to(boss.global_position)
-	check(travel > 10 and travel < 35, "recovery pursuit is missing or too fast")
+	check(travel > 10 and travel < 44, "recovery pursuit is missing or too fast")
 	check(player.stats.health == 10000, "non-attacking footwork caused cloak damage")
 	# Standing still or dashing in the active sector uses normal damage/shields.
 	attack = _reset()

@@ -25,13 +25,13 @@ func _travel(boss: Enemy, goal: Vector2) -> Dictionary:
 		if Geometry2D.get_closest_point_to_segment(boss.global_position, before, player.global_position).distance_to(boss.global_position) <= boss.data.radius + 20: return {}
 		if tail:
 			a.shots.advance(STEP, 0)
-			a.lances.advance(STEP, 0)
+			a._advance_portal(STEP, 0)
 			a.needles.advance(STEP, 0)
 		else: a.advance(STEP)
 		if player.stats.health < HEALTH: return {}
 		if player.global_position.distance_to(boss.global_position) <= boss.data.radius + 20: return {}
 		if a.state != initial: left_warning = true
-		if tail and a.shots.entries.is_empty() and a.lances.entries.is_empty() and a.needles.entries.is_empty(): return {"complete": true}
+		if tail and a.shots.entries.is_empty() and a.lances.entries.is_empty() and a.portal_wake.is_empty() and a.needles.entries.is_empty(): return {"complete": true}
 		if not tail and (a.state == a.State.OPEN or left_warning and (_warning(a) or a.state == a.State.REPOSITION)): return {"complete": false}
 	return {}
 

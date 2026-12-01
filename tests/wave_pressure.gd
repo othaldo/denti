@@ -13,10 +13,13 @@ func _run() -> void:
 	root.add_child(game)
 	current_scene = game
 	choose_panel(game.choice_panel, 0)
-	if not is_equal_approx(game.wave.duration, 35.0) or not is_equal_approx(WaveController.duration_for_wave(4), 44.0) or not is_equal_approx(WaveController.duration_for_wave(8), 42.0) or not is_equal_approx(WaveController.duration_for_wave(12), 46.0) or not is_equal_approx(WaveController.duration_for_wave(19), 50.0) or not is_equal_approx(WaveController.duration_for_wave(20), 45.0):
+	if not is_equal_approx(game.wave.duration, 22.0) or not is_equal_approx(WaveController.duration_for_wave(4), 34.0) or not is_equal_approx(WaveController.duration_for_wave(8), 42.0) or not is_equal_approx(WaveController.duration_for_wave(12), 46.0) or not is_equal_approx(WaveController.duration_for_wave(19), 50.0) or not is_equal_approx(WaveController.duration_for_wave(20), 45.0):
 		_fail("wave-length progression or boss-wave duration is wrong")
 		return
 	var times: Array[float] = game.wave.burst_times.duplicate()
+	if game.wave._burst_count(0) != 2 or game.wave._burst_count(1) != 5:
+		_fail("the two opening packs exceed or undershoot the Normal loot budget")
+		return
 	if times.size() != 2 or times[0] < game.wave.duration * 0.22 or times[0] > game.wave.duration * 0.31 or times[1] < game.wave.duration * 0.58 or times[1] > game.wave.duration * 0.67:
 		_fail("wave did not plan two separated burst windows")
 		return
@@ -27,6 +30,15 @@ func _run() -> void:
 	if game.wave.burst_index != 1 or first_spawns != game.wave._burst_count(0):
 		_fail("first scheduled burst did not spawn exactly once")
 		return
+	var first_plaque: Enemy = game.get_node("Enemies").get_child(0)
+	var first_speed := first_plaque.move_speed
+	if first_speed < 113.0 or first_speed > 163.0 or WaveController.enemy_speed_multiplier(WaveController.PLAQUE, 20) > 1.2:
+		_fail("Plaque speed is outside its spawn spread or grows too steeply")
+		return
+	var first_health := first_plaque.max_health
+	if first_health < 10.0 or first_health > 11.0 or WaveController.PLAQUE.has_opening_health(2):
+		_fail("opening Plaque health is outside 10-11 or affects later waves")
+		return
 	game._save_run()
 	var saved: Dictionary = session.load_run()
 	session.resume_requested = true
@@ -35,7 +47,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	game = current_scene
-	if game.wave.burst_index != 1 or not is_equal_approx(game.wave.duration, 35.0) or not is_equal_approx(game.wave.burst_times[0], times[0]) or not is_equal_approx(game.wave.burst_times[1], times[1]) or game.telemetry.wave_spawns != first_spawns:
+	var resumed_plaque: Enemy = game.get_node("Enemies").get_child(0)
+	if not is_equal_approx(resumed_plaque.move_speed, first_speed):
+		_fail("resuming rerolled the opening Plaque speed")
+		return
+	if not is_equal_approx(resumed_plaque.max_health, first_health):
+		_fail("resuming rerolled the opening Plaque health")
+		return
+	if game.wave.burst_index != 1 or not is_equal_approx(game.wave.duration, 22.0) or not is_equal_approx(game.wave.burst_times[0], times[0]) or not is_equal_approx(game.wave.burst_times[1], times[1]) or game.telemetry.wave_spawns != first_spawns:
 		_fail("save/resume lost burst timing or replayed a burst: index %d, times %s / %s, spawns %d / %d" % [game.wave.burst_index, str(game.wave.burst_times), str(times), game.telemetry.wave_spawns, first_spawns])
 		return
 	game.wave._process(0.1)
@@ -50,6 +69,8 @@ func _run() -> void:
 	saved.erase("burst_times")
 	saved.erase("burst_index")
 	saved.erase("duration")
+	for enemy_state in saved.enemies:
+		enemy_state.erase("spawn_base_speed")
 	saved["remaining"] = 25.0
 	session.save_run(saved)
 	session.resume_requested = true
@@ -58,6 +79,10 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	game = current_scene
+	var legacy_plaque: Enemy = game.get_node("Enemies").get_child(0)
+	if not is_equal_approx(legacy_plaque.move_speed, WaveController.PLAQUE.move_speed):
+		_fail("an existing Plaque in a legacy save changed pace")
+		return
 	if game.wave.burst_index != 1 or not is_equal_approx(game.wave.duration, WaveController.DURATION) or game.telemetry.wave_spawns != first_spawns:
 		_fail("older save replayed a burst whose time had already passed")
 		return

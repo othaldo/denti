@@ -8,6 +8,7 @@ id = &"easy"
 display_name = "Easy"
 description = "Weniger Gegnerdruck, spätere Eliten und schwächere Angriffe. Gift ab Welle 8, Blutung ab Welle 10."
 spawn_interval_multiplier = 1.2
+mob_speed_multiplier = 0.9
 horde_size_multiplier = 0.8
 elite_wave_offset = -2
 enemy_damage_multiplier = 0.8

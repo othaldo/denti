@@ -62,6 +62,7 @@ func make_run(build: String, difficulty: StringName, sample_seed: int):
 	game.wave.enemy_requested.disconnect(game._spawn_enemy)
 	game.wave.boss_requested.disconnect(game._spawn_enemy)
 	game.wave.horde_requested.disconnect(game._spawn_horde)
+	game.wave.pack_requested.disconnect(game._spawn_pack)
 	game.wave.elite_requested.disconnect(game._spawn_elite)
 	game.wave.loot_goblin_requested.disconnect(game._spawn_loot_goblin)
 	game.player.loadout.restore([{"id": build, "tier": 1, "uid": "earned_starter"}])
@@ -115,6 +116,7 @@ func sample_run(build: String, difficulty: StringName, movement: String, sample_
 				match event.kind:
 					"enemy": game._spawn_enemy(event.data)
 					"horde": game._spawn_horde(event.data, int(event.count))
+					"pack": game._spawn_pack(event.data, int(event.count))
 					"elite": game._spawn_elite(event.data)
 					"goblin": game._spawn_loot_goblin()
 				event_index += 1
@@ -147,6 +149,7 @@ func sample_run(build: String, difficulty: StringName, movement: String, sample_
 		if outcome != "wave_complete" or number == last_wave: break
 		await shop_policy(game, build)
 		waves[-1]["after_shop"] = snapshot(game)
+		waves[-1]["shop_spending"] = game.telemetry.wave_shop_spending.duplicate()
 		if run_aborted():
 			waves[-1].outcome = "aborted"
 			break

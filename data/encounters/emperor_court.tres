@@ -1,8 +1,45 @@
-[gd_resource type="Resource" script_class="CrownCourtData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CrownCourtData" load_steps=6 format=3]
 [ext_resource type="Script" path="res://scripts/enemies/crown_court_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/encounters/imperial_retinue.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_body_strike_data.gd" id="9"]
+
+[sub_resource type="Resource" id="Sceptre"]
+script = ExtResource("9")
+kind = 0
+trigger_distance = 300.0
+reach = 285.0
+half_angle_degrees = 40.0
+edge_half_angle_degrees = 21.0
+edge_margin = 105.0
+edge_min_followup_distance = 145.0
+warning_seconds = 0.78
+strike_seconds = 0.2
+recovery_seconds = 1.25
+chain_recovery_seconds = 0.14
+damage_factor = 0.8
+source = &"boss_emperor_sceptre"
+warning_color = Color(0.97, 0.61, 1, 0.95)
+chain_by_phase = PackedInt32Array(2)
+followup_warning_seconds = 0.73
+
+[sub_resource type="Resource" id="Lunge"]
+script = ExtResource("9")
+kind = 1
+trigger_distance = 470.0
+reach = 380.0
+overshoot = 70.0
+body_scale = 0.8
+warning_seconds = 0.85
+strike_seconds = 0.35
+recovery_seconds = 1.25
+chain_recovery_seconds = 0.16
+damage_factor = 0.75
+source = &"boss_emperor_lunge"
+finisher = SubResource("Sceptre")
+
 [resource]
 script = ExtResource("1")
 retinue_profile = ExtResource("2")
 verdict_lead_seconds = 0.55
 verdict_lead_distance = 125.0
+body_strikes = Array[ExtResource("9")]([SubResource("Sceptre"), SubResource("Lunge")])

@@ -7,6 +7,11 @@ extends Resource
 @export var followup_warning_seconds: float = 0.90
 @export var impact_seconds: float = 0.22
 @export var portal_warning_seconds: float = 1.0
+@export var projectile_followup_warning_seconds := 0.72
+@export var needle_followup_warning_seconds := 0.34
+@export var needle_turn_seconds := 0.34
+@export var needle_recoil_seconds := 0.10
+@export_range(0, 3) var retinue_needle_salvos := 3
 @export var nerve_warning_seconds: float = 1.05
 @export var needle_warning_seconds: float = 1.20
 @export var turn_seconds: float = 0.7
@@ -28,7 +33,10 @@ extends Resource
 @export var guard_damage_factor: float = 0.55
 @export var open_damage_factor: float = 1.2
 @export var portal_half_length: float = 230.0
-@export var portal_lead_distance: float = 180.0
+@export var portal_wake_half_width := 28.0
+@export var portal_wake_seconds := 0.55
+@export var portal_wake_damage_factor := 0.52
+@export var portal_lead_distance: float = 540.0
 @export var preferred_distance: float = 320.0
 @export var court_approach_distance: float = 240.0
 @export var court_position_tolerance: float = 20.0
@@ -37,8 +45,11 @@ extends Resource
 @export var shots: BossProjectileData = preload("res://data/encounters/emperor_shots.tres")
 @export var lance: BossProjectileData = preload("res://data/encounters/emperor_lance.tres")
 @export var needles: BossProjectileData = preload("res://data/encounters/emperor_needles.tres")
-@export var needle_lead_seconds: float = 0.45
-@export var needle_lead_distance: float = 140.0
+## Body attacks between patterns; the first whose trigger distance reaches Denti is used.
+@export var body_strikes: Array[BossBodyStrikeData] = []
+@export var minimum_body_strike_recovery_seconds := 0.9
+@export var sceptre_opening_seconds := 3.5
+@export var needle_lead_distance: float = 700.0
 @export var needle_spacing: float = 0.16
 @export var action_bonus: int = 0
 @export var max_verdicts: int = 3
@@ -69,11 +80,24 @@ func for_difficulty(difficulty: DifficultyData) -> CrownCourtData:
 	result.movement_factor *= 0.75 + 0.25 * (result.action_bonus + 1)
 	result.position_seconds *= difficulty.boss_recovery_multiplier
 	result.recovery_seconds *= difficulty.boss_recovery_multiplier
+	result.needle_turn_seconds = maxf(0.20, needle_turn_seconds * difficulty.boss_recovery_multiplier)
+	if difficulty.id != &"hell": result.retinue_needle_salvos = 0
+	result.body_strikes = []
+	for strike in body_strikes:
+		result.body_strikes.append(strike.with_recovery_multiplier(difficulty.boss_recovery_multiplier, minimum_body_strike_recovery_seconds))
 	result.combo_phase = 0 if result.action_bonus >= 1 else (2 if result.action_bonus < 0 else combo_phase)
 	result.shots.speed *= difficulty.boss_projectile_speed_multiplier
 	result.lance.speed *= difficulty.boss_projectile_speed_multiplier
 	result.needles.speed *= difficulty.boss_projectile_speed_multiplier
 	return result
+
+func projectile_salvos(cycle: int, phase: int, offset: int) -> int:
+	var maximum := clampi(portals(phase), 1, 3)
+	return 1 + posmod(floori((cycle + 1) / 3.0) + phase + offset, maximum)
+
+func needle_salvos(cycle: int, phase: int) -> int:
+	var count := projectile_salvos(cycle, phase, 0)
+	return maxi(count, 2) if action_bonus >= 0 else count
 
 func verdicts(phase: int) -> int: return mini(2 + action_bonus + (1 if phase >= 2 else 0), max_verdicts)
 func portals(phase: int) -> int: return mini(2 + action_bonus + (1 if phase >= 2 else 0), max_portals)

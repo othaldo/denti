@@ -138,7 +138,8 @@ static func restore(game, saved: Dictionary) -> void:
 		var enemy_data := _enemy_from_path(str(entry.get("type", "")))
 		if enemy_data == null:
 			continue
-		game._create_enemy(enemy_data, SnapshotValues.read_vector(entry.get("position", [0.0, 0.0])), bool(entry.get("treasure_carrier", false)))
+		var saved_base_speed := float(entry.get("spawn_base_speed", enemy_data.move_speed))
+		game._create_enemy(enemy_data, SnapshotValues.read_vector(entry.get("position", [0.0, 0.0])), bool(entry.get("treasure_carrier", false)), saved_base_speed)
 		var enemy: Enemy = game.get_node("Enemies").get_child(-1)
 		enemy.restore_state(entry, bool(saved.get("boss_pending", false)))
 	var loaded_enemies: Array[Node] = game.get_node("Enemies").get_children()

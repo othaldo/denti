@@ -2,6 +2,20 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.14.0 — 01.12.2026
+
+- **Schnelleres Spiel:** Denti läuft gut ein Viertel schneller, gewöhnliche Gegner und Bosse ziehen im selben Verhältnis mit. Gegner wachsen pro Welle kaum noch im Tempo; jeder Gegner würfelt sein Tempo leicht, sodass Gruppen gestaffelt ankommen. [Details](docs/OPENING_PLAQUE_TEMPO.md).
+
+- **Knackigerer Einstieg:** Die ersten vier Wellen dauern 22, 26, 30 und 34 Sekunden. Gegner kommen dort in Gruppen von drei bis fünf, und die erste Plaque fällt auf jeder Schwierigkeit mit einem Treffer. Später leben weniger Gegner gleichzeitig; Beute bleibt pro Welle gleich.
+
+- **Kleinere Arena:** Die Arena ist schmaler, mehr von ihr ist im Bild.
+
+- **Bosswellen mit Gefolge:** Während eines Bosskampfs kommen kleine Trupps gewöhnlicher Gegner, anfangs wenige, mit der Zeit mehr. Sie lassen weniger Beute fallen. [Details](docs/BOSS_WAVE_PRESSURE.md).
+
+- **Aggressivere späte Bosse:** Korrodon (Welle 15) rempelt in Ketten und schlägt mit den Fäusten, die zweite Faust löst eine angekündigte Säurewelle in Dentis Laufrichtung aus; seine Steine fliegen schneller als Denti. Schlacko wirft in Dentis Laufweg und hinterlässt Säurepfützen. Der Imperator (Welle 20) kombiniert Zepterschläge und Lanzenstöße, schießt kurze Dartserien und zieht eine gefährliche Torpedospur. [Details](docs/BOSS_BODY_STRIKES.md).
+
+- **Wachstumswaffen:** Sportmundschutz, Beißring, Schallzahnbürste und Goldzahn werden mit jedem eigenen Kill etwas stärker in ihrem Wert. Sie werden über das jeweilige Attribut freigeschaltet. Die Waffenauswahl zeigt die Eigenschaften jeder Waffe und ordnet sie nach Familien.
+
 ## 0.13.0 — 30.11.2026
 
 - **Neue Klasse: Hüter.** Der Hüter trägt nur Schilde, höchstens vier. Jeder Schild deckt einen eigenen Abschnitt vor ihm ab und fängt Bisse, Anstürme und Geschosse von dort vollständig ab. Jeder Block und jeder eigene Schlag lädt Last auf den Schild; bricht er, hängt er grau vor Denti und dort klafft kurz eine Lücke. Treffer von der Seite und von hinten beißen doppelt. Läuft der Hüter in Gegner hinein, rammen ihn seine Schilde. Talentbaum mit drei Ästen (Spiegel, Stampfer, Vorhut) und 21 gemalten Talentsymbolen; freigeschaltet durch einen Run ab Welle 15 mit drei Kontaktwaffen. [Details](docs/SHIELD_WEAPONS.md).

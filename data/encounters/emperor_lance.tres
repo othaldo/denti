@@ -3,8 +3,8 @@
 [resource]
 script = ExtResource("1")
 speed = 760.0
-lifetime = 1.2
-radius = 14.0
-width = 98.0
+lifetime = 2.0
+radius = 22.0
+width = 104.0
 damage_factor = 0.8
 maximum = 8

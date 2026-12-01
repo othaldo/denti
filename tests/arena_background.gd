@@ -15,10 +15,11 @@ func _run() -> void:
 	root.add_child(game)
 	current_scene = game
 	game.wave.active = false
+	game.wave.current_wave = 1
 	var arena: DentiArena = game.get_node("Arena")
 	var player: Player = game.player
 	var camera: Camera2D = player.get_node("Camera2D")
-	if arena.FLOOR == null or arena.arena_size.distance_to(Vector2(1920.0, 1080.0)) > 1.0:
+	if arena.FLOOR == null or arena.arena_size.distance_to(DentiArena.SIZE) > 1.0:
 		_fail("arena must be larger than the base viewport")
 		return
 	game.choice_panel.visible = false
@@ -49,6 +50,19 @@ func _run() -> void:
 		var gap: Vector2 = (spawn - player.global_position).abs()
 		if gap.x <= 640.0 and gap.y <= 360.0:
 			_fail("wave-start spawn used the stale camera and landed next to Denti")
+			return
+	# In landscape, top and bottom have the shortest approach from the centre.
+	for number in [1, 4, 6]:
+		game.wave.current_wave = number
+		seed(81275)
+		var short_edges := 0
+		var sides: Dictionary = {}
+		for draw in 256:
+			var edge: int = game._spawn_edge()
+			sides[edge] = true
+			if edge % 2 == 0: short_edges += 1
+		if sides.size() != 4 or (number <= 4 and short_edges < 160) or (number == 6 and absi(short_edges - 128) > 30):
+			_fail("spawn-side distribution lost variety or opening preference in wave %d" % number)
 			return
 	player.global_position = Vector2.ONE * DentiArena.PLAYER_MARGIN
 	camera.force_update_scroll()

@@ -30,11 +30,11 @@ func _test_scaling() -> void:
 	check(is_equal_approx(stats.attack_interval, 0.65), "opposite attack bonuses did not cancel")
 	stats.apply_upgrade(&"speed_bonus", 10.0)
 	stats.apply_upgrade(&"speed_bonus", 10.0)
-	check(is_equal_approx(stats.move_speed, 276.0), "movement bonuses compound instead of adding")
+	check(is_equal_approx(stats.move_speed, PlayerStats.BASE_MOVE_SPEED * 1.2), "movement bonuses compound instead of adding")
 	stats.apply_upgrade(&"speed_bonus", -120.0)
 	check(stats.move_speed == 80.0, "minimum effective movement was not preserved")
 	stats.apply_upgrade(&"speed_bonus", 100.0)
-	check(is_equal_approx(stats.move_speed, 230.0), "speed floor discarded penalties and made acquisition order matter")
+	check(is_equal_approx(stats.move_speed, PlayerStats.BASE_MOVE_SPEED), "speed floor discarded penalties and made acquisition order matter")
 	for entry in [["putzeifer", &"attack_speed", [5.0, 10.0, 15.0, 20.0]], ["bewegung", &"speed_bonus", [3.0, 6.0, 9.0, 12.0]], ["speichel", &"regen", [1.0, 2.0, 3.0, 4.0]]]:
 		var upgrade: UpgradeData = load("res://data/upgrades/%s.tres" % entry[0])
 		for tier in range(1, 5):

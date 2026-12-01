@@ -42,6 +42,10 @@ func _run() -> void:
 		var p := difficulty_attack.profile
 		var extra := 1 if difficulty == DifficultyCatalog.HELL else 0
 		check(p.max_verdicts == 3 + extra and p.max_portals == 3 + extra and p.max_pulses == 3 + extra, "Hell did not receive its extra repetition")
+		var salvo_counts := {}
+		for sequence in [0, 3, 6]:
+			salvo_counts[p.projectile_salvos(sequence, 2, 0)] = true
+		check(salvo_counts.size() == mini(p.portals(2), 3) and salvo_counts.has(1) and not salvo_counts.has(4), "projectile salvos did not vary within the difficulty limit")
 		check(p.needles != EnemyCatalog.CAVITY_EMPEROR.crown_court_profile.needles and EnemyCatalog.CAVITY_EMPEROR.crown_court_profile.needles.speed == 560 and is_equal_approx(p.needles.speed, 560 * difficulty.boss_projectile_speed_multiplier), "needle scaling mutated or ignored its resource")
 		_place(difficulty_boss)
 		difficulty_boss.boss_phase = p.combo_phase
@@ -55,7 +59,8 @@ func _run() -> void:
 		difficulty_attack.advance(difficulty_attack.remaining + p.impact_seconds)
 		check(difficulty_attack.state == difficulty_attack.State.PORTAL_WARN and difficulty_attack.portal_followup and is_equal_approx(difficulty_attack.remaining, p.portal_warning_seconds), "verdict did not reacquire a fully warned portal")
 		var predicted: Vector2 = game.player.global_position + (game.player.velocity * (p.portal_warning_seconds + p.portal_half_length / p.lance.speed)).limit_length(p.portal_lead_distance)
-		check(Geometry2D.get_closest_point_to_segment(predicted, difficulty_attack.portal_a, difficulty_attack.portal_b).distance_to(predicted) < 0.01, "portal failed to intercept the newly sampled movement")
+		check(Geometry2D.get_closest_point_to_segment(predicted, difficulty_attack.portal_a, difficulty_attack.portal_b).distance_to(predicted) < 0.01 and difficulty_attack.portal_a.direction_to(difficulty_attack.portal_b).dot(game.player.velocity.normalized()) < -0.99, "portal failed to intercept the newly sampled movement head-on")
+		check(DentiArena.visible_world_rect(difficulty_boss).has_point(difficulty_attack.portal_b), "moving portal had no warned endpoint in view")
 		var saved := difficulty_attack.save_data()
 		difficulty_attack.restore(saved)
 		check(difficulty_attack.save_data() == saved, "follow-up ownership or geometry changed on restore")
@@ -65,8 +70,13 @@ func _run() -> void:
 		game.player.global_position += Vector2(-400, 200)
 		difficulty_attack.advance(difficulty_attack.remaining - 0.001)
 		check(difficulty_attack.portal_a == first and difficulty_attack.portal_b == last and difficulty_attack.portals_fired == portals, "intercept tracked Denti or launched early")
+		var salvo_total := difficulty_attack.portal_salvo_total
 		difficulty_attack.advance(0.001 + first.distance_to(last) / p.lance.speed)
-		check(difficulty_attack.state == difficulty_attack.State.REPOSITION and difficulty_attack.attack_kind == difficulty_attack.Attack.NERVE and difficulty_attack.portals_fired == portals + 1, "intercept replayed or failed to continue its nerve chain")
+		for index in range(1, salvo_total):
+			check(difficulty_attack.state == difficulty_attack.State.PORTAL_WARN and difficulty_attack.portal_salvo_index == index and difficulty_attack.portal_a != first and is_equal_approx(difficulty_attack.remaining, p.projectile_followup_warning_seconds), "portal salvo did not lock a fresh course with a full warning")
+			var length := difficulty_attack.portal_a.distance_to(difficulty_attack.portal_b)
+			difficulty_attack.advance(difficulty_attack.remaining + maxf(length / p.lance.speed, 0.01))
+		check(difficulty_attack.state == difficulty_attack.State.REPOSITION and difficulty_attack.attack_kind == difficulty_attack.Attack.NERVE and difficulty_attack.portals_fired == portals + salvo_total, "portal salvos replayed or failed to continue the nerve chain")
 		_place(difficulty_boss)
 		difficulty_boss.boss_phase = 1
 		game.player.velocity = Vector2(150, 0)
@@ -87,10 +97,28 @@ func _run() -> void:
 		saved = difficulty_attack.save_data()
 		difficulty_attack.restore(saved)
 		check(difficulty_attack.save_data() == saved, "flying needles changed on restore")
-		difficulty_attack.advance(difficulty_attack.remaining + p.reposition_seconds)
-		check(difficulty_attack.state == difficulty_attack.State.NERVE_WARN and difficulty_attack.step_index == 1 and difficulty_attack.needle_rays.is_empty() and is_equal_approx(difficulty_attack.remaining, p.nerve_warning_seconds), "aimed fan did not alternate with a fully warned plain ring")
+		var pulses := difficulty_attack.pulses_fired
+		var first_fan := difficulty_attack.needles.fired
+		var fan_count := difficulty_attack.needle_salvo_total
+		difficulty_attack.advance(difficulty_attack.remaining)
+		for index in range(1, fan_count):
+			check(difficulty_attack.state == difficulty_attack.State.NEEDLE_TURN and difficulty_attack.needle_salvo_index == index and difficulty_attack.needle_rays.is_empty(), "the Emperor skipped the visible turn between volleys")
+			var turning := difficulty_attack.save_data()
+			difficulty_attack.restore(turning)
+			check(difficulty_attack.save_data() == turning, "resuming a dart turn changed the aim or remaining time")
+			difficulty_attack.advance(difficulty_attack.remaining)
+			check(difficulty_attack.state == difficulty_attack.State.NERVE_WARN and difficulty_attack.needle_rays != rays and is_equal_approx(difficulty_attack.remaining, p.needle_followup_warning_seconds), "secondary darts did not aim anew with a short readable warning")
+			var following := difficulty_attack.save_data()
+			difficulty_attack.restore(following)
+			check(difficulty_attack.save_data() == following, "resuming a dart salvo changed its place in the chain")
+			difficulty_attack.advance(difficulty_attack.remaining + difficulty_attack.needle_release_duration())
+		check(difficulty_attack.pulses_fired == pulses and difficulty_attack.needles.fired == first_fan + (fan_count - 1) * p.needle_count(), "extra dart salvos repeated a radial pulse or omitted darts")
+		difficulty_attack.advance(p.reposition_seconds)
+		check(difficulty_attack.state == difficulty_attack.State.NERVE_WARN and difficulty_attack.step_index == 1 and difficulty_attack.needle_rays.is_empty() and is_equal_approx(difficulty_attack.remaining, p.nerve_warning_seconds), "aimed fans did not alternate with a fully warned plain ring")
+		var airborne := difficulty_attack.needles.save_data().filter(func(entry: Dictionary) -> bool: return entry.source == "imperial_needle")
 		BossAttackController.start_boss_phase(difficulty_boss)
-		check(difficulty_attack.needles.entries.is_empty() and difficulty_attack.needle_rays.is_empty() and difficulty_attack.guard_remaining == 0, "phase change left new hazards active")
+		var expected_airborne := airborne if difficulty.id == &"hell" else []
+		check(difficulty_attack.needles.save_data() == expected_airborne and difficulty_attack.needle_rays.is_empty() and difficulty_attack.guard_remaining == 0 and not difficulty_attack.transition_needle_burst, "phase change kept hazards other than Hell's already-fired darts")
 		_place(difficulty_boss)
 		difficulty_attack._open()
 		var facing := difficulty_attack.facing
@@ -112,6 +140,11 @@ func _run() -> void:
 		difficulty_attack.restore(legacy)
 		difficulty_attack.advance(difficulty_attack.remaining)
 		check(difficulty_attack.legacy_sequence and difficulty_attack.needles.entries.is_empty(), "v1 warning gained an unannounced new fan")
+		if difficulty == DifficultyCatalog.NORMAL:
+			for kind in [CrownCourtEncounter.Attack.PORTAL, CrownCourtEncounter.Attack.NERVE, CrownCourtEncounter.Attack.EDICT]:
+				for stepped in [false, true]:
+					check(_curve_hit(difficulty_boss, kind, stepped, false), "a repeated curve still avoided attack %d (keyboard: %s)" % [kind, stepped])
+					check(not _curve_hit(difficulty_boss, kind, stepped, true), "attack %d tracked a direction change after its warning (keyboard: %s)" % [kind, stepped])
 		difficulty_boss.free()
 	# Real continue must preserve an aimed follow-up, not only a direct snapshot.
 	game.wave.difficulty_id = &"hell"
@@ -159,3 +192,60 @@ func _run() -> void:
 	session.clear_run()
 	if failures.is_empty(): print("PASS emperor_final: four-tier repetition/speed scaling, reaimed intercept, complete fixed warnings, overlapping guard, projectile birth times, snapshots/real continue, v1 migration and phase/death cleanup")
 	finish_checks()
+
+
+func _curve_hit(boss: Enemy, kind: int, stepped: bool, dodge: bool) -> bool:
+	_place(boss)
+	boss.boss_phase = 0
+	var attack := boss.crown_court_encounter
+	var player: Player = game.player
+	var center := player.arena.arena_size * 0.5
+	var radius := 185.0
+	var speed := 345.0
+	var turn := speed / radius
+	var angle := -turn * STEP * 102.0
+	var boss_position := center if kind == CrownCourtEncounter.Attack.EDICT else center + Vector2(-125, 70)
+	boss.global_position = boss_position
+	attack.remaining = 90.0
+	for tick in 102:
+		angle += turn * STEP
+		_follow_curve(player, center, radius, speed, angle, stepped)
+		attack.advance(STEP)
+	boss.global_position = boss_position
+	player.get_node("Camera2D").force_update_scroll()
+	attack.begin(kind)
+	if kind == CrownCourtEncounter.Attack.EDICT:
+		attack.step_index = attack.profile.verdicts(0) - 1
+		var announced := attack.save_data()
+		attack.restore(announced)
+		check(attack.edict_needle_angle == announced.edict_needle_angle, "saving a court verdict retargeted its dart fan")
+	attack.portal_salvo_total = 1
+	attack.needle_salvo_total = 1
+	var batch := attack.lances if kind == CrownCourtEncounter.Attack.PORTAL else attack.needles
+	var damage := batch.damage_dealt
+	var start_health := player.stats.health
+	var fired := batch.fired
+	for tick in 200:
+		if dodge and tick > 24:
+			if tick == 25: player.velocity = center.direction_to(player.global_position) * speed
+			player.global_position = player.arena.clamp_player(player.global_position + player.velocity * STEP)
+		else:
+			angle += turn * STEP
+			_follow_curve(player, center, radius, speed, angle, stepped)
+		attack.shots.clear()
+		attack.verdict_hit = true # Isolate the dart fan from the floor hit.
+		attack.advance(STEP)
+		if batch.fired > fired and batch.entries.is_empty() and attack.portal_wake.is_empty(): break
+	return player.stats.health < start_health if kind == CrownCourtEncounter.Attack.PORTAL else batch.damage_dealt > damage
+
+func _follow_curve(player: Player, center: Vector2, radius: float, speed: float, angle: float, stepped: bool) -> void:
+	var direction := angle + PI * 0.5
+	if stepped:
+		var step_angle := PI / 4.0
+		var edge := floorf(angle / step_angle - 0.5) * step_angle + step_angle * 0.5
+		var radial := Vector2.from_angle(edge).lerp(Vector2.from_angle(edge + step_angle), (angle - edge) / step_angle)
+		player.global_position = center + radial * radius
+		player.velocity = Vector2.from_angle(snappedf(direction, step_angle)) * speed * (sin(PI / 8.0) / (PI / 8.0))
+	else:
+		player.global_position = center + Vector2.from_angle(angle) * radius
+		player.velocity = Vector2.from_angle(direction) * speed

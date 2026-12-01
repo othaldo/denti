@@ -15,6 +15,7 @@ func _run() -> void:
 	var wave := WaveController.new()
 	wave.enemy_requested.connect(_count_spawn)
 	wave.horde_requested.connect(_count_horde)
+	wave.pack_requested.connect(func(_data: EnemyData, count: int) -> void: spawn_count += count)
 	wave.start_next_wave()
 	for frame in ceili(wave.duration * 60.0):
 		wave._process(1.0 / 60.0)
@@ -38,7 +39,8 @@ func _run() -> void:
 	for frame in ceili(wave.duration * 60.0):
 		wave._process(1.0 / 60.0)
 	var late_count := spawn_count
-	if late_count < 230 or late_count < middle_count * 1.5 or burst_count != 4:
+	# Late density is trimmed (WAVE_DENSITY) but must still clearly exceed the middle waves.
+	if late_count < 200 or late_count < middle_count * 1.5 or burst_count != 4:
 		_fail("late waves do not grow beyond middle-wave pressure: %d / %d" % [middle_count, late_count])
 		return
 	wave.current_profile_id = &""
@@ -60,9 +62,24 @@ func _run() -> void:
 	for frame in ceili(wave.duration * 60.0):
 		wave._process(1.0 / 60.0)
 	var boss_wave_count := spawn_count
-	if burst_count != 0 or boss_wave_count != 0:
-		_fail("boss wave inherited the new normal-wave pressure: %d / %d spawns, %d bursts" % [boss_wave_count, late_count, burst_count])
+	# Boss waves keep only a light stream: no bursts, a fraction of a normal wave.
+	if burst_count != 0 or boss_wave_count <= 0 or boss_wave_count > late_count * 0.3:
+		_fail("boss wave stream is missing or too dense: %d / %d spawns, %d bursts" % [boss_wave_count, late_count, burst_count])
 		return
+	if WaveController.boss_stream_interval(wave.current_wave, 60.0) >= WaveController.boss_stream_interval(wave.current_wave, 0.0):
+		_fail("boss wave stream does not rise during the fight")
+		return
+	if not is_equal_approx(WaveController.mob_reward_factor(wave.current_wave), WaveController.BOSS_STREAM_REWARD_FACTOR):
+		_fail("boss wave stream enemies drop full rewards")
+		return
+	var stream_state := wave.save_state()
+	var resumed_wave := WaveController.new()
+	resumed_wave.restore_state(stream_state)
+	if not is_equal_approx(resumed_wave.boss_stream_elapsed, wave.boss_stream_elapsed) or wave.boss_stream_elapsed <= 0.0:
+		resumed_wave.free()
+		_fail("resume lost the boss wave stream clock")
+		return
+	resumed_wave.free()
 	var session: Node = root.get_node("GameSession")
 	session.save_path = "user://test_wave_balance_run.json"
 	session.clear_run()

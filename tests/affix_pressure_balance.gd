@@ -12,14 +12,19 @@ func _run() -> void:
 		var counts := {"total": 0}
 		wave.enemy_requested.connect(func(_data: EnemyData) -> void: counts.total += 1)
 		wave.horde_requested.connect(func(_data: EnemyData, count: int) -> void: counts.total += count)
+		wave.pack_requested.connect(func(_data: EnemyData, count: int) -> void: counts.total += count)
 		wave.current_wave = int(sample[0]) - 1
 		wave.horde_waves.assign([4, 8, 12, 17])
 		wave.start_next_wave()
 		for frame in ceili(wave.duration * 60):
 			wave._process(1.0 / 60.0)
-		var ratio := float(counts.total) / float(sample[1])
+		# Compare against the old totals after the intended per-wave density shift.
+		var ratio := float(counts.total) / float(sample[1]) / WaveController.wave_density(int(sample[0]))
 		if WaveController.is_boss_wave(wave.current_wave):
-			assert(counts.total == 0, "isolated boss stage spawned normal support enemies")
+			assert(counts.total > 0 and counts.total < int(sample[1]) * 0.5, "boss stage lacks its light stream or spawns a full wave")
+		elif wave.current_wave == 1:
+			# Faster opening Plaque arrives in deliberately smaller packs.
+			assert(counts.total >= 44 and counts.total <= 52, "wave 1 opening budget changed")
 		else:
 			assert(ratio > 1.12 and ratio < 1.28, "normal waves lack the intended moderate density increase")
 			var loot_ratio := ratio * ChestRewards.drop_chance(0) / 0.02

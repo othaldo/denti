@@ -26,7 +26,7 @@ func _run() -> void:
 	if spitter.trigger_range < 500.0:
 		_fail("ranged enemy cannot create pressure before reaching short range")
 		return
-	if WaveController.enemy_speed_multiplier(plaque, 12) < 1.35 or WaveController.enemy_damage_multiplier(plaque, 12) < 1.8:
+	if plaque.move_speed * WaveController.enemy_speed_multiplier(plaque, 12) < 112.0 or WaveController.enemy_damage_multiplier(plaque, 12) < 1.8:
 		_fail("mid-run mobs still cannot create movement or damage pressure")
 		return
 	if WaveController.damage_reduction(plaque, 20) > WaveController.MAX_DAMAGE_REDUCTION:
@@ -48,7 +48,7 @@ func _run() -> void:
 	game.wave.current_wave = 1
 	game._create_enemy(plaque, game.player.global_position + Vector2(300.0, 0.0))
 	var opening_mob: Enemy = game.get_node("Enemies").get_child(0)
-	if not is_equal_approx(opening_mob.max_health, 15.84):
+	if opening_mob.max_health < plaque.opening_health_range.x or opening_mob.max_health > plaque.opening_health_range.y:
 		_fail("opening enemy instance did not receive reduced health")
 		return
 	var starter: WeaponData = WeaponCatalog.by_id(&"plaque_scaler")
@@ -60,7 +60,7 @@ func _run() -> void:
 	game.wave.current_wave = 12
 	game._create_enemy(plaque, game.player.global_position + Vector2(350.0, 0.0))
 	var mob: Enemy = game.get_node("Enemies").get_child(0)
-	if not is_equal_approx(mob.max_health, plaque.max_health * WaveController.health_multiplier(plaque, 12)) or not is_equal_approx(mob.move_speed, plaque.move_speed * WaveController.enemy_speed_multiplier(plaque, 12)):
+	if not is_equal_approx(mob.max_health, plaque.max_health * WaveController.health_multiplier(plaque, 12)) or not is_equal_approx(mob.move_speed, mob.spawn_base_speed * WaveController.enemy_speed_multiplier(plaque, 12)) or absf(mob.spawn_base_speed / plaque.move_speed - 1.0) > plaque.speed_spread + 0.001:
 		_fail("enemy instance did not use the new curve")
 		return
 	game._create_enemy(WaveController.ACID_CROWN, game.player.global_position + Vector2(450.0, 0.0))

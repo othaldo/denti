@@ -14,7 +14,9 @@ func _run() -> void:
 	current_scene = game
 	choose_panel(game.choice_panel, 0)
 	game.wave.active = false
-	game._create_enemy(WaveController.PLAQUE, game.player.global_position + Vector2(100.0, 0.0))
+	var sturdy: EnemyData = WaveController.PLAQUE.duplicate()
+	sturdy.opening_health_range = Vector2.ZERO # Must survive both attributed hits.
+	game._create_enemy(sturdy, game.player.global_position + Vector2(100.0, 0.0))
 	var enemy: Enemy = game.get_node("Enemies").get_child(-1)
 	enemy.set_simulation_enabled(false)
 	var weapon := WeaponCatalog.by_id(&"magic_toothbrush")

@@ -2,3 +2,5 @@
 [ext_resource type="Script" path="res://scripts/enemies/boss_projectile_data.gd" id="1"]
 [resource]
 script = ExtResource("1")
+speed = 330.0
+lifetime = 1.6

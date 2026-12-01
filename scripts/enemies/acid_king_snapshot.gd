@@ -5,9 +5,15 @@ static func valid(saved: Dictionary) -> bool:
 	if not KingAcidWake.valid(saved.get("acid_wake", {})): return false
 	if not BossCompanion.valid(saved.get("companion", {})): return false
 	if not KingPressureTrial.valid(saved.get("pressure", {})): return false
+	if not BossBodyStrike.valid(saved.get("body_strike", {})): return false
+	var fist_wave: Variant = saved.get("fist_wave", {})
+	if not fist_wave is Dictionary: return false
+	if not fist_wave.is_empty():
+		if not SnapshotValues.is_vector(fist_wave.get("from")) or not SnapshotValues.is_vector(fist_wave.get("to")): return false
+		if not SnapshotValues.is_number(fist_wave.get("age")) or not fist_wave.get("hit") is bool: return false
 	for key in ["version", "state", "remaining", "elapsed", "cycle", "attack_kind", "shift_index", "axis", "stomp_index", "stomp_total"]:
 		if saved.has(key) and not SnapshotValues.is_number(saved[key]): return false
-	for key in ["anchor", "aim", "spit_origin"]:
+	for key in ["anchor", "aim", "spit_origin", "roam_goal"]:
 		if saved.has(key) and not SnapshotValues.is_vector(saved[key]): return false
 	if saved.has("spit_rays"):
 		if not saved.spit_rays is Array: return false
@@ -43,6 +49,11 @@ static func capture(encounter: AcidKingEncounter) -> Dictionary:
 	saved["pressure"] = encounter.pressure.save_data() if encounter.pressure != null else {}
 	saved["acid_wake"] = encounter.acid_wake.save_data() if encounter.acid_wake != null else {}
 	saved["companion"] = encounter.companion.save_data() if encounter.companion != null else {}
+	saved["body_strike"] = encounter.body_strike.save_data() if encounter.body_strike != null else {}
+	if not encounter.fist_wave.is_empty():
+		var wave := encounter.fist_wave
+		saved["fist_wave"] = {"from": SnapshotValues.vector_data(wave.from), "to": SnapshotValues.vector_data(wave.to), "age": wave.age, "hit": wave.hit}
+	if encounter.roam_goal.is_finite(): saved["roam_goal"] = SnapshotValues.vector_data(encounter.roam_goal)
 	for ray in encounter.spit_rays: saved.spit_rays.append(SnapshotValues.vector_data(ray))
 	for key in ["pending", "fields", "rows"]:
 		for raw: Dictionary in encounter.get(key):
@@ -63,6 +74,7 @@ static func restore(encounter: AcidKingEncounter, saved: Dictionary) -> void:
 	encounter.axis = clampi(int(saved.get("axis", 0)), 0, 1)
 	encounter.anchor = SnapshotValues.read_vector(saved.get("anchor", [0, 0]))
 	encounter.aim = SnapshotValues.read_vector(saved.get("aim", [1, 0]))
+	if saved.has("roam_goal"): encounter.roam_goal = SnapshotValues.read_vector(saved.roam_goal)
 	var profile := encounter.profile
 	encounter.stomp_total = clampi(int(saved.get("stomp_total", 1)), 1, profile.stomp_sequences)
 	encounter.stomp_index = clampi(int(saved.get("stomp_index", 0)), 0, encounter.stomp_total)
@@ -91,7 +103,11 @@ static func restore(encounter: AcidKingEncounter, saved: Dictionary) -> void:
 			if key == "rows" and entry.has("circle_radius"): entry.circle_radius = clampf(float(entry.circle_radius), 0, profile.stomp_near_radius)
 			entries.append(entry)
 	encounter.volley.restore(saved.get("projectiles", []))
-	encounter.spit.restore(saved.get("spit_projectiles", []))
+	# Drop in-flight splash shots from saves made while that move was available.
+	var spit_projectiles: Array = saved.get("spit_projectiles", [])
+	encounter.spit.restore(spit_projectiles.filter(func(entry: Dictionary) -> bool:
+		return entry.get("source", "") != "king_shove_splash"
+	))
 	if encounter.pressure != null:
 		encounter.pressure.restore(saved.get("pressure", {}))
 		if version < 3:
@@ -103,6 +119,12 @@ static func restore(encounter: AcidKingEncounter, saved: Dictionary) -> void:
 	if encounter.companion != null:
 		encounter.companion.restore(saved.get("companion", {}))
 		if version < 4: encounter.companion.legacy = true
+	if encounter.body_strike != null: encounter.body_strike.restore(saved.get("body_strike", {}))
+	var wave: Dictionary = saved.get("fist_wave", {})
+	if profile.fist_wave_half_width > 0.0 and not wave.is_empty():
+		var age := maxf(float(wave.age), -2.0)
+		if age < profile.fist_wave_warning_seconds + profile.fist_wave_active_seconds:
+			encounter.fist_wave = {"from": SnapshotValues.read_vector(wave.from), "to": SnapshotValues.read_vector(wave.to), "age": age, "hit": bool(wave.hit)}
 	encounter.enemy.special_phase = Enemy.SpecialPhase.COOLDOWN
 	encounter.enemy.boss_radial_volleys_remaining = 0
 	encounter.enemy.boss_phase_burst_fired = true

@@ -58,7 +58,9 @@ func _check_spawn_plans() -> void:
 	var repeated: Dictionary = PROFILES.spawn_plan(19, 13579)
 	check(first.trace == repeated.trace, "Combat RNG consumption changed the spawn schedule")
 	check(first.digest != PROFILES.spawn_plan(19, 24680).digest)
-	check(first.events.size() > 100, "Late-wave spawning was not planned")
+	var planned := 0
+	for event: Dictionary in first.events: planned += int(event.count)
+	check(planned > 100, "Late-wave spawning was not planned")
 	var boss: Dictionary = PROFILES.spawn_plan(20, 13579)
 	check(boss.events[0].data.is_boss and boss.events[0].frame == 0)
 

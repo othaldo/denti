@@ -30,6 +30,7 @@ extends Resource
 
 # Extra bonuses at wave 1 / wave 20, layered on the shared Normal curves.
 @export_group("Enemy stat curves")
+@export_range(0.5, 1.5, 0.01) var mob_speed_multiplier: float = 1.0
 @export var enemy_health_bonus: Vector2 = Vector2.ZERO
 @export var enemy_defense_bonus: Vector2 = Vector2.ZERO
 @export var enemy_speed_bonus: Vector2 = Vector2.ZERO

@@ -29,6 +29,7 @@ func _run() -> void:
 			game.player.stats.max_health = 10000 # Diagnostic, not human survivability.
 			game.player.stats.health = 10000
 			game.debug_start_wave(15)
+			game.wave.spawn_cooldown = 1.0e9 # Isolate boss pressure from the boss-wave stream.
 			paused = true
 			await process_frame
 			var boss: Enemy = game.boss

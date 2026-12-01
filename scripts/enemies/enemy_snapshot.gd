@@ -6,6 +6,7 @@ static func capture(enemy: Enemy) -> Dictionary:
 	return {
 		"type": enemy.data.resource_path, "treasure_carrier": enemy.treasure_carrier, "chill_time": enemy.chill_time, "position": SnapshotValues.vector_data(enemy.position),
 		"sprite_flip_h": enemy.sprite.flip_h,
+		"spawn_base_speed": enemy.spawn_base_speed, "max_health": enemy.max_health,
 		"inflicted_statuses": enemy.inflicted_statuses.duplicate(true),
 		"health": enemy.health, "phase": enemy.special_phase,
 		"contact_timer": enemy.contact_timer,
@@ -52,6 +53,8 @@ static func restore(enemy: Enemy, entry: Dictionary, boss_pending: bool = false)
 		enemy.overtime_tick = clampf(float(entry.get("overtime_tick", 0.0)), 0.0, 0.999999)
 	enemy.dying = bool(entry.get("dying", false))
 	enemy.death_resolved = enemy.dying
+	if enemy.data.has_opening_health(enemy.spawn_wave) and float(entry.get("max_health", 0.0)) > 0.0:
+		enemy.max_health = float(entry["max_health"])
 	enemy.health = 0.0 if enemy.dying else clampf(float(entry.get("health", enemy.max_health)), 1.0, enemy.max_health)
 	enemy.special_phase = clampi(int(entry.get("phase", 0)), 0, 2) as Enemy.SpecialPhase
 	enemy.special_timer = maxf(float(entry.get("timer", 0.0)), 0.0)

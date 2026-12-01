@@ -11,14 +11,17 @@ Welteinheiten frei. Schildbruch, Phasenabbruch und Bossende entfernen die Spuren
 damit das verdiente Gegenangriffsfenster frei bleibt. Die Darstellung verwendet
 die vorhandene gemalte Säurestrom-Textur.
 
-Auf Hard/Hell hilft **Schlacko**, ein eigener vierbeiniger Stein-Säurespucker.
-Er hält Abstand und wirft nach einer festen Kreiswarnung einen Säureklumpen in
-einem sichtbaren Bogen. Der Einschlag hinterlässt eine kleine, drei Sekunden
-bestehende Pfütze; höchstens zwei pro Minion. Seine eigenen Pfützen verschwinden
-bei seinem Tod. Während Ventilprüfung, Schildstrahl und Gegenangriffsfenster
-bleibt Schlacko aktiv und verwundbar. Seine Würfe und Pfützen laufen durch
-Phasenwechsel hindurch weiter. Die violette Namensleiste bleibt normal sichtbar;
-sein Burstbudget lädt auch während dieser Abschnitte nach.
+Auf Hard/Hell hilft **Schlacko**, ein vierbeiniger Stein-Säurespucker. Er wirft
+in Dentis voraussichtlichen Laufweg. Sobald der goldene Kreis erscheint, steht
+der Einschlagspunkt fest. Auf Hell setzt er nach einer kurzen Pause einen
+zweiten Wurf auf Dentis neue Laufrichtung. In engen Ecken und bei sehr langsamem
+Denti gibt die Warnung mehr Zeit zum Ausweichen. Bei Korrodons Stampfer wartet
+Schlacko in diesen Ecken mit neuen Würfen. Jeder Einschlag hinterlässt für drei Sekunden
+eine Säurepfütze. Gleichzeitig bleiben höchstens zwei Pfützen aktiv, die bei
+Schlackos Tod verschwinden. Schlacko bleibt während Ventilprüfung, Schildstrahl
+und Gegenangriffsfenster aktiv und verwundbar. Seine Würfe und Pfützen laufen
+durch Phasenwechsel weiter. Seine Namensleiste bleibt sichtbar und sein
+Burstbudget lädt während dieser Abschnitte nach.
 
 Es lebt höchstens ein Schlacko pro Korrodon gleichzeitig. Der erste Ruf folgt
 nach fünf Sekunden Kampfzeit. Nach einem Kill sind mindestens 15 weitere

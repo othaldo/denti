@@ -14,6 +14,7 @@ func _initialize() -> void:
 		wave = WaveController.new()
 		wave.enemy_requested.connect(_count_enemy)
 		wave.horde_requested.connect(_count_horde)
+		wave.pack_requested.connect(_count_horde)
 		wave.elite_requested.connect(_count_elite)
 		for number in range(1, 21):
 			current = {"spawns": 0.0, "previous_gold": 0.0, "current_gold": 0.0, "current_xp": 0.0}

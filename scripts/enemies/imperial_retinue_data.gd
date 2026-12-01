@@ -10,6 +10,7 @@ extends Resource
 @export var regeneration_seconds: float = 8.0
 @export var pulse_cooldown: float = 2.8
 @export var pulse_warning: float = 0.9
+@export var later_dart_pause_seconds := 1.55
 @export var failure_warning: float = 1.2
 @export var opening_seconds: float = 4.0
 @export var opening_damage_fraction: float = 0.08

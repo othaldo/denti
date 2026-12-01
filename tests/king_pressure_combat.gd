@@ -30,6 +30,7 @@ func _run() -> void:
 		game.player.stats.dodge_chance = 0
 		game.player.stats.shield_charges = 0
 		game.debug_start_wave(15)
+		game.wave.spawn_cooldown = 1.0e9 # Isolate the trial from the boss-wave stream.
 		game.player.loadout.restore([])
 		paused = true
 		await process_frame

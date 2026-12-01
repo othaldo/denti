@@ -46,7 +46,9 @@ func _run() -> void:
 		gold_drops += int(gold)
 		xp_drops += int(experience)
 		gold_without_xp += int(gold and not experience)
-	if absi(gold_drops - 2298) > 120 or absi(xp_drops - 1520) > 120 or gold_without_xp < 1200:
+	# Thinner late waves raise per-kill drop chances by 1 / wave density.
+	var density := WaveController.wave_density(19)
+	if absi(gold_drops - roundi(2298 / density)) > 120 or absi(xp_drops - roundi(1520 / density)) > 120 or gold_without_xp < 1200:
 		_fail("gold is still gated by XP or the unchanged XP rate drifted: %d gold, %d XP, %d independent gold" % [gold_drops, xp_drops, gold_without_xp])
 		return
 	game.wave.active = false

@@ -66,5 +66,20 @@ func sample(seconds: float, preparation: float, release: float, kind: int, walki
 	core.visible = exposed
 	core.modulate = Color(1.0, 1.18, 0.8, 0.82 + 0.18 * sin(seconds * 7))
 
+## Lift the gauntlet, drive its knuckles into the warned spot, then retract.
+func sample_fist(at: Vector2, elapsed: float, warning: float, strike_time: float) -> void:
+	var arm := bones.Hammer
+	var shoulder := bones.Body
+	var windup := clampf(elapsed / maxf(warning, 0.001), 0.0, 1.0)
+	var drive := smoothstep(0.60, 1.0, windup)
+	var retract := smoothstep(0.04, strike_time + 0.06, elapsed - warning)
+	var extension := drive * (1.0 - retract)
+	var side := signf(at.x - arm.global_position.x)
+	var raised := sin(windup * PI) * (1.0 - retract)
+	arm.rotation = -0.65 * raised + side * 0.30 * extension
+	var knuckles := Vector2(15, 49).rotated(arm.rotation)
+	var landing := shoulder.to_local(at + Vector2(0, -13)) - knuckles
+	arm.position = arm.position.lerp(landing, extension) + Vector2(0, -54 * raised)
+
 func show_acid_level(value: float) -> void:
 	for reservoir in reservoirs: reservoir.set_shader_parameter("acid_level", clampf(value, 0, 1))

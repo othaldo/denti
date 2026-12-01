@@ -115,6 +115,28 @@ func _run() -> void:
 	_fresh(CrownCourtEncounter.Attack.PORTAL)
 	attack.advance(1.0 + 0.35)
 	check(game.player.stats.health < 100000, "portal lance did not hit Denti on its announced path")
+	_fresh(CrownCourtEncounter.Attack.PORTAL)
+	var trail_start := attack.portal_a
+	var flight := attack.portal_a.distance_to(attack.portal_b) / attack.profile.lance.speed
+	game.player.global_position = Vector2(1300, 1100)
+	attack.advance(attack.remaining + flight + 0.01)
+	check(attack.lances.entries.is_empty() and not attack.portal_wake.is_empty(), "portal trail vanished with its torpedo")
+	var trail_save := attack.save_data()
+	attack.restore(trail_save)
+	check(attack.save_data() == trail_save, "resuming moved the portal trail or reset its age")
+	game.player.global_position = trail_start
+	game.player.hurt_time = 0.1
+	attack.advance(0.02)
+	check(not attack.portal_wake.hit and game.player.stats.health == 100000, "a different hit exhausted the trail")
+	game.player.hurt_time = 0.0
+	attack.advance(0.02)
+	check(game.player.stats.health < 100000, "crossing the active trail after the torpedo was safe")
+	health = game.player.stats.health
+	var hit_trail := attack.save_data()
+	attack.restore(hit_trail)
+	game.player.hurt_time = 0
+	attack.advance(0.02)
+	check(game.player.stats.health == health, "resuming repeated the portal trail hit")
 	# A dash crossing a live verdict must not tunnel through both clear endpoints.
 	_fresh()
 	attack.advance(attack.profile.warning_seconds)

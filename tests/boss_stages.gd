@@ -53,6 +53,7 @@ func _run() -> void:
 	check(game.get_node("Enemies").get_child_count() == 5, "health phase recycled normal enemies as minions")
 	# A boss wave has no running clock, also during a live task.
 	game.wave.remaining = 0.01
+	game.wave.spawn_cooldown = 1.0e9 # The light boss-wave stream is covered by wave_balance.
 	game.wave._process(10000)
 	check(game.wave.active and not game.boss_pending and not boss.overtime_active and ritual.live_pylons().size() == 4 and not game.collecting_wave_loot, "boss wave clock still ended/inflamed the fight or removed objectives")
 	# Root-level save/resume must link exactly the same four targets and clocks.

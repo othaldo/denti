@@ -87,6 +87,7 @@ static func spawn_plan(wave_number: int, sample_seed: int, difficulty_id: String
 	planner.enemy_requested.connect(func(data: EnemyData): events.append({"frame": clock.frame, "kind": "enemy", "data": data, "count": 1}))
 	planner.boss_requested.connect(func(data: EnemyData): events.append({"frame": clock.frame, "kind": "enemy", "data": data, "count": 1}))
 	planner.horde_requested.connect(func(data: EnemyData, count: int): events.append({"frame": clock.frame, "kind": "horde", "data": data, "count": count}))
+	planner.pack_requested.connect(func(data: EnemyData, count: int): events.append({"frame": clock.frame, "kind": "pack", "data": data, "count": count}))
 	planner.elite_requested.connect(func(data: EnemyData): events.append({"frame": clock.frame, "kind": "elite", "data": data, "count": 1}))
 	planner.loot_goblin_requested.connect(func(): events.append({"frame": clock.frame, "kind": "goblin", "count": 1}))
 	planner.start_next_wave()

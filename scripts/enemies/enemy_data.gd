@@ -15,6 +15,12 @@ enum SpriteFacing { FRONT, RIGHT, LEFT }
 # Negative values are weaknesses (up to +50% damage); positive values resist.
 @export var affix_resistances: Dictionary = {}
 @export var move_speed: float = 90.0
+# Each spawn rolls move_speed within ±speed_spread, so packs arrive staggered.
+@export_range(0.0, 0.3, 0.01) var speed_spread: float = 0.0
+# Speed growth per wave and extra growth per late wave (bosses ignore the late part).
+@export var speed_growth := Vector2(0.025, 0.018)
+# Wave-1 health rolled per spawn on every difficulty (keeps the opening one-hit threshold).
+@export var opening_health_range := Vector2.ZERO
 @export var contact_damage: float = 9.0
 @export var radius: float = 18.0
 @export var xp_drop: int = 1
@@ -92,6 +98,16 @@ enum SpriteFacing { FRONT, RIGHT, LEFT }
 @export_range(0.0, 1.0, 0.01) var overtime_speed_per_second: float = 0.03
 @export_range(0.0, 1.0, 0.01) var overtime_attack_rate_per_second: float = 0.04
 @export_range(0.0, 1.0, 0.01) var overtime_health_per_second: float = 0.02
+
+
+func roll_spawn_speed() -> float:
+	if speed_spread <= 0.0:
+		return move_speed
+	return move_speed * randf_range(1.0 - speed_spread, 1.0 + speed_spread)
+
+
+func has_opening_health(wave_number: int) -> bool:
+	return wave_number == 1 and opening_health_range.y > 0.0
 
 
 func affix_resistance(kind: StringName) -> float:

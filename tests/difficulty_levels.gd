@@ -60,14 +60,19 @@ func _run() -> void:
 			var previous_speed := 0.0
 			var previous_contact := -1.0
 			var previous_attack := -1.0
+			# Compare the same individual's base pace across difficulty multipliers.
+			var base_speed := data.roll_spawn_speed()
 			for difficulty: DifficultyData in [DifficultyCatalog.NORMAL, DifficultyCatalog.HARD, DifficultyCatalog.HELL]:
 				var probe := Enemy.new()
-				probe.configure(data, game.player, wave_number, difficulty.id)
-				if probe.max_health <= previous_hp or probe.damage_reduction <= previous_defense or probe.move_speed <= previous_speed or probe.damage_reduction > 0.56001 or (data.contact_damage > 0 and probe.contact_damage <= previous_contact) or (data.attack_damage > 0 and probe.attack_damage <= previous_attack):
+				seed(4242) # Same opening-health roll for every difficulty.
+				probe.configure(data, game.player, wave_number, difficulty.id, base_speed)
+				var normal_health := data.max_health * WaveController.health_multiplier(data, wave_number)
+				var health_ok := probe.max_health >= data.opening_health_range.x - 0.001 and probe.max_health <= data.opening_health_range.y + 0.001 if data.has_opening_health(wave_number) else is_equal_approx(probe.max_health, normal_health)
+				if (probe.max_health <= previous_hp and not data.has_opening_health(wave_number)) or probe.damage_reduction <= previous_defense or probe.move_speed <= previous_speed or probe.damage_reduction > 0.56001 or (data.contact_damage > 0 and probe.contact_damage <= previous_contact) or (data.attack_damage > 0 and probe.attack_damage <= previous_attack):
 					probe.free()
 					_fail("difficulty stat curves do not increase safely")
 					return
-				if difficulty.id == &"normal" and (not is_equal_approx(probe.max_health, data.max_health * WaveController.health_multiplier(data, wave_number)) or not is_equal_approx(probe.move_speed, data.move_speed * WaveController.enemy_speed_multiplier(data, wave_number)) or not is_equal_approx(probe.damage_reduction, WaveController.damage_reduction(data, wave_number))):
+				if difficulty.id == &"normal" and (not health_ok or not is_equal_approx(probe.move_speed, base_speed * WaveController.enemy_speed_multiplier(data, wave_number)) or not is_equal_approx(probe.damage_reduction, WaveController.damage_reduction(data, wave_number))):
 					probe.free()
 					_fail("Normal balance changed")
 					return

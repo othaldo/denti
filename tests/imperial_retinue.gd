@@ -5,7 +5,7 @@ var boss: Enemy
 var court: CrownCourtEncounter
 var retinue: ImperialRetinue
 func _initialize() -> void: call_deferred("_run")
-func _fresh(difficulty: StringName = &"normal") -> void:
+func _fresh(difficulty: StringName = &"normal", summon: bool = true) -> void:
 	paused = true
 	game.wave.active = false
 	game.boss_pending = false
@@ -37,8 +37,9 @@ func _fresh(difficulty: StringName = &"normal") -> void:
 	boss.set_simulation_enabled(false)
 	game.player.set_physics_process(false)
 	game.get_node("Enemies").set_physics_process(false)
-	court.advance(0.01)
-	court.advance(retinue.remaining)
+	if summon:
+		court.advance(0.01)
+		court.advance(retinue.remaining)
 
 func _kill(minion: Enemy) -> void:
 	minion.imperial_vassal.budget = minion.max_health
@@ -60,6 +61,9 @@ func _run() -> void:
 		var expected := 2 if difficulty in [&"easy", &"normal"] else 3
 		check(retinue.state == ImperialRetinue.State.CHANNEL and retinue.live_minions().size() == expected, "Emperor summoned wrong unique lieutenant count")
 		check(retinue.profile.thresholds.size() == (1 if difficulty == &"easy" else (2 if difficulty == &"normal" else 3)), "wrong difficulty-specific retinue plan")
+		check(court.transition_needle_burst == (difficulty == &"hell"), "fresh summons must start a dart burst only on Hell")
+		if difficulty == &"hell":
+			check(court.state == court.State.NERVE_WARN and court.needle_salvo_total == 3 and is_equal_approx(court.remaining, court.profile.needle_warning_seconds), "Hell summon started without a full initial dart warning")
 		await _check_hud(expected)
 		var before := boss.health
 		check(boss.take_damage(1e9) == 0 and boss.health == before and not boss.is_targetable(), "Emperor could be killed through his lieutenants")
@@ -84,6 +88,7 @@ func _run() -> void:
 		game._refresh_hud()
 		check(game.hud.retinue_display.members.size() == expected - 1, "dead keeper retained a named HUD bar")
 		check(game.get_node("Loot").get_child_count() == 0 and BossEncounter.remaining(game.get_node("Enemies")).size() == 1, "vassal death generated stage loot or counted as a milestone boss")
+	await _check_dart_transitions()
 	# Actual scene reload preserves ownership, depleted guard and a fixed lance.
 	await _fresh()
 	var lancer: Enemy = retinue.live_minions()[0]
@@ -179,6 +184,103 @@ func _run() -> void:
 	session.clear_run()
 	if failures.is_empty(): print("PASS imperial_retinue: unique lieutenants, burst protection, keeper regeneration, fixed warnings, finite openings, no extra stage loot, failure, real reload, pause and legacy")
 	finish_checks()
+
+func _check_dart_transitions() -> void:
+	await _fresh(&"hell", false)
+	var threshold := boss.health
+	boss.health = threshold + boss.max_health * 0.01
+	boss.boss_damage_budget = boss.max_health
+	court.cycle = 5
+	court.begin(court.Attack.NERVE)
+	var dart_count := court.profile.needle_count()
+	check(court.needle_salvo_total == 3, "dart transition fixture did not schedule three salvos")
+	court.advance(court.remaining)
+	court.advance(court.remaining)
+	check(court.state == court.State.NEEDLE_TURN and court.needles.fired == dart_count, "first darts did not lead into the turn")
+	boss.take_damage(boss.max_health * 2.0)
+	check(is_equal_approx(boss.health, threshold), "damage did not reach the summon threshold")
+	var firing_position := boss.global_position
+	court.advance(0.01)
+	check(retinue.live_minions().size() == 3 and retinue.state == retinue.State.INTRODUCTION and court.transition_needle_burst and boss.global_position == firing_position, "Hell summon cancelled the in-progress pivot or moved its firing position")
+	var before := court.save_data()
+	court.restore(before)
+	check(court.save_data() == before and retinue.live_minions().size() == 3, "summon snapshot did not preserve the dart pivot and minions")
+	var session := root.get_node("GameSession")
+	game._save_run()
+	check(not session.load_run().is_empty(), "run save rejected a live Hell dart pivot")
+	session.resume_requested = true
+	paused = false
+	change_scene_to_file("res://scenes/game/game.tscn")
+	await process_frame
+	await process_frame
+	game = current_scene
+	paused = true
+	game.get_node("Enemies").set_physics_process(false)
+	game.player.set_physics_process(false)
+	boss = game.boss
+	court = boss.crown_court_encounter
+	retinue = court.retinue
+	check(court.transition_needle_burst and court.state == court.State.NEEDLE_TURN and court.needle_salvo_index == 1 and retinue.live_minions().size() == 3, "Fortsetzen lost the ongoing Hell pivot or minions")
+	check(court.remaining <= before.remaining + 0.00001 and court.remaining >= before.remaining - 0.05, "Fortsetzen restarted or skipped the Hell pivot")
+	court.advance(court.remaining + court.profile.needle_followup_warning_seconds + 0.01)
+	check(court.needles.fired == dart_count and retinue.state == retinue.State.INTRODUCTION, "second salvo did not fire while the minions appeared")
+	court.advance(1.0)
+	check(court.needles.fired == dart_count * 2 and not court.transition_needle_burst and retinue.state == retinue.State.CHANNEL and court.pulses_fired == 0, "Hell summon lost the final salvo or replayed the initial ring or dart series")
+	_check_second_summon_after_two_salvos(dart_count)
+	await _fresh(&"hell", false)
+	retinue.used = true
+	boss.health = boss.max_health * 0.68
+	boss.boss_damage_budget = boss.max_health
+	court.begin(court.Attack.NERVE)
+	court.advance(court.remaining)
+	court.advance(court.remaining)
+	boss.take_damage(boss.max_health * 2.0)
+	check(boss.boss_phase == 1 and boss.boss_phase_timer > 0 and court.transition_needle_burst and court.state == court.State.NEEDLE_TURN, "health phase cut off a Hell dart pivot")
+	court.advance(court.remaining + court.profile.needle_followup_warning_seconds + 0.01)
+	check(court.needles.fired == dart_count * 2 and boss.boss_phase_timer > 0, "Hell dart salvo waited until the health transition was over")
+
+func _check_second_summon_after_two_salvos(dart_count: int) -> void:
+	for minion in retinue.live_minions(): _kill(minion)
+	court.advance(0.01)
+	boss.take_damage(boss.max_health * 2.0)
+	court.advance(0.01)
+	check(not retinue.busy() and retinue.completed_mask == 1, "second-summon fixture did not clear the first group")
+	boss.boss_damage_budget = boss.max_health
+	boss.take_damage(boss.max_health * 2.0)
+	check(boss.boss_phase == 1, "second-summon fixture missed the intermediate health phase")
+	var phase_step := 1.0 / 60.0
+	for tick in ceili(boss.boss_phase_timer / phase_step) + 1:
+		boss._physics_process(phase_step)
+	boss.global_position = game.player.global_position - Vector2(0, 180)
+	court.cycle = 0
+	var fired := court.needles.fired
+	court.begin(court.Attack.NERVE)
+	check(court.needle_salvo_total == 2, "second-summon fixture did not begin with exactly two salvos")
+	var followup := court.profile.needle_followup_warning_seconds
+	var turning := court.profile.needle_turn_seconds
+	var recoil := court.profile.needle_recoil_seconds
+	court.advance(court.remaining + court.profile.impact_seconds + turning + followup + recoil + 0.01)
+	check(court.needles.fired == fired + dart_count * 2 and court.state == court.State.REPOSITION and not court.needles.entries.is_empty(), "second-summon fixture did not land just after the second salvo")
+	boss.boss_damage_budget = boss.max_health
+	boss.take_damage(boss.max_health * 2.0)
+	court.advance(0.01)
+	check(retinue.trial_index == 1 and retinue.completed_mask == 3 and retinue.live_minions().size() == 3 and court.state == court.State.NEEDLE_TURN, "second summon did not pick the darts back up after their recoil")
+	court.advance(court.remaining + followup)
+	check(court.needles.fired == fired + dart_count * 3 and retinue.state == retinue.State.INTRODUCTION, "third salvo arrived after the second summon introduction")
+	court.advance(recoil + turning + followup + recoil)
+	check(court.needles.fired == fired + dart_count * 4 and retinue.state == retinue.State.CHANNEL and not court.transition_needle_burst, "second summon lost the last follow-up or replayed the opening warning")
+	court.advance(retinue.pulse_remaining)
+	check(court.state == court.State.NERVE_WARN and court.needle_salvo_total == 2 and is_equal_approx(court.remaining, court.profile.needle_warning_seconds), "active second summon did not open a new warned dart pair after its pause")
+	var locked_aim := court.needle_aim_angle
+	game.player.global_position += Vector2(190, 0)
+	court.advance(court.remaining + court.profile.impact_seconds + turning)
+	check(court.needles.fired == fired + dart_count * 5 and not is_equal_approx(court.needle_aim_angle, locked_aim), "repeating dart pair did not aim anew for its second salvo")
+	court.advance(court.remaining + recoil)
+	check(court.needles.fired == fired + dart_count * 6 and retinue.shots.fired == 0 and not court.transition_needle_burst, "second summon omitted the dart pair or stacked it with the original fan")
+	retinue.remaining = 0.35
+	retinue.pulse_remaining = 0.05
+	court.advance(retinue.remaining)
+	check(retinue.state == retinue.State.FAILURE and not court.transition_needle_burst, "late dart pair overlapped the charged verdict warning")
 
 func _check_hud(expected: int) -> void:
 	var display: HUDRetinue = game.hud.retinue_display

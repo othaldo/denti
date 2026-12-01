@@ -43,6 +43,9 @@ func _exit_tree() -> void:
 func busy() -> bool:
 	return state not in [State.IDLE, State.FINISHED]
 
+func uses_later_dart_bursts() -> bool:
+	return trial_index > 0 and encounter.profile.retinue_needle_salvos > 0
+
 func next_trial() -> int:
 	if profile == null or used or busy(): return -1
 	for index in profile.thresholds.size():
@@ -80,14 +83,14 @@ func bind(minion: Enemy) -> void:
 func begin() -> void:
 	trial_index = next_trial()
 	if trial_index < 0: return
-	encounter.cancel()
+	var following_needles := encounter.prepare_transition()
 	completed_mask |= 1 << trial_index
 	used = completed_mask == (1 << profile.thresholds.size()) - 1
 	state = State.INTRODUCTION
 	remaining = profile.introduction_seconds
 	elapsed = 0
 	regeneration_left = encounter.enemy.max_health * profile.regeneration_fraction
-	pulse_remaining = profile.pulse_cooldown
+	pulse_remaining = profile.later_dart_pause_seconds if uses_later_dart_bursts() else profile.pulse_cooldown
 	pulse_warned = false
 	var enemy := encounter.enemy
 	var player := enemy.target
@@ -97,17 +100,20 @@ func begin() -> void:
 	var view_rect := DentiArena.visible_world_rect(enemy)
 	var margin := Vector2(minf(130, view_rect.size.x * 0.25), minf(160, view_rect.size.y * 0.28))
 	var bounds := Rect2(view_rect.position + margin, view_rect.size - margin * 2).intersection(player.arena.inner_rect(90))
-	anchor = (player.global_position - Vector2(0, minf(140, bounds.size.y * 0.3))).clamp(bounds.position, bounds.end)
+	var formation := (player.global_position - Vector2(0, minf(140, bounds.size.y * 0.3))).clamp(bounds.position, bounds.end)
 	arrival = enemy.global_position
+	# A warned dart lane stays fixed. Keep the Emperor at its origin through the introduction.
+	anchor = arrival if following_needles or uses_later_dart_bursts() else formation
 	var extent := profile.spawn_extent.min(bounds.size * 0.42)
-	var positions: Array[Vector2] = [anchor + Vector2(-extent.x, extent.y * 0.4), anchor + Vector2(extent.x, extent.y * 0.4), anchor + Vector2(0, extent.y)]
+	var positions: Array[Vector2] = [formation + Vector2(-extent.x, extent.y * 0.4), formation + Vector2(extent.x, extent.y * 0.4), formation + Vector2(0, extent.y)]
 	var game := get_tree().current_scene
 	for index in profile.count:
 		game._create_enemy(profile.minions[index], positions[index].clamp(bounds.position, bounds.end))
 		var minion: Enemy = game.get_node("Enemies").get_child(-1)
 		bind(minion)
 		minion.imperial_vassal.remaining = 0.8 + index * 0.45
-	enemy.attack_performed.emit(&"boss_warning")
+	if uses_later_dart_bursts(): encounter.start_late_retinue_needles()
+	else: enemy.attack_performed.emit(&"boss_warning")
 	queue_redraw()
 
 func advance(delta: float) -> bool:
@@ -125,12 +131,14 @@ func advance(delta: float) -> bool:
 	while left > 0.000001 and busy():
 		if state == State.CHANNEL and live_minions().is_empty(): _success()
 		var step := minf(left, maxf(remaining, 0))
-		if state == State.CHANNEL: step = minf(step, maxf(pulse_remaining, 0))
+		var regular_pulse := state == State.CHANNEL and not encounter.transition_needle_burst
+		if regular_pulse: step = minf(step, maxf(pulse_remaining, 0))
 		shots.advance(step, spent)
+		encounter.advance_transition_needles(step, spent)
 		if state == State.INTRODUCTION: encounter.enemy.global_position = arrival.lerp(anchor, clampf(1 - (remaining - step) / profile.introduction_seconds, 0, 1))
 		elif state == State.CHANNEL:
 			_regenerate(step)
-			_pulse(step)
+			if regular_pulse: _pulse(step, spent + step)
 		remaining = maxf(remaining - step, 0)
 		elapsed += step
 		spent += step
@@ -140,6 +148,9 @@ func advance(delta: float) -> bool:
 				State.INTRODUCTION:
 					state = State.CHANNEL
 					remaining = profile.channel_seconds
+					# The later summons run their first burst during the introduction.
+					if not uses_later_dart_bursts() and encounter.state == CrownCourtEncounter.State.POSITION:
+						encounter.begin_retinue_needles(spent, encounter.profile.retinue_needle_salvos)
 				State.CHANNEL:
 					state = State.FAILURE
 					remaining = profile.failure_warning
@@ -149,9 +160,9 @@ func advance(delta: float) -> bool:
 					shots.fire(anchor, EnemyProjectilePatterns.circle_directions(8 + live_minions().size() * 4, 0), &"imperial_charged_verdict")
 					state = State.FINISHED
 					framing.release()
-					encounter.state = CrownCourtEncounter.State.RECOVERY
-					encounter.remaining = encounter.profile.recovery_seconds
+					encounter.recover_after_retinue()
 				State.OPEN: _finish_opening()
+	if not busy(): encounter.advance_transition_needles(left, spent)
 	queue_redraw()
 	return true
 
@@ -163,9 +174,17 @@ func _regenerate(delta: float) -> void:
 	enemy.health += amount
 	regeneration_left = maxf(regeneration_left - amount, 0)
 
-func _pulse(delta: float) -> void:
+func _pulse(delta: float, seconds: float) -> void:
 	pulse_remaining -= delta
 	if pulse_remaining > 0: return
+	if uses_later_dart_bursts() and not pulse_warned:
+		var darts := encounter.profile
+		var count := maxi(darts.retinue_needle_salvos - 1, 1)
+		var duration := darts.needle_warning_seconds + darts.impact_seconds + (count - 1) * (darts.needle_turn_seconds + darts.needle_followup_warning_seconds + darts.needle_recoil_seconds)
+		if remaining - delta >= duration:
+			encounter.begin_retinue_needles(seconds, count)
+		pulse_remaining = profile.later_dart_pause_seconds
+		return
 	if not pulse_warned:
 		pulse_warned = true
 		pulse_aim = anchor.direction_to(encounter.enemy.target.global_position)
@@ -175,7 +194,7 @@ func _pulse(delta: float) -> void:
 	else:
 		shots.fire(anchor, EnemyProjectilePatterns.fan_directions(pulse_aim, 5, 0.22), &"imperial_charge_fan")
 		pulse_warned = false
-		pulse_remaining = profile.pulse_cooldown
+		pulse_remaining = profile.later_dart_pause_seconds if uses_later_dart_bursts() else profile.pulse_cooldown
 
 func _success() -> void:
 	state = State.OPEN
@@ -190,8 +209,7 @@ func _finish_opening() -> void:
 	state = State.FINISHED
 	framing.release()
 	encounter.enemy.boss_damage_budget = 0
-	encounter.state = CrownCourtEncounter.State.RECOVERY
-	encounter.remaining = encounter.profile.recovery_seconds
+	encounter.recover_after_retinue()
 
 func cancel() -> void:
 	framing.release()
@@ -217,7 +235,7 @@ func restore(saved: Dictionary) -> void:
 	elapsed = maxf(float(saved.get("elapsed", 0)), 0)
 	regeneration_left = clampf(float(saved.get("regeneration_left", 0)), 0, encounter.enemy.max_health * profile.regeneration_fraction)
 	opening_left = clampf(float(saved.get("opening_left", 0)), 0, encounter.enemy.max_health * profile.opening_damage_fraction)
-	pulse_remaining = clampf(float(saved.get("pulse_remaining", 0)), 0, profile.pulse_cooldown)
+	pulse_remaining = clampf(float(saved.get("pulse_remaining", 0)), 0, maxf(profile.pulse_cooldown, profile.later_dart_pause_seconds))
 	pulse_warned = bool(saved.get("pulse_warned", false))
 	for key in ["pulse_aim", "anchor", "arrival", "frame_center"]: set(key, SnapshotValues.read_vector(saved.get(key, [0, 0])))
 	if busy():

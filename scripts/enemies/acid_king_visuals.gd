@@ -38,6 +38,13 @@ static func draw_stream(canvas: Node2D, from: Vector2, to: Vector2, width: float
 static func draw(encounter: AcidKingEncounter) -> void:
 	var base := encounter.global_transform.affine_inverse()
 	var profile := encounter.profile
+	var fist_wave := encounter.fist_wave
+	if not fist_wave.is_empty() and fist_wave.age >= 0.0:
+		if fist_wave.age < profile.fist_wave_warning_seconds:
+			var progress: float = fist_wave.age / profile.fist_wave_warning_seconds
+			WarningEffects.capsule(encounter, fist_wave.from, fist_wave.to, profile.fist_wave_half_width, Color(0.65, 0.98, 0.16, 0.93), progress, base)
+		else:
+			draw_stream(encounter, fist_wave.from, fist_wave.to, profile.fist_wave_half_width * 2.0, 1.0, encounter.elapsed, base)
 	if encounter.state == AcidKingEncounter.State.WARN_SPIT:
 		var progress := 1 - encounter.remaining / profile.spit_warning_seconds
 		var tint := Color(0.65, 0.95, 0.20, 0.9)

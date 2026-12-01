@@ -43,6 +43,17 @@ func _piece(parent: Node2D, index: int, extent: float, at: Vector2, layer: int) 
 	parent.add_child(sprite)
 	return sprite
 
+func sample_needle_aim(direction: Vector2, posture: float) -> void:
+	bones.Scepter.rotation = lerp_angle(bones.Scepter.rotation, Vector2.UP.angle_to(direction), posture)
+	bones.Seal.position += direction * posture * 12.0
+	bones.Body.rotation = direction.x * posture * 0.10
+
+func sample_weapon_attack(direction: Vector2, angle: float, posture: float, motion: float, lunging: bool) -> void:
+	var extension := sin(motion * PI) * posture
+	bones.Scepter.rotation = lerp_angle(0.0, angle, posture)
+	bones.Scepter.position += direction * extension * (24.0 if lunging else 12.0)
+	bones.Body.position += direction * extension * 6.0
+
 func sample(seconds: float, prep: float, kind: int, facing: Vector2, exposed: bool) -> void:
 	if bones.is_empty(): return
 	for bone: Bone2D in bones.values(): bone.transform = bone.rest

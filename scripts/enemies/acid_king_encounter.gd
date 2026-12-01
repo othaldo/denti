@@ -14,6 +14,8 @@ var spit: BossPaintedVolley
 var pressure: KingPressureTrial
 var acid_wake: KingAcidWake
 var companion: BossCompanion
+var body_strike: BossBodyStrike
+var fist_wave := {}
 var spit_origin := Vector2.ZERO
 var spit_rays: Array[Vector2] = []
 var stomp_index := 0
@@ -34,6 +36,7 @@ var channels_created := 0
 var rows_fired := 0
 var damage_by_source := {"acid": 0.0, "stomp": 0.0}
 var movement := 0.0
+var roam_goal := Vector2.INF
 var active: bool:
 	get: return state not in [State.POSITION, State.OPEN, State.RECOVERY]
 
@@ -71,6 +74,12 @@ func _ready() -> void:
 		companion = BossCompanion.new()
 		companion.setup(enemy, profile.collector, &"acid_collector", _visible_bounds, companion_suspended)
 		add_child(companion)
+	if not profile.body_strikes.is_empty():
+		body_strike = BossBodyStrike.new()
+		body_strike.enemy = enemy
+		body_strike.options = profile.body_strikes
+		body_strike.strike_announced.connect(_plan_fist_wave)
+		add_child(body_strike)
 	sync_visual()
 
 func companion_suspended() -> bool:
@@ -105,8 +114,11 @@ func cancel() -> void:
 	if companion != null:
 		if enemy.health <= 0 or enemy.dying: companion.clear()
 	if pressure != null: pressure.cancel()
+	if body_strike != null: body_strike.cancel()
+	fist_wave.clear()
 	state = State.POSITION
 	remaining = profile.approach_seconds
+	roam_goal = Vector2.INF
 	pending.clear()
 	fields.clear()
 	rows.clear()
@@ -127,6 +139,7 @@ func begin_health_phase() -> void:
 func begin(forced: int = -1, seconds: float = -1) -> void:
 	attack_kind = clampi(forced, 0, 2) as Attack if forced >= 0 else posmod(cycle, 3) as Attack
 	cycle += 1
+	if body_strike != null: body_strike.recharge()
 	shift_index = 0
 	axis = cycle % 2
 	anchor = HazardGeometry.player_at(enemy.target, seconds) if seconds >= 0 else enemy.target.global_position
@@ -153,14 +166,34 @@ func advance(delta: float) -> void:
 	while left > 0.000001:
 		var rate := minf(enemy.overtime_attack_factor(), 1.4) if state in [State.POSITION, State.RECOVERY] else 1.0
 		var step := minf(left, maxf(remaining, 0) / rate)
-		if state == State.STOMP:
+		var striking := body_strike != null and body_strike.busy()
+		if striking:
+			# Hazards keep ageing while the pattern clock waits for the body strike.
+			var strike_left := body_strike.duration() - body_strike.elapsed
+			step = minf(left, maxf(strike_left, 0))
+		elif state == State.STOMP:
 			_fire_due_rows()
 			for row in rows:
 				if not row.fired and row.delay > 0.000001: step = minf(step, row.delay)
+		if not fist_wave.is_empty():
+			var wave_age: float = fist_wave.age
+			var until_wave := profile.fist_wave_warning_seconds - wave_age
+			if wave_age < -0.000001: step = minf(step, -wave_age)
+			elif until_wave > 0.000001: step = minf(step, until_wave)
 		_tick_fields(step, spent)
+		_advance_fist_wave(step, spent)
 		if acid_wake != null: acid_wake.advance(step, spent)
 		volley.advance(step, spent)
 		spit.advance(step, spent)
+		if striking:
+			body_strike.advance(step, spent)
+			elapsed += step
+			spent += step
+			left -= step
+			if enemy.dying or enemy.boss_phase_timer > 0: break
+			# The combo recovery already paid for this break.
+			if not body_strike.busy(): _try_next_attack(spent)
+			continue
 		if state == State.STOMP: _tick_rows(step, spent)
 		if state == State.POSITION: _move(step)
 		elif state == State.FLOW: _move(step, profile.flow_movement_factor)
@@ -170,7 +203,7 @@ func advance(delta: float) -> void:
 			var before := profile.open_seconds - remaining
 			var walking := maxf(before + step - maxf(before, profile.recovery_settle_seconds), 0)
 			_move(walking, profile.recovery_move_factor)
-		elif state == State.RECOVERY: _move(step, profile.recovery_move_factor)
+		elif state == State.RECOVERY: _move(step)
 		remaining = maxf(remaining - step * rate, 0)
 		elapsed += step
 		spent += step
@@ -179,11 +212,36 @@ func advance(delta: float) -> void:
 	sync_visual()
 	queue_redraw()
 
+func _plan_fist_wave() -> void:
+	if profile.fist_wave_half_width <= 0.0: return
+	if body_strike.shape().kind != BossBodyStrikeData.Kind.SLAM or body_strike.chain_index + 1 != body_strike.chain_total: return
+	var direction := enemy.target.velocity.normalized()
+	if direction.is_zero_approx(): direction = body_strike.direction
+	var start := body_strike.end
+	var finish := enemy.target.arena.clamp_player(start + direction * profile.fist_wave_length)
+	if start.distance_to(finish) <= profile.fist_wave_half_width * 2.0: return
+	fist_wave = {"from": start, "to": finish, "age": -body_strike.warning, "hit": false}
+
+func _advance_fist_wave(delta: float, first: float) -> void:
+	if fist_wave.is_empty() or delta <= 0.0: return
+	var before: float = fist_wave.age
+	var strike_at := profile.fist_wave_warning_seconds
+	var limit := strike_at + profile.fist_wave_active_seconds
+	fist_wave.age = before + delta
+	if before < strike_at and fist_wave.age >= strike_at:
+		enemy.attack_performed.emit(&"boss_pulse")
+	var begin := maxf(strike_at - before, 0.0)
+	var end := minf(limit - before, delta)
+	var player := enemy.target
+	if not fist_wave.hit and begin < end and player.hurt_time <= 0.0 and player.dodge_time <= 0.0:
+		if HazardGeometry.swept_capsule(player, fist_wave.from, fist_wave.to, profile.fist_wave_half_width, first + begin, first + end):
+			fist_wave.hit = true
+			player.take_hit(enemy.attack_damage * profile.fist_wave_damage_factor, enemy.inflicted_statuses, &"boss_king_fist_wave")
+	if not fist_wave.is_empty() and fist_wave.age >= limit: fist_wave.clear()
+
 func _next(seconds: float) -> void:
 	match state:
-		State.POSITION:
-			if _reserved() or not _visible_bounds().has_point(enemy.global_position) or enemy.global_position.distance_to(enemy.target.global_position) > profile.attack_distance: remaining = 0.15
-			else: begin(-1, seconds)
+		State.POSITION: _try_next_attack(seconds)
 		State.WARN_CHANNEL, State.WARN_SHIFT:
 			var duration := profile.shift_flow_seconds if attack_kind == Attack.TIDE else profile.flow_seconds
 			var combo := profile.stomp_sequences * (_stomp_duration() + stomp_warning_duration()) + (profile.stomp_sequences - 1) * profile.stomp_chase_seconds if _combined_stomp() else 0.0
@@ -232,7 +290,13 @@ func _next(seconds: float) -> void:
 			remaining = profile.recovery_seconds
 		State.RECOVERY:
 			state = State.POSITION
-			remaining = profile.approach_seconds
+			_try_next_attack(seconds)
+
+func _try_next_attack(seconds: float) -> void:
+	if _reserved() or not _visible_bounds().grow(0.01).has_point(enemy.global_position): remaining = 0.15
+	elif body_strike != null and body_strike.try_start(seconds): remaining = profile.approach_seconds
+	elif enemy.global_position.distance_to(enemy.target.global_position) > profile.attack_distance: remaining = 0.15
+	else: begin(-1, seconds)
 
 func _visible_bounds() -> Rect2:
 	var rect := DentiArena.visible_world_rect(enemy)
@@ -241,7 +305,7 @@ func _visible_bounds() -> Rect2:
 
 func _reserved() -> bool:
 	for other: AcidKingEncounter in get_tree().get_nodes_in_group("acid_king_encounters"):
-		if other != self and other.enemy.target == enemy.target and other.enemy.health > 0 and (other.active or not other.fields.is_empty() or not other.volley.entries.is_empty() or not other.spit.entries.is_empty()): return true
+		if other != self and other.enemy.target == enemy.target and other.enemy.health > 0 and (other.active or not other.fields.is_empty() or not other.volley.entries.is_empty() or not other.spit.entries.is_empty() or not other.fist_wave.is_empty()): return true
 	return false
 
 func _combined_stomp() -> bool:
@@ -249,20 +313,53 @@ func _combined_stomp() -> bool:
 	return attack_kind != Attack.STOMP and enemy.boss_phase >= profile.combined_phase
 
 func _move(delta: float, speed_factor: float = 1.0, preferred_distance: float = -1.0) -> void:
+	if delta <= 0: return
 	var target := enemy.target.global_position
-	var away := target.direction_to(enemy.global_position)
-	if away.is_zero_approx(): away = Vector2.LEFT
+	var current := enemy.global_position
 	var wanted := profile.preferred_distance if preferred_distance < 0 else preferred_distance
-	var distance := clampf(enemy.global_position.distance_to(target), enemy.data.radius + 45, wanted)
+	var clearance := minf(current.distance_to(target), enemy.data.radius + HazardGeometry.PLAYER_RADIUS + 5)
 	var bounds := _visible_bounds()
-	var desired := (target + away.rotated(0.25 + 0.12 * profile.action_bonus) * distance).clamp(bounds.position, bounds.end)
-	desired = enemy.target.arena.clamp_enemy(desired, enemy.data.radius)
-	var next := enemy.global_position.move_toward(desired, enemy._movement_speed() * profile.move_factor * speed_factor * delta)
-	var near := Geometry2D.get_closest_point_to_segment(target, enemy.global_position, next)
-	var clearance := minf(enemy.global_position.distance_to(target), enemy.data.radius + HazardGeometry.PLAYER_RADIUS + 5)
-	if near.distance_to(target) >= clearance - 0.01:
-		movement += next.distance_to(enemy.global_position)
+	var goal: Vector2
+	if state in [State.FLOW, State.PURSUE, State.CHASE_STOMP]:
+		# Keep the approach within an ongoing pattern predictable for escaping Denti.
+		var away := target.direction_to(current)
+		if away.is_zero_approx(): away = Vector2.LEFT
+		var distance := clampf(current.distance_to(target), enemy.data.radius + 45, wanted)
+		goal = _bounded_goal(target + away.rotated(0.25 + 0.12 * profile.action_bonus) * distance, bounds)
+	elif state in [State.POSITION, State.RECOVERY] and current.distance_to(target) > profile.attack_distance:
+		# Close the gap before choosing a point to walk to around Denti.
+		roam_goal = Vector2.INF
+		goal = _bounded_goal(target + target.direction_to(current) * wanted, bounds)
+	else:
+		if (not roam_goal.is_finite() or not bounds.grow(0.01).has_point(roam_goal)
+				or current.distance_squared_to(roam_goal) < 1.0
+				or roam_goal.distance_to(target) > wanted + profile.roam_retarget_distance
+				or not _path_clear(current, roam_goal, target, clearance)):
+			roam_goal = _pick_roam_goal(current, target, wanted, bounds, clearance)
+		goal = roam_goal
+	var next := current.move_toward(goal, enemy._movement_speed() * profile.move_factor * speed_factor * delta)
+	if _path_clear(current, next, target, clearance):
+		movement += next.distance_to(current)
 		enemy.global_position = next
+
+func _pick_roam_goal(current: Vector2, target: Vector2, radius: float, bounds: Rect2, clearance: float) -> Vector2:
+	var away := target.direction_to(current)
+	if away.is_zero_approx(): away = Vector2.LEFT
+	var turn := deg_to_rad(randf_range(profile.roam_turn_degrees.x, profile.roam_turn_degrees.y))
+	if randf() < 0.5: turn = -turn
+	var distance := randf_range(maxf(minf(clearance, radius), radius - profile.roam_retarget_distance * 0.5), radius)
+	for angle: float in [turn, -turn, 0.0]:
+		var goal := _bounded_goal(target + away.rotated(angle) * distance, bounds)
+		if current.distance_squared_to(goal) >= 1.0 and _path_clear(current, goal, target, clearance):
+			return goal
+	return current
+
+func _bounded_goal(at: Vector2, bounds: Rect2) -> Vector2:
+	return enemy.target.arena.clamp_enemy(at.clamp(bounds.position, bounds.end), enemy.data.radius)
+
+func _path_clear(from: Vector2, to: Vector2, target: Vector2, clearance: float) -> bool:
+	var closest := Geometry2D.get_closest_point_to_segment(target, from, to)
+	return closest.distance_to(target) >= clearance - 0.01
 
 func _plan_channels(shift: bool, seconds: float = -1.0) -> void:
 	pending.clear()
@@ -411,7 +508,11 @@ func sync_visual() -> void:
 	elif state in [State.STOMP, State.FLOW, State.RECALL, State.OPEN]: prep = 1
 	elif state in [State.WARN_CHANNEL, State.WARN_SHIFT]: prep = 1 - remaining / (profile.warning_seconds if state == State.WARN_CHANNEL else profile.shift_warning_seconds)
 	var walking := state in [State.POSITION, State.FLOW, State.PURSUE, State.CHASE_STOMP, State.RECOVERY] or state == State.OPEN and profile.open_seconds - remaining > profile.recovery_settle_seconds
+	if body_strike != null and body_strike.busy(): walking = false
 	rig.sample(elapsed, prep, clampf(1 - remaining / _stomp_duration(), 0, 1) if state == State.STOMP else 0.0, kind, walking, state == State.OPEN)
+	var strike := body_strike.shape() if body_strike != null else null
+	if strike != null and strike.kind == BossBodyStrikeData.Kind.SLAM:
+		rig.sample_fist(body_strike.end, body_strike.elapsed, body_strike.warning, strike.strike_seconds)
 	var level := 1.0
 	if state == State.FLOW: level = 0.25 + 0.75 * remaining / (profile.shift_flow_seconds if attack_kind == Attack.TIDE else profile.flow_seconds)
 	elif state == State.WARN_SHIFT: level = 1 - 0.75 * remaining / profile.shift_warning_seconds

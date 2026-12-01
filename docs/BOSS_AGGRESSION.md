@@ -1,5 +1,7 @@
 # Kürzere und aktivere Bosskämpfe
 
+Neuester Stand für König und Imperator: [Körperangriffe zwischen den Mustern](BOSS_BODY_STRIKES.md).
+
 Neuester Königsstand: [Säurefächer und Stampfketten](KING_ASSAULT.md). Die Königsmessungen unten liegen vor diesem Ausbau.
 
 Neuester Prinzenstand: [Bombenfrequenz nach Schwierigkeit](PRINCE_BOMB_FREQUENCY.md) – Hell mit doppeltem Wurftakt innerhalb der Serie, weiterhin 1,1 s Vorwarnung je Bombe. Die älteren Messungen unten liegen vor dieser Taktänderung.

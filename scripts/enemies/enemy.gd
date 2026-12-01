@@ -49,6 +49,7 @@ var max_health: float
 var damage_reduction: float
 var contact_damage: float
 var attack_damage: float
+var spawn_base_speed: float
 var move_speed: float
 var contact_timer: float = 0.0
 var animation_time: float = 0.0
@@ -132,7 +133,7 @@ var warning_rays: Array[Vector2] = []
 var warning_ray_mode := -1
 
 
-func configure(enemy_data: EnemyData, player: Player, wave_number: int = 1, difficulty_id: StringName = &"normal") -> void:
+func configure(enemy_data: EnemyData, player: Player, wave_number: int = 1, difficulty_id: StringName = &"normal", saved_base_speed: float = -1.0) -> void:
 	data = enemy_data
 	difficulty = DifficultyCatalog.by_id(difficulty_id)
 	target = player
@@ -141,7 +142,11 @@ func configure(enemy_data: EnemyData, player: Player, wave_number: int = 1, diff
 	var advanced := data.advanced_special_wave > 0 and wave_number >= data.advanced_special_wave
 	active_special_attack = data.advanced_special_attack if advanced else data.special_attack
 	active_trigger_range = data.advanced_trigger_range if advanced and data.advanced_trigger_range > 0.0 else data.trigger_range
-	max_health = data.max_health * WaveController.health_multiplier(data, wave_number) * difficulty.health_factor(wave_number)
+	if data.has_opening_health(wave_number):
+		# The opening one-hit threshold holds on every difficulty; harder ones press through pace and numbers.
+		max_health = randf_range(data.opening_health_range.x, data.opening_health_range.y)
+	else:
+		max_health = data.max_health * WaveController.health_multiplier(data, wave_number) * difficulty.health_factor(wave_number)
 	health = max_health
 	if data.is_boss_objective:
 		max_health = data.max_health
@@ -150,7 +155,10 @@ func configure(enemy_data: EnemyData, player: Player, wave_number: int = 1, diff
 	damage_reduction = WaveController.damage_reduction(data, wave_number) + difficulty.defense_bonus(wave_number)
 	contact_damage = data.contact_damage * WaveController.enemy_damage_multiplier(data, wave_number) * difficulty.damage_factor(wave_number)
 	attack_damage = data.attack_damage * WaveController.enemy_damage_multiplier(data, wave_number) * difficulty.damage_factor(wave_number)
-	move_speed = data.move_speed * WaveController.enemy_speed_multiplier(data, wave_number) * difficulty.speed_factor(wave_number)
+	spawn_base_speed = saved_base_speed if saved_base_speed >= 0.0 else data.roll_spawn_speed()
+	move_speed = spawn_base_speed * WaveController.enemy_speed_multiplier(data, wave_number) * difficulty.speed_factor(wave_number)
+	if not data.is_boss and not data.is_elite:
+		move_speed *= difficulty.mob_speed_multiplier
 	if data.is_boss:
 		move_speed *= difficulty.boss_movement_multiplier
 	special_phase = SpecialPhase.COOLDOWN

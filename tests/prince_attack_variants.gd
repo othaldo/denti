@@ -5,6 +5,13 @@ var boss: Enemy
 var attack: CaramelEncounter
 
 func _initialize() -> void: call_deferred("_run")
+# The Prince stands between the cornered Denti and the centre of the designed
+# arena. The headless viewport grows a nearly square arena, whose exact corner
+# diagonal does not occur in 16:9 play.
+func _toward_centre(corner: Vector2) -> Vector2:
+	var arena_size: Vector2 = game.player.arena.arena_size
+	var half := DentiArena.SIZE * 0.5 - Vector2.ONE * DentiArena.PLAYER_MARGIN
+	return Vector2(half.x * signf(arena_size.x * 0.5 - corner.x), half.y * signf(arena_size.y * 0.5 - corner.y)).normalized()
 func _start(kind: int, phase := 0) -> void:
 	attack.cancel()
 	attack.cycle = 0
@@ -128,7 +135,7 @@ func _run() -> void:
 			for route in 32:
 				_start(CaramelEncounterData.Attack.HEART_FAN, phase)
 				game.player.global_position = corner
-				boss.global_position = corner + corner.direction_to(game.player.arena.arena_size * 0.5) * 260
+				boss.global_position = corner + _toward_centre(corner) * 260
 				attack.begin(-1, CaramelEncounterData.Attack.HEART_FAN)
 				attack.salvo_count = 1
 				var goal := (corner + Vector2.from_angle(route * TAU / 32) * 210).clamp(Vector2.ONE * 48, game.player.arena.arena_size - Vector2.ONE * 48)

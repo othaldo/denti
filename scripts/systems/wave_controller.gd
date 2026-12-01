@@ -4,6 +4,8 @@ extends Node
 signal enemy_requested(data: EnemyData)
 signal boss_requested(data: EnemyData)
 signal horde_requested(data: EnemyData, count: int)
+## A small group of stream enemies arriving together from one side.
+signal pack_requested(data: EnemyData, count: int)
 signal elite_requested(data: EnemyData)
 signal wave_finished(wave_number: int)
 signal loot_goblin_requested
@@ -19,6 +21,13 @@ const ELITE_SECOND_END_FRACTION := 0.69
 const ELITE_THIRD_START_FRACTION := 0.78
 const ELITE_THIRD_END_FRACTION := 0.84
 const MOB_SPAWN_INTERVAL_FACTOR := 0.84
+# Normal-wave density per wave 1-20: livelier openings, fewer trailing hordes late.
+# Boss waves keep 1.0. Loot chances divide by it, so gold/XP per wave stay put.
+# Opening waves are short; the stream is compressed so they keep their enemy count.
+const EARLY_WAVE_SECONDS: Array[float] = [22.0, 26.0, 30.0, 34.0]
+# Stream enemies on normal waves arrive in packs of this size.
+const STREAM_PACK_SIZE := Vector2i(3, 5)
+const WAVE_DENSITY: Array[float] = [1.0, 1.0, 1.05, 1.1, 1.0, 1.2, 1.1, 1.0, 0.95, 1.0, 0.85, 0.8, 0.78, 0.78, 1.0, 0.75, 0.75, 0.75, 0.75, 1.0]
 const BOSS_SPAWN_INTERVAL_FACTOR := 0.92
 const MOB_BURST_SIZE_FACTOR := 1.15
 const SPAWN_INTERVAL_START := 1.25
@@ -44,6 +53,16 @@ const LOOT_CHANCE_WAVE_STEP := 0.04
 const LOOT_CHANCE_MIN := 0.38
 const BOSS_WAVE_LOOT_CHANCE_STEP := 0.035
 const BOSS_WAVE_LOOT_CHANCE_MIN := 0.45
+# Boss waves keep a light stream of ordinary enemies, so boss attacks land in a
+# crowded arena. It runs at a rising share of the previous wave's stream.
+const BOSS_STREAM_SHARE := Vector2(0.22, 0.38)
+const BOSS_STREAM_RAMP_SECONDS := 60.0
+const BOSS_STREAM_FIRST_SECONDS := 4.0
+const BOSS_STREAM_PACK := Vector2i(2, 3)
+# The whole enemy mix is available from the start of the boss fight.
+const BOSS_STREAM_MIX_SECONDS := 30.0
+# Stream enemies in boss waves drop less, so the crowd adds pressure, not income.
+const BOSS_STREAM_REWARD_FACTOR := 0.4
 const ACID_VOLLEY_WAVE_3 := 7
 const ACID_VOLLEY_WAVE_5 := 14
 const RANGED_INTERVAL_WAVE_STEP := 0.025
@@ -82,6 +101,7 @@ var difficulty_id: StringName = &"normal"
 var endless_enabled: bool = false
 var goblin_profile: LootGoblinData = preload("res://data/encounters/loot_goblin.tres")
 var goblin_checked: bool = false
+var boss_stream_elapsed := 0.0
 var boss_rewards := BossStageRewards.new()
 
 
@@ -98,8 +118,8 @@ static func duration_for_wave(wave_number: int) -> float:
 		return EndlessRules.WAVE_DURATION
 	if wave_number <= 0 or is_boss_wave(wave_number):
 		return DURATION
-	if wave_number <= 4:
-		return 32.0 + wave_number * 3.0
+	if wave_number <= EARLY_WAVE_SECONDS.size():
+		return EARLY_WAVE_SECONDS[wave_number - 1]
 	if wave_number <= 9:
 		return 42.0
 	if wave_number <= 14:
@@ -202,10 +222,22 @@ static func enemy_damage_multiplier(data: EnemyData, wave_number: int) -> float:
 static func enemy_speed_multiplier(data: EnemyData, wave_number: int) -> float:
 	if wave_number >= EndlessRules.FIRST_WAVE:
 		return enemy_speed_multiplier(data, EndlessRules.baseline_wave(wave_number)) * EndlessRules.speed_factor(wave_number)
-	var multiplier := 1.0 + maxi(wave_number - 1, 0) * ENEMY_SPEED_WAVE_STEP
+	var multiplier := 1.0 + maxi(wave_number - 1, 0) * data.speed_growth.x
 	if not data.is_boss:
-		multiplier += maxi(wave_number - MOB_LATE_START_WAVE, 0) * MOB_SPEED_LATE_STEP
+		multiplier += maxi(wave_number - MOB_LATE_START_WAVE, 0) * data.speed_growth.y
 	return multiplier
+
+
+## How much faster the stream runs because an opening wave was shortened.
+static func stream_pace(wave_number: int) -> float:
+	if wave_number < 1 or wave_number > EARLY_WAVE_SECONDS.size():
+		return 1.0
+	return (32.0 + wave_number * 3.0) / EARLY_WAVE_SECONDS[wave_number - 1]
+
+
+static func wave_density(wave_number: int) -> float:
+	var index := clampi(EndlessRules.baseline_wave(wave_number), 1, WAVE_DENSITY.size()) - 1
+	return WAVE_DENSITY[index]
 
 
 static func loot_chance(wave_number: int) -> float:
@@ -238,7 +270,8 @@ func start_next_wave() -> void:
 	next_profile_id = _roll_profile(current_wave + 1, current_profile_id)
 	duration = duration_for_wave(current_wave)
 	remaining = duration
-	spawn_cooldown = 0.0
+	spawn_cooldown = BOSS_STREAM_FIRST_SECONDS if is_boss_wave(current_wave) else 0.0
+	boss_stream_elapsed = 0.0
 	horde_spawned = false
 	goblin_checked = false
 	plan_bursts()
@@ -252,8 +285,11 @@ func start_next_wave() -> void:
 
 
 func _process(delta: float) -> void:
+	if not active:
+		return
 	# Boss encounters end through the last boss, never through a wave clock.
-	if not active or is_boss_wave(current_wave):
+	if is_boss_wave(current_wave):
+		_advance_boss_stream(delta)
 		return
 	remaining = maxf(remaining - delta, 0.0)
 	if remaining <= 0.0:
@@ -266,7 +302,7 @@ func _process(delta: float) -> void:
 			loot_goblin_requested.emit()
 	if not horde_spawned and horde_waves.has(current_wave) and remaining <= duration * (1.0 - HORDE_TIME_FRACTION):
 		horde_spawned = true
-		horde_requested.emit(_horde_data(current_wave), maxi(roundi(float(5 + current_wave) * MOB_BURST_SIZE_FACTOR * DifficultyCatalog.by_id(difficulty_id).horde_size_multiplier), 1))
+		horde_requested.emit(_horde_data(current_wave), maxi(roundi(float(5 + current_wave) * MOB_BURST_SIZE_FACTOR * wave_density(current_wave) * DifficultyCatalog.by_id(difficulty_id).horde_size_multiplier), 1))
 	var elapsed := duration - remaining
 	while elite_index < elite_times.size() and elapsed >= elite_times[elite_index]:
 		for member in elite_counts[elite_index]:
@@ -278,10 +314,15 @@ func _process(delta: float) -> void:
 		horde_requested.emit(_burst_data(index), _burst_count(index))
 	spawn_cooldown -= delta
 	if spawn_cooldown <= 0.0:
-		enemy_requested.emit(_choose_enemy())
+		var pack_size := 1 if is_boss_wave(current_wave) else randi_range(STREAM_PACK_SIZE.x, STREAM_PACK_SIZE.y)
+		if pack_size > 1:
+			pack_requested.emit(_choose_enemy(), pack_size)
+		else:
+			enemy_requested.emit(_choose_enemy())
+		var pace := stream_pace(current_wave)
 		var spawn_floor := BOSS_WAVE_SPAWN_INTERVAL_MIN if is_boss_wave(current_wave) else SPAWN_INTERVAL_MIN
 		var density_factor := BOSS_SPAWN_INTERVAL_FACTOR if is_boss_wave(current_wave) else MOB_SPAWN_INTERVAL_FACTOR
-		spawn_cooldown = density_factor * maxf(SPAWN_INTERVAL_START - elapsed * SPAWN_INTERVAL_ACCELERATION - (current_wave - 1) * SPAWN_INTERVAL_WAVE_STEP, spawn_floor) * DifficultyCatalog.by_id(difficulty_id).spawn_interval_multiplier / EndlessRules.density_factor(current_wave)
+		spawn_cooldown = pack_size / pace * density_factor * maxf(SPAWN_INTERVAL_START - elapsed * pace * SPAWN_INTERVAL_ACCELERATION - (current_wave - 1) * SPAWN_INTERVAL_WAVE_STEP, spawn_floor) * DifficultyCatalog.by_id(difficulty_id).spawn_interval_multiplier / (EndlessRules.density_factor(current_wave) * wave_density(current_wave))
 
 
 func plan_bursts() -> void:
@@ -333,11 +374,45 @@ func _burst_count(index: int) -> int:
 		_:
 			base_count = 2 + current_wave / 5 if is_boss_wave(current_wave) else 3 + current_wave / 3
 	var size_factor := 1.0 if is_boss_wave(current_wave) else MOB_BURST_SIZE_FACTOR
+	if index < 2:
+		size_factor *= wave_density(current_wave) # Ranged bursts keep their projectile pressure.
+	if current_wave == 1:
+		base_count -= 2 # Faster opening Plaque reaches the player sooner, so send smaller packs.
 	return clampi(roundi(float(base_count) * size_factor * DifficultyCatalog.by_id(difficulty_id).horde_size_multiplier), 1, 60)
 
 
+func _advance_boss_stream(delta: float) -> void:
+	boss_stream_elapsed += delta
+	spawn_cooldown -= delta
+	if spawn_cooldown > 0.0:
+		return
+	var pack_size := randi_range(BOSS_STREAM_PACK.x, BOSS_STREAM_PACK.y)
+	pack_requested.emit(_choose_enemy(), pack_size)
+	spawn_cooldown = pack_size * boss_stream_interval(current_wave, boss_stream_elapsed, difficulty_id)
+
+
+static func boss_stream_share(elapsed: float) -> float:
+	return lerpf(BOSS_STREAM_SHARE.x, BOSS_STREAM_SHARE.y, clampf(elapsed / BOSS_STREAM_RAMP_SECONDS, 0.0, 1.0))
+
+
+## Seconds per enemy of the boss-wave stream: the previous wave's stream at the
+## same elapsed time, divided by the rising boss-wave share.
+static func boss_stream_interval(wave_number: int, elapsed: float, selected_difficulty_id: StringName = &"normal") -> float:
+	var previous := maxi(wave_number - 1, 1)
+	var previous_elapsed := minf(elapsed, duration_for_wave(previous))
+	var pace := stream_pace(previous)
+	var interval := MOB_SPAWN_INTERVAL_FACTOR / pace * maxf(SPAWN_INTERVAL_START - previous_elapsed * pace * SPAWN_INTERVAL_ACCELERATION - (previous - 1) * SPAWN_INTERVAL_WAVE_STEP, SPAWN_INTERVAL_MIN)
+	interval *= DifficultyCatalog.by_id(selected_difficulty_id).spawn_interval_multiplier / (EndlessRules.density_factor(previous) * wave_density(previous))
+	return interval / boss_stream_share(elapsed)
+
+
+## Loot, coin and chest chances of an ordinary kill relative to the base rules.
+static func mob_reward_factor(wave_number: int) -> float:
+	return BOSS_STREAM_REWARD_FACTOR if is_boss_wave(wave_number) else 1.0 / wave_density(wave_number)
+
+
 func _choose_enemy() -> EnemyData:
-	var elapsed := duration - remaining
+	var elapsed := BOSS_STREAM_MIX_SECONDS if is_boss_wave(current_wave) else duration - remaining
 	var choices: Array[EnemyData] = [PLAQUE]
 	var late_role_shift := 0 if is_boss_wave(current_wave) else maxi(current_wave - 10, 0)
 	var weights: Array[float] = [maxf(5.0 - late_role_shift * 0.3, 2.0)]
@@ -396,6 +471,7 @@ func save_state() -> Dictionary:
 		"elite_times": elite_times.duplicate(), "elite_counts": elite_counts.duplicate(), "elite_index": elite_index,
 		"current_profile_id": str(current_profile_id), "next_profile_id": str(next_profile_id),
 		"goblin_checked": goblin_checked,
+		"boss_stream_elapsed": boss_stream_elapsed,
 		"boss_stage_rewards": boss_rewards.save_data(),
 	}
 
@@ -411,6 +487,7 @@ func restore_state(saved: Dictionary, story_enabled: bool = false) -> void:
 	remaining = clampf(float(saved.get("remaining", duration)), 0.0, duration)
 	goblin_checked = bool(saved.get("goblin_checked", remaining <= goblin_profile.arrival_remaining))
 	spawn_cooldown = maxf(float(saved.get("spawn_cooldown", 0.0)), 0.0)
+	boss_stream_elapsed = maxf(float(saved.get("boss_stream_elapsed", 0.0)), 0.0)
 	active = bool(saved.get("active", true))
 	horde_waves.clear()
 	for value in saved.get("horde_waves", []):

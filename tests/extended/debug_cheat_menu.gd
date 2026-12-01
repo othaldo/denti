@@ -70,7 +70,7 @@ func _run() -> void:
 		_fail("item stacks or their stat effects differ from real acquisitions")
 		return
 	cheats.set_stats({"max_health": 500, "health": 999, "damage_bonus": 300, "melee_damage": 4.0, "ranged_damage": 2.0, "crit_chance": 0.5, "attack_speed": 100.0, "speed_bonus": 20.0, "regen": 10.0})
-	if game.player.stats.health != 500 or game.player.stats.damage_bonus != 300 or not is_equal_approx(game.player.stats.attack_interval, 0.325) or not is_equal_approx(game.player.stats.move_speed, 276.0) or game.player.stats.regen_per_second() != 1.0:
+	if game.player.stats.health != 500 or game.player.stats.damage_bonus != 300 or not is_equal_approx(game.player.stats.attack_interval, 0.325) or not is_equal_approx(game.player.stats.move_speed, PlayerStats.BASE_MOVE_SPEED * 1.2) or game.player.stats.regen_per_second() != 1.0:
 		_fail("stats did not use the authoritative model and limits")
 		return
 	cheats.set_coins(1234)

@@ -20,6 +20,8 @@ extends Resource
 @export var field_damage_factor: float = 0.5
 @export var field_tick_seconds: float = 0.65
 @export var preferred_distance: float = 220.0
+@export var roam_turn_degrees := Vector2(26.0, 55.0)
+@export var roam_retarget_distance := 100.0
 @export var move_factor: float = 2.05
 @export var flow_movement_factor: float = 0.22
 @export var pursuit_seconds: float = 0.45
@@ -49,6 +51,14 @@ extends Resource
 @export var open_damage_factor: float = 1.25
 @export var shards: BossProjectileData = preload("res://data/encounters/king_shards.tres")
 @export var spit: BossProjectileData = preload("res://data/encounters/king_spit.tres")
+## Body attacks between patterns; the first whose trigger distance reaches Denti is used.
+@export var body_strikes: Array[BossBodyStrikeData] = []
+@export var minimum_body_strike_recovery_seconds := 0.90
+@export var fist_wave_length := 255.0
+@export var fist_wave_half_width := 33.0
+@export var fist_wave_warning_seconds := 0.60
+@export var fist_wave_active_seconds := 0.18
+@export var fist_wave_damage_factor := 0.62
 @export var spit_warning_seconds: float = 0.75
 @export var spit_lead_seconds: float = 0.50
 @export var spit_lead_distance: float = 120.0
@@ -81,6 +91,18 @@ func for_difficulty(difficulty: DifficultyData) -> AcidKingData:
 	result.combined_phase = maxi(combined_phase, 2) if result.action_bonus < 0 else combined_phase
 	result.recovery_seconds *= difficulty.boss_recovery_multiplier
 	result.approach_seconds *= difficulty.boss_recovery_multiplier
+	result.fist_wave_half_width = fist_wave_half_width * [0.0, 1.0, 1.12, 1.24][rank]
+	result.fist_wave_length = fist_wave_length * [1.0, 1.0, 1.12, 1.24][rank]
+	result.body_strikes = []
+	for strike in body_strikes:
+		var tuned := strike.with_recovery_multiplier(difficulty.boss_recovery_multiplier, minimum_body_strike_recovery_seconds)
+		var fist := tuned.finisher
+		if fist != null and fist.kind == BossBodyStrikeData.Kind.SLAM and rank > 0:
+			fist.trigger_distance += 45.0 + result.action_bonus * 20.0
+			fist.reach += 130.0 + result.action_bonus * 20.0
+			fist.slam_followup_lead_seconds = [0.0, 0.38, 0.46, 0.54][rank]
+			fist.slam_followup_lead_distance = 132.0 + result.action_bonus * 22.0
+		result.body_strikes.append(tuned)
 	result.shards.speed *= difficulty.boss_projectile_speed_multiplier
 	result.spit.speed *= difficulty.boss_projectile_speed_multiplier
 	return result

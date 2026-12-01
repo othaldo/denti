@@ -15,6 +15,7 @@ func _run() -> void:
 	game.wave.active = false
 	var enemy_data: EnemyData = WaveController.PLAQUE.duplicate()
 	enemy_data.max_health = 500.0
+	enemy_data.opening_health_range = Vector2.ZERO
 	game._spawn_enemy(enemy_data)
 	var enemy: Enemy = game.get_node("Enemies").get_child(-1)
 	enemy.global_position = game.player.global_position + Vector2(100.0, 0.0)

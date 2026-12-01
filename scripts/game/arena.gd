@@ -4,8 +4,8 @@ extends Node2D
 ## layer is drawn once per theme, size or seed change; combat redraws nothing
 ## except a scrolling void. Missing theme images fall back to the legacy look.
 
-const SIZE := Vector2(1920.0, 1080.0)
-const VIEWPORT_PADDING := Vector2(640.0, 360.0)
+const SIZE := Vector2(1600.0, 1080.0)
+const VIEWPORT_PADDING := Vector2(320.0, 360.0)
 const WALL_WIDTH := 36.0
 const PLAYER_MARGIN := 48.0
 ## Extra space between an enemy's body and the wall when positions are confined.

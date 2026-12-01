@@ -3,6 +3,13 @@ extends "res://tests/support/test_runtime.gd"
 var game: Node2D
 
 func _initialize() -> void: call_deferred("_run")
+# The Prince stands between the cornered Denti and the centre of the designed
+# arena. The headless viewport grows a nearly square arena, whose exact corner
+# diagonal does not occur in 16:9 play.
+func _toward_centre(corner: Vector2) -> Vector2:
+	var arena_size: Vector2 = game.player.arena.arena_size
+	var half := DentiArena.SIZE * 0.5 - Vector2.ONE * DentiArena.PLAYER_MARGIN
+	return Vector2(half.x * signf(arena_size.x * 0.5 - corner.x), half.y * signf(arena_size.y * 0.5 - corner.y)).normalized()
 func _prince(difficulty: DifficultyData) -> Enemy:
 	game.wave.difficulty_id = difficulty.id
 	game.player.global_position = Vector2(1050, 650)
@@ -131,7 +138,7 @@ func _run() -> void:
 				game.player.global_position = corner
 				game.player.stats.health = 10000
 				game.player.hurt_time = 0
-				hell.global_position = corner + corner.direction_to(game.player.arena.arena_size * 0.5) * 260
+				hell.global_position = corner + _toward_centre(corner) * 260
 				attack.begin(-1, CaramelEncounterData.Attack.HEART_FAN)
 				attack.salvo_count = 1
 				var goal := (corner + Vector2.from_angle(route * TAU / 32) * 210).clamp(Vector2.ONE * 48, game.player.arena.arena_size - Vector2.ONE * 48)
@@ -157,7 +164,7 @@ func _run() -> void:
 		for corner: Vector2 in [Vector2(48, 48), Vector2(game.player.arena.arena_size.x - 48, 48), Vector2(48, game.player.arena.arena_size.y - 48), game.player.arena.arena_size - Vector2.ONE * 48]:
 			ring.cancel()
 			ring_boss.boss_phase = 2
-			ring_boss.global_position = corner + corner.direction_to(game.player.arena.arena_size * 0.5) * 260
+			ring_boss.global_position = corner + _toward_centre(corner) * 260
 			game.player.global_position = corner
 			game.player.stats.health = 10000
 			game.player.hurt_time = 0

@@ -156,6 +156,7 @@ func sample_combat(config: Dictionary, movement: String, sample_seed: int, secon
 			match event.kind:
 				"enemy": game._spawn_enemy(event.data)
 				"horde": game._spawn_horde(event.data, int(event.count))
+				"pack": game._spawn_pack(event.data, int(event.count))
 				"elite": game._spawn_elite(event.data)
 				"goblin": game._spawn_loot_goblin()
 			event_index += 1

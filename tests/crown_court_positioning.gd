@@ -50,7 +50,7 @@ func _run() -> void:
 					game.player.dash_moved = false
 					game.player.get_node("Camera2D").force_update_scroll()
 					var warned_lanes := a.warnings
-					if kind == CrownCourtEncounter.Attack.NERVE: a.begin(kind)
+					a.begin(kind)
 					a.advance(a.profile.position_seconds)
 					check(a.state == CrownCourtEncounter.State.REPOSITION and a.warnings == warned_lanes, "distant Emperor started an ineffective AoE: %s %s" % [difficulty.id, extent])
 					var pending := a.save_data()
