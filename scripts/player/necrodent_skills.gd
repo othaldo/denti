@@ -25,9 +25,12 @@ const SNAP_SECONDS := 0.18
 const MINT := Color(0.58, 1.0, 0.76)
 const FOCUS_GOLD := Color(1.0, 0.82, 0.51)
 const MAX_TEETH := 19
-const WALK_SPEED := 280.0
-const SEEK_RANGE := 320.0
-const LEASH := 475.0
+# Teeth outrun Denti by this ratio, also with speed items, so they can catch
+# up with a fleeing Denti instead of losing their targets at the leash.
+const WALK_SPEED_OVER_DENTI := 1.22
+const WALK_SPEED := 355.0
+const SEEK_RANGE := 400.0
+const LEASH := 600.0
 const BITE_REACH := 17.0
 const BITE_INTERVAL := 0.70
 const RECOVERY_SECONDS := 1.3
@@ -38,6 +41,11 @@ const LEASH_BUFFER := 40.0
 const CROWD_DISTANCE := 76.0
 const TARGET_HOLD_DISTANCE := 34.0
 const SWARM_LUNGE := 0.32
+# Idle teeth roam around Denti on slow, individual loops; guard teeth stay close.
+const ROAM_RADIUS := Vector2(70.0, 150.0)
+const GUARD_ROAM_RADIUS := Vector2(32.0, 60.0)
+const ROAM_TURN := 0.22
+const ROAM_BREATH := 0.7
 const SWARM_BITE_DELAY := 0.12
 ## Blutsauger: share of a molar bite that heals Denti, capped per bite.
 const MOLAR_LEECH_SHARE := 0.03
@@ -71,6 +79,7 @@ var command_left := 0.0
 var guard_left := 0.0
 var retarget_left := 0.0
 var dance_time := 0.0
+var roam_time := 0.0
 var cast_left := 0.0
 var escort_targets: Dictionary[int, Tooth] = {}
 var shield_left := GUARD_SHIELD_SECONDS
@@ -146,15 +155,25 @@ func _prepare_retinue() -> void:
 		if teeth.size() >= roster[0] + roster[1]: tooth.kind = Kind.GUARD
 		elif teeth.size() >= roster[0]: tooth.kind = Kind.MOLAR
 		tooth.health = tooth_max_health(tooth.kind)
-		tooth.at = _formation(teeth.size())
+		tooth.at = _rise_point(teeth.size())
 		tooth.cooldown = (teeth.size() % 4) * 0.07
 		tooth.emerge_at = tooth.at
 		tooth.emerge_left = NecrodentSummon.RISE_SECONDS + NecrodentSummon.FIRST_DELAY + NecrodentSummon.STAGGER * (teeth.size() % 7)
 		teeth.append(tooth)
 
 
-func _formation(index: int) -> Vector2:
+## Teeth rise close around Denti, then spread out to their roaming loops.
+func _rise_point(index: int) -> Vector2:
 	return player.global_position + Vector2.from_angle(index * 2.4 + 1.5) * (25.0 + 9.0 * (index % 4))
+
+
+func _formation(index: int) -> Vector2:
+	var kind: int = teeth[index].kind if index < teeth.size() else Kind.MILK
+	# Guard teeth, and every tooth while the escort holds, stay close to Denti.
+	var radius := GUARD_ROAM_RADIUS if kind == Kind.GUARD or guard_left > 0.0 else ROAM_RADIUS
+	var turn := ROAM_TURN * (1.0 + 0.25 * (index % 3)) * (1.0 if index % 2 == 0 else -1.0)
+	var breath := 0.5 + 0.5 * sin(roam_time * ROAM_BREATH * (1.0 + 0.18 * (index % 5)) + index * 1.7)
+	return player.global_position + Vector2.from_angle(index * 2.4 + 1.5 + roam_time * turn) * lerpf(radius.x, radius.y, breath)
 
 
 func _staff() -> WeaponInstance:
@@ -188,6 +207,7 @@ func advance(delta: float) -> void:
 		return
 	if teeth.is_empty(): _prepare_retinue()
 	dance_time = fmod(dance_time + delta, TAU)
+	roam_time += delta
 	cast_left = maxf(cast_left - delta, 0.0)
 	command_left = maxf(command_left - delta, 0.0)
 	guard_left = maxf(guard_left - delta, 0.0)
@@ -298,7 +318,7 @@ func _advance_tooth(tooth: Tooth, index: int, staff: WeaponInstance, leash: floa
 	tooth.lunge = maxf(tooth.lunge - delta, 0.0)
 	tooth.snapping = maxf(tooth.snapping - delta, 0.0)
 	var destination := _formation(index)
-	var speed := WALK_SPEED + power("necro_speed")
+	var speed := maxf(WALK_SPEED, player.stats.move_speed * WALK_SPEED_OVER_DENTI) + power("necro_speed")
 	if tooth.lunge > 0.0: speed *= 1.7
 	if tooth.at.distance_squared_to(player.global_position) > leash * leash:
 		tooth.target = null
@@ -426,7 +446,7 @@ func _bite(tooth: Tooth, enemy: Enemy, staff: WeaponInstance) -> void:
 
 
 func _revive(tooth: Tooth, index: int) -> void:
-	tooth.at = _formation(index)
+	tooth.at = _rise_point(index)
 	tooth.health = tooth_max_health(tooth.kind)
 	tooth.contact_left = CONTACT_INTERVAL
 	tooth.recovery = 0.0

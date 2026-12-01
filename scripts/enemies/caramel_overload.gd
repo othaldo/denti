@@ -11,6 +11,8 @@ var used := false
 var remaining := 0.0
 var duration := 0.0
 var opening_distance := 190.0
+## Share of the opening radius within which a standing tooth holds a heart open.
+const TOOTH_OPENING_SHARE := 0.5
 var elapsed := 0.0
 var lane_state := 0
 var lane_remaining := 0.0
@@ -80,7 +82,11 @@ func objective_open(pylon: Enemy) -> bool:
 	var at := pylon.global_position
 	if at.distance_squared_to(player.global_position) <= opening_distance * opening_distance: return true
 	var herbs := HerbSkills.for_player(player)
-	return herbs != null and herbs.has_grown_plant_near(at, opening_distance)
+	if herbs != null and herbs.has_grown_plant_near(at, opening_distance): return true
+	# A tooth biting at the heart keeps it open, so the retinue does not turn
+	# back whenever Denti steps out of the opening radius.
+	var teeth := NecrodentSkills.for_player(player)
+	return teeth != null and teeth.standing_near(at, opening_distance * TOOTH_OPENING_SHARE) > 0
 
 func live_pylons() -> Array[Enemy]:
 	var result: Array[Enemy] = []

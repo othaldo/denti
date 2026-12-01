@@ -35,6 +35,7 @@ func _run() -> void:
 	await _check_local_unlock()
 	await _check_combat()
 	await _check_target_coordination()
+	await _check_caramel_hearts()
 	await _check_branches()
 	await _check_tooth_health()
 	_check_shop()
@@ -199,6 +200,43 @@ func _check_target_coordination() -> void:
 	check(_attackers(module, far) == 4, "a healthy priority target should draw the brigade")
 
 
+func _check_caramel_hearts() -> void:
+	for enemy in game.get_node("Enemies").get_children(): enemy.queue_free()
+	await process_frame
+	var player: Player = game.player
+	var module: NecrodentSkills = player.skill_module(NECRO)
+	module.reset_wave()
+	module.advance(0.01)
+	# Teeth keep pace with a faster Denti instead of falling back at the leash.
+	var tooth = module.teeth[0]
+	tooth.at = player.global_position + Vector2(300, 0)
+	tooth.target = null
+	var before: Vector2 = tooth.at
+	module.advance(0.1)
+	check(before.distance_to(tooth.at) >= player.stats.move_speed * 0.1, "teeth are slower than Denti")
+	game._create_enemy(EnemyCatalog.CAVITY_PRINCE, player.global_position + Vector2(420, 0))
+	var boss: Enemy = game.boss
+	boss.set_simulation_enabled(false)
+	var attack := boss.caramel_encounter
+	var ritual := attack.overload
+	boss.boss_phase = 2
+	boss.boss_phase_timer = 0
+	boss.take_damage(10000)
+	attack.advance(0.01)
+	attack.advance(ritual.profile.warning_seconds)
+	check(ritual.state == CaramelOverload.State.ACTIVE and not ritual.live_pylons().is_empty(), "caramel ritual did not start for the tooth check")
+	if ritual.state != CaramelOverload.State.ACTIVE or ritual.live_pylons().is_empty(): return
+	var heart: Enemy = ritual.live_pylons()[0]
+	player.global_position = heart.global_position + Vector2(ritual.opening_distance + 160, 0)
+	for each in module.teeth: each.at = player.global_position
+	check(not heart.is_targetable(), "heart opened without Denti or a tooth nearby")
+	tooth.at = heart.global_position + Vector2(20, 0)
+	check(heart.is_targetable(), "a biting tooth did not hold the caramel heart open")
+	boss.queue_free()
+	for pylon in ritual.live_pylons(): pylon.queue_free()
+	await process_frame
+
+
 func _attackers(module: NecrodentSkills, enemy: Enemy) -> int:
 	var total := 0
 	for tooth in module.teeth:
@@ -264,7 +302,9 @@ func _check_tooth_health() -> void:
 	check(is_equal_approx(tooth.health, expected), "resume lost the tooth's current health")
 	check(module.cast_left == 0.0 and tooth.emerge_left == 0.0, "resume replayed the wave opening summon")
 	enemy.contact_damage = 1000.0
-	module.advance(1.0)
+	for step in 20:
+		module.advance(0.05)
+		if tooth.recovery > 0.0: break
 	check(tooth.health == 0.0 and tooth.recovery > 0.0, "a fatal contact did not knock the tooth down")
 	module.advance(NecrodentSkills.RECOVERY_SECONDS - 0.05)
 	check(tooth.recovery > 0.0, "tooth returned before its recovery time")
