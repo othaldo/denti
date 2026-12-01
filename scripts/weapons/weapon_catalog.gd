@@ -26,6 +26,10 @@ const ALL: Array[WeaponData] = [
 	preload("res://data/weapons/cotton_roll_shield.tres"),
 	preload("res://data/weapons/crown_shield.tres"),
 	preload("res://data/weapons/rubber_dam_shield.tres"),
+	preload("res://data/weapons/mouthguard_shield.tres"),
+	preload("res://data/weapons/teething_knuckle.tres"),
+	preload("res://data/weapons/sonic_toothbrush.tres"),
+	preload("res://data/weapons/gold_tooth_dispenser.tres"),
 ]
 
 # Compatibility alias: starters always follow the regular catalog, never evolutions.
@@ -41,7 +45,31 @@ static func is_starter(weapon: WeaponData) -> bool:
 
 
 static func starters_for(profile: PlayerClassData) -> Array[WeaponData]:
-	return ALL if profile == null or profile.exclusive_weapon_id == &"" else [by_id(profile.exclusive_weapon_id)]
+	return by_family(ALL) if profile == null or profile.exclusive_weapon_id == &"" else [by_id(profile.exclusive_weapon_id)]
+
+
+## Family order for pickers: close contact, reach, ranged, shields.
+const FAMILY_ORDER: Array[StringName] = [&"contact", &"reach", &"ranged", &"shield"]
+
+
+static func family_rank(weapon: WeaponData) -> int:
+	if weapon.guard_arc_degrees > 0.0: return FAMILY_ORDER.find(&"shield")
+	for index in FAMILY_ORDER.size():
+		if FAMILY_ORDER[index] in weapon.class_roles: return index
+	return FAMILY_ORDER.size()
+
+
+## Weapons grouped by family; inside a family 1-Wurzel weapons first, then by
+## price, so simple, cheap weapons lead each group.
+static func by_family(weapons: Array[WeaponData]) -> Array[WeaponData]:
+	var result := weapons.duplicate()
+	result.sort_custom(func(a: WeaponData, b: WeaponData) -> bool:
+		var keys_a := [family_rank(a), a.hands, a.price, a.display_name]
+		var keys_b := [family_rank(b), b.hands, b.price, b.display_name]
+		for index in keys_a.size():
+			if keys_a[index] != keys_b[index]: return keys_a[index] < keys_b[index]
+		return false)
+	return result
 
 
 static func by_id(id: StringName) -> WeaponData:

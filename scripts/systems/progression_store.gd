@@ -11,6 +11,9 @@ var unlocked_classes: Array[String] = []
 var counters: Dictionary = {}
 ## Classes that won wave 20 at least once, on any difficulty.
 var class_victories: Array[String] = []
+## Weapons carried in a wave-20 victory by the class they belong to
+## (WeaponUnlockData.open_for_class), e.g. the Hüter's shields.
+var victory_weapons: Array[String] = []
 ## Unlocked weapons/classes not tried yet ("weapon:id", "class:id") for "Neu" badges.
 var fresh_unlocks: Array[String] = []
 var necrodent_debug_unlocked := false
@@ -36,6 +39,7 @@ func load_from(path: String) -> void:
 	unlocked_classes.clear()
 	counters.clear()
 	class_victories.clear()
+	victory_weapons.clear()
 	fresh_unlocks.clear()
 	weapon_kills.clear()
 	weapon_finishes.clear()
@@ -57,6 +61,10 @@ func load_from(path: String) -> void:
 		if victories is Array:
 			for profile in ClassCatalog.profiles:
 				if str(profile.id) in victories: class_victories.append(str(profile.id))
+		var carried: Variant = config.get_value("unlocks", "victory_weapons", [])
+		if carried is Array:
+			for id in carried:
+				if WeaponCatalog.by_id(StringName(str(id))) != null and not victory_weapons.has(str(id)): victory_weapons.append(str(id))
 		var fresh: Variant = config.get_value("unlocks", "fresh", [])
 		if fresh is Array:
 			for key in fresh:
@@ -93,7 +101,9 @@ func load_from(path: String) -> void:
 func meta_snapshot() -> ProgressionStore:
 	var copy := ProgressionStore.new()
 	copy.counters = counters.duplicate()
+	copy.stats = stats.duplicate()
 	copy.class_victories = class_victories.duplicate()
+	copy.victory_weapons = victory_weapons.duplicate()
 	copy.unlocked_classes = unlocked_classes.duplicate()
 	copy.weapon_masteries = weapon_masteries.duplicate()
 	return copy
@@ -108,6 +118,7 @@ func save_to(path: String) -> Error:
 	config.set_value("mastery", "classes", class_wins.duplicate())
 	config.set_value("unlocks", "classes", unlocked_classes.duplicate())
 	config.set_value("unlocks", "class_victories", class_victories.duplicate())
+	config.set_value("unlocks", "victory_weapons", victory_weapons.duplicate())
 	config.set_value("unlocks", "fresh", fresh_unlocks.duplicate())
 	for key in MetaCounters.KEYS:
 		config.set_value("counters", key, int(counters.get(key, 0)))

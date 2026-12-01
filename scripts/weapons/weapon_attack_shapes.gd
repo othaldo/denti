@@ -32,6 +32,10 @@ static func hit(enemy: Enemy, weapon: WeaponData, tier: int, damage: float, crit
 	if items != null and not affixes.is_empty():
 		additions = WeaponEnchantmentEffects.packets(items.effect_context, enemy, weapon, affixes, affix_factor)
 	var dealt := enemy.take_damage(weapon.damage_against(enemy, value, tier), weapon, critical, &"", additions, direction)
+	# Wachstum: only the hit that kills counts, credited to the exact instance.
+	if dealt > 0.0 and enemy.health <= 0.0 and weapon.growth_stat != &"" and items != null and not source_uid.is_empty():
+		var source := items.player.loadout.by_uid(source_uid)
+		if source != null: source.credit_final_blow(hit_at)
 	if show_impact and dealt > 0:
 		ElementImpactBatch.emit_from(enemy, WeaponElementVisuals.element(weapon, affixes), hit_at, direction, clampf(enemy.data.radius * 1.15, 27, 52))
 	if items != null:

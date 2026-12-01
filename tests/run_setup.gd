@@ -36,7 +36,7 @@ func _run() -> void:
 	menu._setup_back()
 	check(menu.page == &"difficulty" and menu.setup.difficulty_id == &"hard", "back forgot the difficulty")
 	_weapons()
-	check(menu.setup_selector.selected_id == WeaponCatalog.ALL[7].id, "forward forgot the weapon")
+	check(menu.setup_selector.selected_id == WeaponCatalog.starters_for(null)[7].id, "forward forgot the weapon")
 	for extent in [Vector2i(320, 568), Vector2i(568, 320), Vector2i(720, 1280), Vector2i(1040, 600), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.content_scale_size = extent
 		root.size = extent
@@ -60,13 +60,13 @@ func _run() -> void:
 	await _settle()
 	await _menu()
 	menu._continue_game()
-	check(menu.page == &"weapon" and menu.setup_selector.selected_id == WeaponCatalog.ALL[7].id and menu.setup.difficulty_id == &"hard", "draft resume lost step or choices")
+	check(menu.page == &"weapon" and menu.setup_selector.selected_id == WeaponCatalog.starters_for(null)[7].id and menu.setup.difficulty_id == &"hard", "draft resume lost step or choices")
 	menu.setup_selector.confirm_button.pressed.emit()
 	menu.setup_selector.confirm_button.pressed.emit()
 	await _settle()
 	var game: Node2D = current_scene
 	check(game.name == "Game" and game.wave.current_wave == 1 and game.wave.active and not paused, "prepared run did not start wave one")
-	check(game.wave.difficulty_id == &"hard" and game.player.loadout.equipped().size() == 1 and game.player.loadout.equipped()[0].data.id == WeaponCatalog.ALL[7].id, "prepared loadout/difficulty wrong")
+	check(game.wave.difficulty_id == &"hard" and game.player.loadout.equipped().size() == 1 and game.player.loadout.equipped()[0].data.id == WeaponCatalog.starters_for(null)[7].id, "prepared loadout/difficulty wrong")
 	check(not game.choice_panel.visible and session.pending_start_weapon_id == &"", "start replayed weapon selection")
 	game.coins = 73
 	game._save_run()
@@ -96,7 +96,7 @@ func _run() -> void:
 	await _settle()
 	await _menu()
 	menu._continue_game()
-	check(current_scene == menu and menu.page == &"weapon" and menu.setup.resume_pending and menu.setup_selector.selected_id == WeaponCatalog.ALL[3].id, "legacy selection loaded the arena")
+	check(current_scene == menu and menu.page == &"weapon" and menu.setup.resume_pending and menu.setup_selector.selected_id == WeaponCatalog.starters_for(null)[3].id, "legacy selection loaded the arena")
 	menu.setup_selector.select_weapon(4)
 	menu._setup_back()
 	menu._setup_back()
@@ -104,7 +104,7 @@ func _run() -> void:
 	await _settle()
 	await _menu()
 	menu._continue_game()
-	check(menu.page == &"difficulty" and menu.setup.weapon_id == WeaponCatalog.ALL[4].id, "migrated draft changes were lost")
+	check(menu.page == &"difficulty" and menu.setup.weapon_id == WeaponCatalog.starters_for(null)[4].id, "migrated draft changes were lost")
 	_weapons()
 	menu.setup_selector.confirm_button.pressed.emit()
 	await _settle()

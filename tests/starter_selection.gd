@@ -18,7 +18,7 @@ func _run() -> void:
 	current_scene = game
 	await _settle()
 	var view: StarterSelection = game.choice_panel.starter_selection
-	check(view.options == WeaponCatalog.ALL, "starter catalog incomplete or out of order")
+	check(view.options == WeaponCatalog.starters_for(null), "starter catalog incomplete or out of order")
 	check(view.selected_id == &"" and view.confirm_button.disabled, "new selection was implicitly confirmed")
 	check(view.icon_buttons[0].has_focus(), "initial keyboard focus missing")
 	view.confirm_selection()
@@ -80,7 +80,7 @@ func _run() -> void:
 	view.confirm_button.pressed.emit()
 	check(game.wave.active and game.wave.current_wave == 1 and game.player.loadout.equipped().size() == 1, "confirmation did not start exactly one run")
 	check(game.player.loadout.equipped()[0].data.id == selected and game.player.loadout.equipped()[0].tier == 1, "wrong starting weapon or tier")
-	game._on_starter_chosen(WeaponCatalog.ALL[0])
+	game._on_starter_chosen(WeaponCatalog.starters_for(null)[0])
 	check(game.player.loadout.equipped().size() == 1, "late confirmation granted another weapon")
 	game.queue_free()
 	await _settle()
@@ -107,7 +107,7 @@ func _run() -> void:
 		view.icon_buttons[index].pressed.emit()
 		view.confirm_button.pressed.emit()
 		var equipped: Array[WeaponInstance] = game.player.loadout.equipped()
-		check(equipped.size() == 1 and equipped[0].data.id == WeaponCatalog.ALL[index].id and equipped[0].tier == 1, "catalog weapon could not start: %s" % WeaponCatalog.ALL[index].id)
+		check(equipped.size() == 1 and equipped[0].data.id == WeaponCatalog.starters_for(null)[index].id and equipped[0].tier == 1, "catalog weapon could not start: %s" % WeaponCatalog.starters_for(null)[index].id)
 		check(equipped[0].data.rolls.is_empty() and equipped[0].data.chest_upgrades.is_empty(), "starter received rolled bonuses")
 		check(game.wave.current_wave == 1 and game.wave.active, "starter did not begin wave one")
 		game.queue_free()

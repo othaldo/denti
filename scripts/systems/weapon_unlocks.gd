@@ -1,8 +1,8 @@
 class_name WeaponUnlocks
 extends RefCounted
 ## Meta progression for standard weapons. A locked weapon opens through a
-## lifetime counter (kills, bosses, elites, coins, first death) or the first
-## wave-20 victory with a class. No rule depends on another locked weapon.
+## lifetime counter (kills, bosses, elites, coins, first death), an attribute
+## value reached at a wave end, or the first wave-20 victory with a class. No rule depends on another locked weapon.
 ## Weapons without a rule are available from the first run.
 
 const ALL: Array[WeaponUnlockData] = [
@@ -22,6 +22,10 @@ const ALL: Array[WeaponUnlockData] = [
 	preload("res://data/unlocks/cotton_roll_shield.tres"),
 	preload("res://data/unlocks/crown_shield.tres"),
 	preload("res://data/unlocks/rubber_dam_shield.tres"),
+	preload("res://data/unlocks/mouthguard_shield.tres"),
+	preload("res://data/unlocks/teething_knuckle.tres"),
+	preload("res://data/unlocks/sonic_toothbrush.tres"),
+	preload("res://data/unlocks/gold_tooth_dispenser.tres"),
 ]
 
 
@@ -35,16 +39,38 @@ static func rule(id: StringName) -> WeaponUnlockData:
 static func unlocked(id: StringName, progression: ProgressionStore, class_id: StringName = &"") -> bool:
 	var entry := rule(id)
 	if entry == null: return true
-	if class_id != &"" and entry.open_for_class == class_id: return true
+	if entry.open_for_class != &"":
+		# The owning class always has it; everyone else only once that class
+		# won wave 20 while carrying exactly this weapon.
+		return class_id == entry.open_for_class or str(id) in progression.victory_weapons
 	if entry.class_victory != &"": return str(entry.class_victory) in progression.class_victories
-	return int(progression.counters.get(str(entry.counter), 0)) >= entry.amount
+	return _current(entry, progression) >= entry.amount
+
+
+## Best value of the rule's counter or attribute so far.
+static func _current(entry: WeaponUnlockData, progression: ProgressionStore) -> int:
+	if entry.attribute != &"": return int(progression.stats.get(peak_key(entry.attribute), 0))
+	return int(progression.counters.get(str(entry.counter), 0))
+
+
+## Profile stat holding the best wave-end value of an attribute.
+static func peak_key(attribute: StringName) -> String:
+	return "peak_" + str(attribute)
+
+
+## Attributes some unlock rule waits for.
+static func tracked_attributes() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for entry in ALL:
+		if entry.attribute != &"" and not result.has(entry.attribute): result.append(entry.attribute)
+	return result
 
 
 ## Current and goal value of a counter rule; (0, 0) for class victories.
 static func progress(id: StringName, progression: ProgressionStore) -> Vector2i:
 	var entry := rule(id)
-	if entry == null or entry.counter == &"": return Vector2i.ZERO
-	return Vector2i(mini(int(progression.counters.get(str(entry.counter), 0)), entry.amount), entry.amount)
+	if entry == null or entry.counter == &"" and entry.attribute == &"": return Vector2i.ZERO
+	return Vector2i(mini(_current(entry, progression), entry.amount), entry.amount)
 
 
 ## Weapons open now that were locked in `before` (a progression snapshot).
@@ -62,7 +88,15 @@ static func requirement(id: StringName, progression: ProgressionStore = null) ->
 	if entry == null: return ""
 	if entry.class_victory != &"":
 		var profile := ClassCatalog.by_id(entry.class_victory)
-		return "Welle 20 gewinnen mit %s" % (profile.display_name if profile != null else str(entry.class_victory))
+		var name := profile.display_name if profile != null else str(entry.class_victory)
+		if entry.open_for_class != &"": return "Welle 20 gewinnen mit %s und diesem Schild" % name
+		return "Welle 20 gewinnen mit %s" % name
+	if entry.attribute != &"":
+		var type := DentiAttributes.from_key(entry.attribute)
+		var name := DentiAttributes.name_for(type as DentiAttributes.Type) if type >= 0 else str(entry.attribute)
+		var unit := " %" if type >= 0 and DentiAttributes.is_percent(type as DentiAttributes.Type) else ""
+		if progression == null: return "%d%s %s in einem Run" % [entry.amount, unit, name]
+		return "%s in einem Run: %d / %d%s" % [name, progress(id, progression).x, entry.amount, unit]
 	if entry.counter == &"deaths" and entry.amount == 1:
 		return "Einmal ausfallen"
 	if progression == null:

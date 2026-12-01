@@ -72,7 +72,7 @@ func record_run_end(died: bool, new_run: bool = true) -> void:
 
 
 ## Adds pending counts (and a first wave-20 victory) to the profile.
-func flush(session: Node, eligible: bool, victory_class: StringName = &"") -> Array[String]:
+func flush(session: Node, eligible: bool, victory_class: StringName = &"", victory_weapons: Array[StringName] = []) -> Array[String]:
 	var counts := pending.duplicate()
 	var kills := weapon_kills.duplicate()
 	var sums := stat_sums.duplicate()
@@ -85,7 +85,11 @@ func flush(session: Node, eligible: bool, victory_class: StringName = &"") -> Ar
 		for key: String in session.add_weapon_kills(kills):
 			if not rank_ups.has(key): rank_ups.append(key)
 			if not pending_rank_ups.has(key): pending_rank_ups.append(key)
-	var gained: Array[String] = session.add_meta_progress(counts, victory_class)
+	var peaks := {}
+	for attribute in WeaponUnlocks.tracked_attributes():
+		var key := WeaponUnlocks.peak_key(attribute)
+		if bests.has(key): peaks[key] = bests[key]
+	var gained: Array[String] = session.add_meta_progress(counts, victory_class, victory_weapons, peaks)
 	# Achievements last: derived ones read the ranks and unlocks just stored.
 	if session.has_method("add_achievement_stats"):
 		for id: String in session.add_achievement_stats(sums, bests):

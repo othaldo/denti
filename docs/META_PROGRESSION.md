@@ -44,6 +44,14 @@ Zahnsteinkratzer, Fluorid-Sprüher. Spielbar ist zunächst nur Good Old Molar.
 | Mundduschen-Turbine | Welle 20 gewinnen mit Spültechniker |
 | UV-Lampe | Welle 20 gewinnen mit Zahnfee |
 | Fluorid-Rakete | Welle 20 gewinnen mit Glutzahn |
+| Beißring | 60 % Bisskraft am Ende einer Welle |
+| Schallzahnbürste | 50 % Putzeifer am Ende einer Welle |
+| Goldzahn | 100 Zahnglück am Ende einer Welle |
+| Schilde und Sportmundschutz | für den Hüter immer; für alle anderen, wenn der Hüter Welle 20 mit diesem Schild gewinnt |
+
+Die Wachstumswaffen öffnen sich über das Attribut, das sie selbst steigern. Es
+zählt der beste Wert, den Denti in irgendeinem Run am Ende einer Welle hatte
+(`peak_<attribut>` in den Profilwerten); „Fast geschafft“ zeigt den Fortschritt.
 
 Bosse zählen Mini- und Endbosse, Elites nur Elite-Gegner, Münzen nur eingesammelte
 Münzen. Klassensiege zählen auf jeder Schwierigkeit.

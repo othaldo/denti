@@ -178,6 +178,8 @@ func _ready() -> void:
 	player.damaged.connect(_on_player_damaged)
 	player.damaged.connect(items.on_player_hurt)
 	player.hit_blocked.connect(_on_player_blocked)
+	player.growth_gained.connect(_on_weapon_growth)
+	player.bonus_loot.connect(func(at: Vector2, kind: StringName, amount: int) -> void: _spawn_loot(at, kind, items.coin_drop_value(amount) if kind == &"coin" else amount))
 	var guardian := player.skill_module(&"guardian") as GuardianSkills
 	if guardian != null: guardian.guard_broken.connect(_on_guard_broken)
 	items.feedback.connect(_show_item_feedback)
@@ -792,6 +794,13 @@ func _on_player_blocked(_source: StringName, _amount: float) -> void:
 	_show_item_feedback("Block", player.global_position + Vector2(0, -58), GuardianSkills.GOLD)
 
 
+## Wachstum: a short gold note over Denti for each earned attribute step.
+func _on_weapon_growth(weapon: WeaponInstance) -> void:
+	var type := DentiAttributes.from_key(weapon.data.growth_stat)
+	if type < 0: return
+	_show_item_feedback(DentiAttributes.bonus_text(type as DentiAttributes.Type, weapon.data.growth_amount), player.global_position + Vector2(0, -72), GuardianSkills.GOLD)
+
+
 func _on_guard_broken(at: Vector2) -> void:
 	sound.play_cue(&"guard_break")
 	camera_shake_time = maxf(camera_shake_time, 0.25)
@@ -1136,6 +1145,7 @@ func _finish_loot_collection() -> void:
 			rewards.queue_story(dialogue_id)
 			story.completed_boss_wave = wave.current_wave
 	achievement_tracker.wave_cleared(wave.current_wave, telemetry.wave_taken, coins, telemetry.kills, wave.current_wave > WaveController.MAX_WAVES)
+	achievement_tracker.attribute_peaks(player.stats)
 	meta_progress.flush(session, weapon_mastery.eligible)
 	rewards.weapon_upgrades.points += rewards.upgrade_income.finish_wave(player.stats.luck, randf())
 	rewards.finish_collection(wave.current_wave >= WaveController.MAX_WAVES and not wave.endless_enabled)
@@ -1265,7 +1275,9 @@ func _finish_run() -> void:
 	achievement_tracker.best(&"run_kills", telemetry.kills)
 	achievement_tracker.victory(wave.difficulty_id, player.loadout.equipped().size(), player.loadout.used_slots() >= player.stats.root_capacity,
 		player.stats.health / maxf(player.stats.max_health, 1.0), story.enabled, player.stats.class_data.id)
-	meta_progress.flush(session, weapon_mastery.eligible, player.stats.class_data.id)
+	var carried: Array[StringName] = []
+	for weapon in player.loadout.equipped(): carried.append(weapon.data.id)
+	meta_progress.flush(session, weapon_mastery.eligible, player.stats.class_data.id, carried)
 	meta_progress.take_pending_unlocks()
 	meta_progress.take_pending_rank_ups()
 	meta_progress.take_pending_achievements()

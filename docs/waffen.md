@@ -2,7 +2,7 @@
 
 Zusätzlich gibt es sechs geheime Mk-IV-Evolutionen. Ihre Option erscheint erst, wenn alle Voraussetzungen erfüllt sind; normale Angebote verraten keine Rezepte. Mehrere freiwillige Evolutionen pro Run sind möglich, auch vom gleichen Typ. [Entwicklungsdokumentation mit Rezepten und Tests](WEAPON_EVOLUTIONS.md).
 
-Denti beginnt ohne fest ins Charakterbild eingebaute Waffe. Vor Welle 1 kann jede der 24 Standardwaffen gewählt werden (Schilde erst nach einem Hüter-Sieg, außer für den Hüter): Icon antippen, Mk-I-Details ansehen und mit „Run starten“ bestätigen. Weitere Exemplare gibt es im Shop. Geheime Evolutionen bleiben ausgeschlossen. [Startauswahl](STARTER_SELECTION.md).
+Denti beginnt ohne fest ins Charakterbild eingebaute Waffe. Vor Welle 1 kann jede der 28 Standardwaffen gewählt werden (Schilde erst nach einem Hüter-Sieg, außer für den Hüter): Icon antippen, Mk-I-Details ansehen und mit „Run starten“ bestätigen. Weitere Exemplare gibt es im Shop. Geheime Evolutionen bleiben ausgeschlossen. [Startauswahl](STARTER_SELECTION.md).
 
 Standardmäßig besitzt Denti **6 Wurzeln**. Die Kapazität ist ein gespeicherter
 Spielerparameter und kann für Klassen oder Challenges abweichen; angebotene
@@ -51,6 +51,10 @@ die Einschätzung gegenüber reinen Einzelziel-DPS verändern.
 | Watterolle | 1 | Weicher Schlag in Laufrichtung | Heilt 1 je treffendem Schlag. Beim Hüter: speichert geblockten Schaden für den nächsten Schlag, halbe Reparaturzeit. |
 | Kronenschild | 2 | Schwerer Kronenschlag | Langsam und hart, 60 % Chance auf 1,2 s Betäubung. Beim Hüter: sehr hohe Haltbarkeit. |
 | Kofferdam | 1 | Breiter Gummischlag | 130°-Kegel mit sehr starkem Rückstoß, kaum Schaden. Beim Hüter: 100° Deckung, schleudert geblockte Beißer weit weg. |
+| Sportmundschutz | 1 | Schildschlag in Laufrichtung | [Wachstum](WEAPON_GROWTH.md): +1 Härte. Beim Hüter: 70° Deckung, 55 Haltbarkeit. |
+| Beißring | 1 | Kurzer harter Nahkampfschlag | [Wachstum](WEAPON_GROWTH.md): +4 % Bisskraft. |
+| Schallzahnbürste | 1 | Sehr schneller Nahkampf | Ein weiteres Ziel vorwärts für 50 %. [Wachstum](WEAPON_GROWTH.md): +5 Putzeifer. |
+| Goldzahn | 1 | Goldzahn-Geschoss | [Wachstum](WEAPON_GROWTH.md): +10 Zahnglück; 8 % Chance auf eine Extramünze je Todesstoß. |
 
 Die Waffen haben eigene Sprites unter `assets/weapons/` und werden getrennt von Dentis Körper animiert. Alle Standardwaffen und Evolutionen verwenden ihre [Normal- und Elementformen](WEAPON_SKINS.md). Projektilfarbe, Tempo, Reichweite und Trefferform liegen in den jeweiligen `WeaponData`-Ressourcen unter `data/weapons/`.
 
@@ -99,9 +103,13 @@ pro Treffer und Ziel, nicht der Gesamtschaden eines Kegels oder einer Explosion.
 | Watterolle | 9 | 0,75 s | 105 | 8 |
 | Kronenschild | 34 | 1,40 s | 125 | 15 |
 | Kofferdam | 6 | 0,80 s | 120 | 8 |
+| Sportmundschutz | 12 | 0,85 s | 110 | 11 |
+| Beißring | 22 | 0,50 s | 95 | 12 |
+| Schallzahnbürste | 8 | 0,22 s | 100 | 12 |
+| Goldzahn | 15 | 0,70 s | 380 | 12 |
 
 Alle zehn Waffen sind im normalen Shop erhältlich und unterstützen vier Stufen,
-Fusion, Verkauf und Fortsetzen. Alle Standardwaffen stehen als Mk-I-Start zur Wahl, zehn davon nach einer [Freischaltung](META_PROGRESSION.md).
+Fusion, Verkauf und Fortsetzen. Alle Standardwaffen stehen als Mk-I-Start zur Wahl, die meisten davon nach einer [Freischaltung](META_PROGRESSION.md). Die Auswahl sortiert nach Familie: Nahkampf, Reichweite, Fernkampf, Schilde; darin 1-Wurzel-Waffen zuerst, dann nach Preis.
 Die Erweiterung nutzt individuelle Schadenskurven; Speer, Bürste, Sprüher,
 Turbine, UV-Lampe und Zahnseiden-Schneide gewinnen Reichweite. Schleuder und Rakete
 gewinnen Explosionsradius, Turbine Rückstoß, Fräse Bossbonus.

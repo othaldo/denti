@@ -47,6 +47,17 @@ static func weapon_icon(weapon: WeaponData) -> Texture2D:
 static func values(weapon: WeaponData) -> Array[String]:
 	return [str(roundi(weapon.damage_at_tier(1))), ("%.2f" % weapon.interval_at_tier(1)).replace(".", ",") + " s", str(roundi(weapon.range_at_tier(1)))]
 
+## The weapon's own traits for the picker: combat traits after damage type
+## and scaling, which the panel already shows.
+static func traits(weapon: WeaponData) -> Array[String]:
+	var result: Array[String] = []
+	if weapon.attack_mode == &"command": return result
+	var parts := weapon.combat_text().split(" · ")
+	for index in range(2, parts.size()):
+		result.append(parts[index])
+	return result
+
+
 static func details(weapon: WeaponData) -> String:
 	var description := weapon.description.trim_prefix(weapon.roots_text() + " · ")
 	var extra := " · ".join(weapon.stats_text(1).split(" · ").slice(3))

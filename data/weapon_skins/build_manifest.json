@@ -1009,5 +1009,133 @@
       "held_sprite": "texture:normal.png",
       "held_scale": "1.113043"
     }
+  },
+  "mouthguard_shield": {
+    "source_crop": [
+      90,
+      494,
+      933,
+      1191
+    ],
+    "runtime_canvas": [
+      512,
+      512
+    ],
+    "content_size": [
+      472,
+      390
+    ],
+    "source_sha256": {
+      "normal": "10d71d7b4fa907473cca5fed0b233a8df0f95ff7b27823d94144e97254773b60",
+      "fire": "2283200c59b16c6e435c7398572c675aca3ace1e2ea9f4fe5b388a95f24a237d",
+      "ice": "4ceea5caad6534a83f7fface1fa1260fe6ea8424d416bfd2dd820fdc1d14117d",
+      "poison": "3661f1a7158d9234be28ee01f053a06215c24364fbc34d53bb005be9c9cde497",
+      "electric": "e13f6648febebd3526bb1ffa351a66907ad7e00e75db6ad90a11be772c29e69e",
+      "bleed": "8fed669af5ed4b30ca914c299897c9844df27135cc3824a0ad35fcc08929f537",
+      "wet": "b931fdc70baabede47d30a177ed60d41963c0b5d9812d8fcd38063d12b4a4a32"
+    },
+    "normal_rig": {
+      "grip_anchor": "Vector2(0.095928, 0.723663)",
+      "tip_anchor": "Vector2(0.499453, 0.474494)",
+      "sprite": "texture:normal.png",
+      "held_sprite": "texture:normal.png",
+      "held_scale": "0.964638"
+    }
+  },
+  "teething_knuckle": {
+    "source_crop": [
+      11,
+      227,
+      1019,
+      1357
+    ],
+    "runtime_canvas": [
+      512,
+      512
+    ],
+    "content_size": [
+      421,
+      472
+    ],
+    "source_sha256": {
+      "normal": "1b6456b8aa709f2e5af218e1676e40c5a1fb11533fb96d93a0a6ca889597ffab",
+      "fire": "aea32c32e6561ab872c3ded74186219bf5bab6893146c78f2aadf050c658b2af",
+      "ice": "8bef36257b7061e761cda0b9678a65717a633d823176df7257aa22ef5efb15a8",
+      "poison": "e22ad9a00311c8e5afd49730a0060e4007b4905224316a2b300ddd3ed0b2bff4",
+      "electric": "db3338a6b6bc72f049095968a23a831e29dd74a4489a33d5b4768e037d29e597",
+      "bleed": "50bb12b68464ef29866fa2c0ec38102147ed0fa8defa2b074ded6991dc4198e3",
+      "wet": "2ae75882b2571c5b32bcd2e148edf02204113c8c9126a5b08b2ca129c4dbf42b"
+    },
+    "normal_rig": {
+      "grip_anchor": "Vector2(0.216382, 0.815314)",
+      "tip_anchor": "Vector2(0.741361, 0.181423)",
+      "sprite": "texture:normal.png",
+      "held_sprite": "texture:normal.png",
+      "held_scale": "0.983103"
+    }
+  },
+  "sonic_toothbrush": {
+    "source_crop": [
+      58,
+      428,
+      995,
+      1329
+    ],
+    "runtime_canvas": [
+      512,
+      512
+    ],
+    "content_size": [
+      472,
+      454
+    ],
+    "source_sha256": {
+      "normal": "25e1ff67997d9130c0fb76f28ad84d370dcadf3f8ec275f59770043d303ebe15",
+      "fire": "7d2ec6a13de5fcd14c5f1d0e9c8aa85382cd9e9acd3cf9664a0697404132e37d",
+      "ice": "48d361732e7eab1119be32999d66214d5e213f2935f6759e3d2768cd246d1834",
+      "poison": "38111b9fdd3b62df1c2aec79348e516476c4e76cc11bdbfa3545cfd073e562f1",
+      "electric": "d7a2070927257da5f032fdbb231aead3e45cdf0ce85c20b3446c3a0f2d6f3edf",
+      "bleed": "915b5e7dc3ad6146b08e83c94f374ebf426dc2be4bce3dfa36d1aa0e1b682012",
+      "wet": "0031829091c189af279255d4917a6aeb2ed021ff1b3b1ad75856cbd186307d0c"
+    },
+    "normal_rig": {
+      "grip_anchor": "Vector2(0.100888, 0.883101)",
+      "tip_anchor": "Vector2(0.901217, 0.109917)",
+      "sprite": "texture:normal.png",
+      "held_sprite": "texture:normal.png",
+      "held_scale": "1.110629"
+    }
+  },
+  "gold_tooth_dispenser": {
+    "source_crop": [
+      94,
+      378,
+      945,
+      1278
+    ],
+    "runtime_canvas": [
+      512,
+      512
+    ],
+    "content_size": [
+      446,
+      472
+    ],
+    "source_sha256": {
+      "normal": "9f99f2d393441039be571d8501d8b0b694dbce25a10ee7b1b98228dab85c1b2b",
+      "fire": "ff251c47e1b48fc2995eb31f1d8130c40c81708752d6f5b8d3424888b335e625",
+      "ice": "675f3cec3f206902b1bbfa3218067a9a6054211d1bdfb093bc51a0048231a9d7",
+      "poison": "cc5e7f3c0806e326fc7772b4c386e1f23ecc77c24503ddf9a7c742dc5b5279a2",
+      "electric": "37e544abebd4bc84c2d62374f72b6e45ae17c0f1fba63b34206f8ef57f93c650",
+      "bleed": "c6432edaf34c2622e66321567911ed5a3663ad3f5087455f1981877811e59e7e",
+      "wet": "282a9b682cad0422bcb07eaee367a957860f8522194d7fc72ba8184b93549b52"
+    },
+    "normal_rig": {
+      "grip_anchor": "Vector2(0.329236, 0.844986)",
+      "tip_anchor": "Vector2(0.902284, 0.319210)",
+      "sprite": "texture:normal.png",
+      "held_sprite": "texture:normal.png",
+      "held_scale": "1.063107"
+    }
   }
 }

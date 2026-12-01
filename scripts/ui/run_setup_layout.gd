@@ -33,13 +33,24 @@ static func weapons(extent: Vector2, count: int) -> Dictionary:
 	var portrait := extent.y > extent.x
 	var gap := 16.0 if extent.x < 600 else 36.0
 	var separation := (6.0 if portrait else 4.0) if extent.x < 600 else 10.0
-	var columns := 5 if portrait and extent.x < 400 else 6
 	var gallery_width := extent.x if portrait else extent.x * 0.58
-	var cell := clampf(floorf((gallery_width - (columns - 1) * separation) / columns), 48, 112)
-	var rows := ceili(float(count) / columns)
-	var gallery_height := rows * cell + maxi(0, rows - 1) * separation
 	var preview_height := clampf(extent.x * 0.28, 146, 190) if portrait else extent.y
 	var max_gallery := extent.y - preview_height - gap if portrait else extent.y
+	# The whole roster fits without scrolling: more, smaller cells rather
+	# than a scrolled grid. Below the minimum cell the grid scrolls again.
+	var columns := 5 if portrait and extent.x < 400 else 6
+	var cell := 0.0
+	for candidate in range(columns, 13):
+		var candidate_rows := ceili(float(count) / candidate)
+		var by_width := floorf((gallery_width - (candidate - 1) * separation) / candidate)
+		var by_height := floorf((max_gallery - (candidate_rows - 1) * separation) / candidate_rows)
+		var fitted := minf(minf(by_width, by_height), 112)
+		if fitted > cell + 0.5:
+			cell = fitted
+			columns = candidate
+	cell = maxf(cell, 48)
+	var rows := ceili(float(count) / columns)
+	var gallery_height := rows * cell + maxi(0, rows - 1) * separation
 	gallery_height = minf(gallery_height, max_gallery)
 	var group_height := gallery_height + gap + preview_height if portrait else maxf(gallery_height, preview_height)
 	var top := maxf(0, (extent.y - group_height) * 0.5)

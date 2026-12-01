@@ -74,6 +74,12 @@ func wave_cleared(wave_number: int, wave_damage: float, coins: int, run_kills: i
 	if endless: best(&"endless_wave", wave_number)
 
 
+## Attribute values at a wave end, for unlocks that wait for a value.
+func attribute_peaks(stats: PlayerStats) -> void:
+	for attribute in WeaponUnlocks.tracked_attributes():
+		best(StringName(WeaponUnlocks.peak_key(attribute)), floori(float(stats.get(attribute))))
+
+
 ## Wave-20 victory with the run's final state.
 func victory(difficulty: StringName, weapons: int, roots_full: bool, health_share: float, story: bool, class_id: StringName = &"") -> void:
 	_add(&"wins")

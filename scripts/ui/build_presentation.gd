@@ -35,7 +35,7 @@ static func shop_view(player: Player, shop: ShopController, items: ItemInventory
 	var weapons := player.loadout.equipped()
 	for index in weapons.size():
 		var weapon := weapons[index]
-		equipment.append({"data": weapon.data, "hands": weapon.data.hands, "icon": weapon.data.sprite, "uid": weapon.get_instance_id(), "name": WeaponPresentation.weapon_name(weapon), "tier": weapon.tier, "refund": player.loadout.refund_for(index), "stats": weapon.data.stats_text(weapon.tier), "combat": weapon.data.combat_text() + "\n" + AffixPresentation.summary(weapon, player.stats, items), "description": weapon.data.description, "dps": _dps(weapon.data, weapon.tier, player), "mergeable": player.loadout.fusion_partner(index) != null})
+		equipment.append({"data": weapon.data, "hands": weapon.data.hands, "icon": weapon.data.sprite, "uid": weapon.get_instance_id(), "name": WeaponPresentation.weapon_name(weapon), "tier": weapon.tier, "refund": player.loadout.refund_for(index), "stats": weapon.data.stats_text(weapon.tier), "combat": weapon.data.combat_text() + growth_line(weapon) + "\n" + AffixPresentation.summary(weapon, player.stats, items), "description": weapon.data.description, "dps": _dps(weapon.data, weapon.tier, player), "mergeable": player.loadout.fusion_partner(index) != null})
 	var buyable: Array[bool] = []
 	var offer_dps: Array[float] = []
 	for offer in shop.offers:
@@ -60,3 +60,16 @@ static func shop_view(player: Player, shop: ShopController, items: ItemInventory
 
 static func _dps(data: WeaponData, tier: int, player: Player) -> float:
 	return data.estimated_dps(tier, player.stats, player.items.attack_interval_factor(), player.items.base_weapon_damage_bonus())
+
+
+## Wachstum: what this instance earned so far and its next step, e.g.
+## "Wachstum: +3 Härte · 7/20" on its own line.
+static func growth_line(weapon: WeaponInstance) -> String:
+	var data := weapon.data
+	if data == null or data.growth_stat == &"": return ""
+	var type := DentiAttributes.from_key(data.growth_stat)
+	if type < 0: return ""
+	var earned := DentiAttributes.bonus_text(type as DentiAttributes.Type, data.growth_amount * float(weapon.growth_steps))
+	if weapon.growth_steps >= data.growth_cap(weapon.tier): return "\nWachstum: %s · voll" % earned
+	return "\nWachstum: %s · %d/%d" % [earned, weapon.growth_kills, data.growth_kills_at_tier(weapon.tier)]
+

@@ -37,8 +37,10 @@ Entscheidungen sind mit **Offen** markiert, daneben steht der Vorschlag.
 ## Regeln für alle Klassen
 
 - **Freischaltung:** Der Hüter hat alle Schilde von Anfang an. Für alle anderen
-  Klassen öffnen sie sich erst nach dem ersten Sieg auf Welle 20 mit dem Hüter
-  (`WeaponUnlockData.open_for_class`).
+  Klassen öffnet sich ein Schild erst, wenn der Hüter Welle 20 gewinnt und
+  diesen Schild dabei trägt (`WeaponUnlockData.open_for_class`,
+  `ProgressionStore.victory_weapons`). Jeder Sieg öffnet also genau die
+  getragenen Schilde.
 
 - **Waffenart:** Schilde sind eine neue Waffenrolle `shield`. Sie kommen im Shop wie
   jede Waffe vor, kosten 1 Wurzel und fusionieren bis Stufe IV.

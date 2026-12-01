@@ -579,5 +579,49 @@
       0.45
     ],
     "combat_visible_size": 60.0
+  },
+  "mouthguard_shield": {
+    "grip": [
+      0.05,
+      0.8
+    ],
+    "tip": [
+      0.5,
+      0.45
+    ],
+    "combat_visible_size": 52.0
+  },
+  "teething_knuckle": {
+    "grip": [
+      0.15,
+      0.85
+    ],
+    "tip": [
+      0.8,
+      0.15
+    ],
+    "combat_visible_size": 50.0
+  },
+  "sonic_toothbrush": {
+    "grip": [
+      0.06,
+      0.94
+    ],
+    "tip": [
+      0.95,
+      0.05
+    ],
+    "combat_visible_size": 62.0
+  },
+  "gold_tooth_dispenser": {
+    "grip": [
+      0.3,
+      0.88
+    ],
+    "tip": [
+      0.97,
+      0.3
+    ],
+    "combat_visible_size": 56.0
   }
 }

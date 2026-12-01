@@ -60,11 +60,11 @@ func _run() -> void:
 	check(menu.page == &"weapon" and view.selected_id == &"" and view.confirm_button.disabled, "Continue auto-selected or started a weapon")
 	check(view.header.get_global_rect() == header and view.footer.get_global_rect() == footer, "step change moved the navigation")
 	await _click(view.icon_buttons[16])
-	check(menu.setup.weapon_id == WeaponCatalog.ALL[16].id and not session.has_run(), "pointer preview started combat or lost its weapon")
+	check(menu.setup.weapon_id == WeaponCatalog.starters_for(null)[16].id and not session.has_run(), "pointer preview started combat or lost its weapon")
 	await _click(view.step_buttons[&"difficulty"])
 	check(menu.page == &"difficulty" and not view.step_buttons[&"weapon"].disabled, "visited step navigation was forgotten")
 	await _click(view.step_buttons[&"weapon"])
-	check(view.selected_id == WeaponCatalog.ALL[16].id, "step navigation lost the selected weapon")
+	check(view.selected_id == WeaponCatalog.starters_for(null)[16].id, "step navigation lost the selected weapon")
 	var double_click := InputEventMouseButton.new()
 	double_click.button_index = MOUSE_BUTTON_LEFT
 	double_click.double_click = true

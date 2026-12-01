@@ -117,6 +117,9 @@ func commit_fusion(plan: WeaponFusionPlan, items: ItemInventory, points: WeaponU
 		selected.tier = fresh.tier
 		selected.affix_slots = WeaponUpgrades.slots(fresh.tier)
 		selected.invested_coins = invested
+		# Wachstum: the fused weapon keeps both counters and earned steps.
+		selected.growth_steps += partner.growth_steps
+		selected.growth_kills += partner.growth_kills
 		partner.free()
 		selected.refresh_affix_stats()
 	else:
@@ -143,6 +146,13 @@ func evolution_hit(enemy: Enemy, amount: float, data: WeaponData, critical: bool
 		if weapon != null and weapon.data.id == data.id and weapon.evolution != null:
 			weapon.evolution.on_hit(enemy, amount, critical)
 			return
+
+
+## The equipped instance with this uid, or null.
+func by_uid(uid: String) -> WeaponInstance:
+	for weapon in equipped():
+		if weapon.instance_uid == uid: return weapon
+	return null
 
 
 func equipped() -> Array[WeaponInstance]:
@@ -271,6 +281,10 @@ func restore(saved: Array, enforce_capacity: bool = true) -> bool:
 			weapon.instance_uid = str(entry.get("uid", weapon.instance_uid))
 			# Older saves have no root; they are packed in equipment order.
 			weapon.root_index = int(entry.get("root", -1))
+			var growth: Variant = entry.get("growth", [0, 0])
+			if growth is Array and growth.size() == 2:
+				weapon.growth_kills = clampi(int(growth[0]), 0, 1000)
+				weapon.growth_steps = clampi(int(growth[1]), 0, 1000)
 			weapon.refresh_affix_stats()
 	_refresh_positions()
 	return true
@@ -279,7 +293,8 @@ func restore(saved: Array, enforce_capacity: bool = true) -> bool:
 func save_data() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for weapon in equipped():
-		result.append({"id": str(weapon.data.id), "tier": weapon.tier, "invested_coins": weapon.invested_coins, "uid": weapon.instance_uid, "rolls": weapon.data.rolls.duplicate(true), "upgrades": weapon.data.chest_upgrades.duplicate(true), "affix_slots": weapon.affix_slots, "affixes": weapon.affixes.duplicate(true), "root": weapon.root_index})
+		result.append({"id": str(weapon.data.id), "tier": weapon.tier, "invested_coins": weapon.invested_coins, "uid": weapon.instance_uid, "rolls": weapon.data.rolls.duplicate(true), "upgrades": weapon.data.chest_upgrades.duplicate(true), "affix_slots": weapon.affix_slots, "affixes": weapon.affixes.duplicate(true), "root": weapon.root_index,
+			"growth": [weapon.growth_kills, weapon.growth_steps]})
 	return result
 
 

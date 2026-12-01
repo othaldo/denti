@@ -8,6 +8,12 @@ signal damaged(position: Vector2, amount: float)
 signal hit_attempted(source: StringName)
 ## A class module intercepted a directed hit before it reached the stats.
 signal hit_blocked(source: StringName, amount: float)
+## Wachstum: a weapon instance just gave Denti another attribute step.
+@warning_ignore("unused_signal") # emitted by WeaponInstance
+signal growth_gained(weapon: WeaponInstance)
+## Extra loot from a weapon effect (Goldzahn), dropped at `at`.
+@warning_ignore("unused_signal") # emitted by WeaponInstance
+signal bonus_loot(at: Vector2, kind: StringName, amount: int)
 
 const MIN_IFRAMES := 0.2
 const MAX_IFRAMES := 0.4

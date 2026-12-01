@@ -4,6 +4,8 @@ extends Resource
 const MIN_ATTACK_COOLDOWN := 0.05
 ## Schmelz scaling counts maximum health above Denti's base, like other stat bonuses.
 const BASE_MAX_HEALTH := 100.0
+## Wachstum: one instance earns at most this many steps per Mk tier.
+const GROWTH_STEPS_PER_TIER := 5
 const WET_STATUS = preload("res://data/statuses/wet.tres")
 
 @export var chest_upgrades: Dictionary = {}
@@ -84,6 +86,16 @@ var element_skin: StringName = &""
 @export_range(0.2, 3.0) var guard_repair_factor: float = 1.0
 ## Every class: health restored by a strike that hits at least one enemy.
 @export var bash_heal: float = 0.0
+
+@export_group("Growth")
+## Wachstum: every `growth_kills` final blows by this weapon instance give
+## Denti `growth_amount` of `growth_stat` for the rest of the run.
+@export var growth_stat: StringName = &""
+@export var growth_amount: float = 0.0
+## Final blows per step, by Mk I-IV.
+@export var growth_kills: PackedInt32Array = PackedInt32Array([30, 25, 20, 15])
+## Goldzahn: chance that a final blow drops an extra coin.
+@export_range(0.0, 1.0) var growth_coin_chance: float = 0.0
 
 @export_group("Evolution")
 @export var evolution_kind: StringName = &""
@@ -211,6 +223,17 @@ func stats_text(tier: int) -> String:
 	return result
 
 
+## Final blows per growth step at this tier; 0 without growth.
+func growth_kills_at_tier(tier: int) -> int:
+	if growth_stat == &"" or growth_kills.is_empty(): return 0
+	return maxi(growth_kills[clampi(tier, 1, growth_kills.size()) - 1], 1)
+
+
+## Highest number of growth steps one instance can earn at this tier.
+func growth_cap(tier: int) -> int:
+	return GROWTH_STEPS_PER_TIER * clampi(tier, 1, 4) if growth_stat != &"" else 0
+
+
 func damage_type_label() -> String:
 	if attack_mode == &"command": return "Befehl"
 	# Keep the legacy resource/save value; distinguish the label from max HP.
@@ -250,6 +273,14 @@ func combat_text() -> String:
 		result += " · %d %% Betäubung (%.1f s)" % [roundi(stun_chance * 100.0), stun_seconds]
 	if bash_heal > 0.0:
 		result += " · heilt %d je treffendem Schlag" % roundi(bash_heal)
+	if growth_stat != &"":
+		var steps: Array[String] = []
+		for value in growth_kills: steps.append(str(value))
+		var type := DentiAttributes.from_key(growth_stat)
+		var gain := DentiAttributes.bonus_text(type as DentiAttributes.Type, growth_amount) if type >= 0 else str(growth_stat)
+		result += " · Wachstum: %s je %s Todesstöße (Mk I–IV)" % [gain, "/".join(steps)]
+		if growth_coin_chance > 0.0:
+			result += " · %d %% Extramünze je Todesstoß" % roundi(growth_coin_chance * 100.0)
 	if guard_arc_degrees > 0.0:
 		result += " · Hüter: %d° Deckung, %d Haltbarkeit" % [roundi(guard_arc_degrees), roundi(guard_strength)]
 		if guard_thorns > 0.0: result += ", Dornen"

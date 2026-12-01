@@ -327,15 +327,27 @@ func class_unlocked(id: StringName) -> bool:
 
 ## Adds run counters and an optional class victory to the lifetime progress.
 ## Returns weapons that opened through it; they are marked as fresh.
-func add_meta_progress(counts: Dictionary, victory_class: StringName = &"") -> Array[String]:
+## `victory_weapons` are the base ids carried at the victory; weapons owned by
+## the winning class (open_for_class) open for every class through it.
+## `peaks`: best wave-end attribute values of the run ("peak_<key>").
+func add_meta_progress(counts: Dictionary, victory_class: StringName = &"", victory_weapons: Array[StringName] = [], peaks: Dictionary = {}) -> Array[String]:
 	var gained: Array[String] = []
 	if test_scenario_id != &"": return gained
 	var before := progression_data.meta_snapshot()
 	for key in MetaCounters.KEYS:
 		var amount := int(counts.get(key, 0))
 		if amount > 0: progression_data.counters[key] = int(progression_data.counters.get(key, 0)) + amount
+	for attribute in WeaponUnlocks.tracked_attributes():
+		var key := WeaponUnlocks.peak_key(attribute)
+		var value := int(peaks.get(key, 0))
+		if value > int(progression_data.stats.get(key, 0)): progression_data.stats[key] = value
 	if victory_class != &"" and ClassCatalog.by_id(victory_class) != null and str(victory_class) not in progression_data.class_victories:
 		progression_data.class_victories.append(str(victory_class))
+	if victory_class != &"":
+		for id in victory_weapons:
+			var entry := WeaponUnlocks.rule(id)
+			if entry != null and entry.open_for_class == victory_class and str(id) not in progression_data.victory_weapons:
+				progression_data.victory_weapons.append(str(id))
 	for id in WeaponUnlocks.newly_unlocked(before, progression_data):
 		gained.append(str(id))
 		_mark_fresh("weapon:" + str(id))
@@ -350,7 +362,7 @@ func add_meta_progress(counts: Dictionary, victory_class: StringName = &"") -> A
 func near_unlocks(limit: int = 3) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in WeaponUnlocks.ALL:
-		if entry.counter == &"" or WeaponUnlocks.unlocked(entry.weapon_id, progression_data): continue
+		if entry.counter == &"" and entry.attribute == &"" or WeaponUnlocks.unlocked(entry.weapon_id, progression_data): continue
 		var progress := WeaponUnlocks.progress(entry.weapon_id, progression_data)
 		if progress.y <= 0 or progress.x <= 0: continue
 		result.append({"id": str(entry.weapon_id), "current": progress.x, "goal": progress.y,
@@ -380,8 +392,13 @@ func debug_unlock_all() -> Error:
 	for entry in WeaponUnlocks.ALL:
 		if entry.counter != &"":
 			progression_data.counters[str(entry.counter)] = maxi(int(progression_data.counters.get(str(entry.counter), 0)), entry.amount)
+		elif entry.attribute != &"":
+			var key := WeaponUnlocks.peak_key(entry.attribute)
+			progression_data.stats[key] = maxi(int(progression_data.stats.get(key, 0)), entry.amount)
 		elif str(entry.class_victory) not in progression_data.class_victories:
 			progression_data.class_victories.append(str(entry.class_victory))
+		if entry.open_for_class != &"" and str(entry.weapon_id) not in progression_data.victory_weapons:
+			progression_data.victory_weapons.append(str(entry.weapon_id))
 	for entry in ItemUnlocks.ALL:
 		progression_data.counters[str(entry.counter)] = maxi(int(progression_data.counters.get(str(entry.counter), 0)), entry.amount)
 	for entry in ClassUnlocks.ALL:

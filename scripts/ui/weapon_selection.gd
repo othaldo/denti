@@ -19,6 +19,11 @@ var preview: Control
 var art: TextureRect
 var weapon_name: Label
 var roots_label: Label
+## The weapon's own traits, one per line, below the three base values.
+var effect_label: Label
+var effect_source := ""
+## Weapon under the mouse; previewed without being chosen.
+var hovered: WeaponData
 var stat_buttons: Array[RunSetupValue] = []
 var keyboard_focus := false
 ## Shown while no weapon is selected: the chosen class.
@@ -46,6 +51,8 @@ func _ready() -> void:
 	roots_label = _label(17)
 	roots_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	roots_label.add_theme_color_override("font_color", DentiUIStyle.MUTED)
+	effect_label = _label(16)
+	effect_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	for index in 3:
 		var button := RunSetupValue.new()
 		RunSetupStyle.quiet(button)
@@ -70,6 +77,7 @@ func show_options(weapons: Array[WeaponData], selected: StringName = &"", locked
 	locked = locked_requirements.duplicate()
 	selected_id = &""
 	shown = null
+	hovered = null
 	for button in icon_buttons:
 		grid.remove_child(button)
 		button.queue_free()
@@ -79,17 +87,15 @@ func show_options(weapons: Array[WeaponData], selected: StringName = &"", locked
 		var requirement: String = locked.get(options[index].id, "")
 		button.tooltip_text = options[index].display_name + " · " + (requirement if requirement != "" else options[index].roots_text())
 		button.pressed.connect(select_weapon.bind(index))
+		button.mouse_entered.connect(_hover.bind(index))
+		button.mouse_exited.connect(_hover.bind(-1))
 		button.set_meta("controller_details", func() -> void: details_requested.emit(options[index].display_name, requirement if requirement != "" else RunSetupPresentation.details(options[index])))
 		grid.add_child(button)
 		button.show_artwork(RunSetupPresentation.weapon_icon(options[index]))
 		if requirement != "": _mark_locked(button)
 		elif UnlockBadge.fresh("weapon:" + str(options[index].id)): UnlockBadge.attach(button)
 		icon_buttons.append(button)
-	art.texture = idle_art
-	art.modulate = Color.WHITE
-	weapon_name.text = ""
-	roots_label.text = ""
-	for button in stat_buttons: button.visible = false
+	_present(null)
 	catalog_scroll.scroll_vertical = 0
 	for index in options.size():
 		if options[index].id == selected:
@@ -124,6 +130,25 @@ func select_weapon(index: int, notify: bool = true) -> void:
 	var requirement: String = locked.get(weapon.id, "")
 	shown = weapon
 	selected_id = weapon.id if requirement == "" else &""
+	_present(weapon)
+	refresh()
+	_layout()
+	if notify:
+		DentiUIMotion.reveal(preview)
+		selection_changed.emit()
+
+## Fills the preview with this weapon (chosen or hovered), or the idle art.
+func _present(weapon: WeaponData) -> void:
+	if weapon == null:
+		art.texture = idle_art
+		art.modulate = Color.WHITE
+		weapon_name.text = ""
+		roots_label.text = ""
+		effect_source = ""
+		effect_label.text = ""
+		for button in stat_buttons: button.visible = false
+		return
+	var requirement: String = locked.get(weapon.id, "")
 	art.texture = RunSetupPresentation.weapon_icon(weapon)
 	art.modulate = LOCKED_TINT if requirement != "" else Color.WHITE
 	weapon_name.text = weapon.display_name
@@ -133,11 +158,19 @@ func select_weapon(index: int, notify: bool = true) -> void:
 		stat_buttons[stat].value = values[stat]
 		stat_buttons[stat].tooltip_text = [weapon.scaling_description(), WeaponPresentation.pause_label(weapon),"Befehlsreichweite" if weapon.attack_mode == &"command" else "Reichweite"][stat]
 		stat_buttons[stat].visible = requirement == "" and (weapon.attack_mode != &"command" or stat == 2)
-	refresh()
+	effect_source = "" if requirement != "" else "\n".join(RunSetupPresentation.traits(weapon))
+	effect_label.text = effect_source
+
+
+func _hover(index: int) -> void:
+	hovered = options[index] if index >= 0 and index < options.size() else null
+	_present(hovered if hovered != null else shown)
 	_layout()
-	if notify:
-		DentiUIMotion.reveal(preview)
-		selection_changed.emit()
+
+
+func previewed() -> WeaponData:
+	return hovered if hovered != null else shown
+
 
 func refresh() -> void:
 	for index in icon_buttons.size():
@@ -192,7 +225,8 @@ func _layout() -> void:
 	var roots_size := 14 if compact else 17
 	if roots_label.get_theme_font_size("font_size") != roots_size:
 		roots_label.add_theme_font_size_override("font_size", roots_size)
-	if shown == null:
+	effect_label.visible = false
+	if previewed() == null:
 		art.position = Vector2.ZERO
 		art.size = extent
 		return
@@ -210,9 +244,18 @@ func _layout() -> void:
 	else:
 		var name_height := 42.0 if compact else 76.0
 		var roots_height := 38.0 if compact else 48.0
+		# Traits sit under the base values; the art shrinks to make room.
+		var effect_size := 13 if compact else 16
+		var effect_height := 0.0
+		if not effect_source.is_empty():
+			effect_label.add_theme_font_size_override("font_size", effect_size)
+			DentiUIComponents.wrap_text(effect_label, effect_source, extent.x, effect_size, true)
+			# The label's own line height, not the bare paragraph height.
+			effect_height = effect_label.get_minimum_size().y
+		var effect_gap := 10.0 if effect_height > 0.0 else 0.0
 		var art_size := minf(260, minf(extent.x * 0.8, extent.y * (0.28 if compact else 0.52)))
-		art_size = minf(art_size, maxf(0, extent.y - name_height - roots_height - 52))
-		var height := art_size + name_height + roots_height + 52
+		art_size = minf(art_size, maxf(0, extent.y - name_height - roots_height - 52 - effect_gap - effect_height))
+		var height := art_size + name_height + roots_height + 52 + effect_gap + effect_height
 		var top := maxf(0, (extent.y - height) * 0.5)
 		art.position = Vector2((extent.x - art_size) * 0.5, top)
 		art.size = Vector2.ONE * art_size
@@ -222,11 +265,15 @@ func _layout() -> void:
 		roots_label.position = Vector2(0, weapon_name.position.y + name_height)
 		roots_label.size = Vector2(extent.x, roots_height)
 		_place_stats(Rect2(0, roots_label.position.y + roots_height + 4, extent.x, 48), 14 if compact else 18)
+		effect_label.visible = effect_height > 0.0
+		effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		effect_label.position = Vector2(0, roots_label.position.y + roots_height + 52 + effect_gap)
+		effect_label.size = Vector2(extent.x, effect_height)
 
 func _place_name(rect: Rect2, font_size: int) -> void:
 	# Shape at the final width. Label's deferred autowrap minimum can retain
 	# a narrow column's height across rotations (also in paused/headless saves).
-	DentiUIComponents.wrap_text(weapon_name, shown.display_name, rect.size.x, font_size, true)
+	DentiUIComponents.wrap_text(weapon_name, previewed().display_name, rect.size.x, font_size, true)
 	weapon_name.position = rect.position
 	weapon_name.size = rect.size
 

@@ -47,6 +47,9 @@ var skill_crit := false
 var skill_attack := false
 ## Watterolle: blocked damage stored for the next shield strike.
 var bash_charge := 0.0
+## Wachstum: this instance's final blows toward its next step, and steps earned.
+var growth_kills := 0
+var growth_steps := 0
 ## Hüter: the shield is held in front of its own section instead of on its root.
 var guard_held := false
 var guard_offset := 0.0
@@ -226,6 +229,21 @@ func _plant() -> void:
 	attack_duration = maxf(minf(data.animation_duration, cooldown * 0.85), 0.035)
 	attack_time = attack_duration
 	player.play_attack_animation(aim, &"brush")
+
+
+## Wachstum: a final blow by this very instance. Every `growth_kills` of
+## them give Denti the weapon's attribute; Goldzahn may also drop a coin.
+func credit_final_blow(at: Vector2) -> void:
+	if data == null or data.growth_stat == &"" or player == null: return
+	if data.growth_coin_chance > 0.0 and randf() < data.growth_coin_chance:
+		player.bonus_loot.emit(at, &"coin", 1)
+	if growth_steps >= data.growth_cap(tier): return
+	growth_kills += 1
+	if growth_kills < data.growth_kills_at_tier(tier): return
+	growth_kills = 0
+	growth_steps += 1
+	player.stats.apply_upgrade(data.growth_stat, data.growth_amount)
+	player.growth_gained.emit(self)
 
 
 ## Shield: strikes only in Denti's shown walk direction, never behind.

@@ -26,13 +26,17 @@ func _rules() -> void:
 		var open := WeaponUnlocks.unlocked(weapon.id, fresh)
 		check(open == (weapon.id in BASE), "unexpected fresh unlock state: " + str(weapon.id))
 		if not open: locked_count += 1
-	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 16, "every rule should lock exactly one standard weapon")
+	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 20, "every rule should lock exactly one standard weapon")
 	for entry in WeaponUnlocks.ALL:
 		check(WeaponCatalog.by_id(entry.weapon_id) in WeaponCatalog.ALL, "invalid rule " + str(entry.weapon_id))
 		# No chains: a rule names a lifetime counter or a class, never a weapon.
 		var counter_rule: bool = str(entry.counter) in MetaCounters.KEYS and entry.amount > 0 and entry.class_victory == &""
 		var class_rule: bool = entry.counter == &"" and ClassCatalog.by_id(entry.class_victory) != null
-		check(counter_rule != class_rule, "rule must be either a counter or a class victory: " + str(entry.weapon_id))
+		var attribute_rule: bool = entry.counter == &"" and entry.class_victory == &"" and DentiAttributes.from_key(entry.attribute) >= 0 and entry.amount > 0
+		check(int(counter_rule) + int(class_rule) + int(attribute_rule) == 1, "rule must be one of counter, class victory or attribute: " + str(entry.weapon_id))
+		# Growth weapons open through the attribute they grow.
+		var data := WeaponCatalog.by_id(entry.weapon_id)
+		if attribute_rule: check(data.growth_stat == entry.attribute, "attribute rule differs from the weapon's growth: " + str(entry.weapon_id))
 	for profile in ClassCatalog.profiles:
 		if profile.exclusive_weapon_id != &"": continue
 		var starts := 0
@@ -44,7 +48,10 @@ func _rules() -> void:
 	check(not WeaponUnlocks.unlocked(&"enamel_shield", fresh, &"good_old_molar"), "shields open for others before a Hüter victory")
 	var guarded := ProgressionStore.new()
 	guarded.class_victories.append("guardian")
-	check(WeaponUnlocks.unlocked(&"tartar_spike_shield", guarded, &"good_old_molar"), "a Hüter victory does not open shields for all")
+	check(not WeaponUnlocks.unlocked(&"tartar_spike_shield", guarded, &"good_old_molar"), "a Hüter victory opened a shield he did not carry")
+	guarded.victory_weapons.append("tartar_spike_shield")
+	check(WeaponUnlocks.unlocked(&"tartar_spike_shield", guarded, &"good_old_molar"), "a carried shield does not open for all")
+	check(not WeaponUnlocks.unlocked(&"crown_shield", guarded, &"good_old_molar"), "an uncarried shield opened with the carried one")
 	var progress := ProgressionStore.new()
 	progress.counters["kills"] = 499
 	check(not WeaponUnlocks.unlocked(&"cavity_grinder", progress), "Karies-Fräse opened before 500 kills")
@@ -56,6 +63,21 @@ func _rules() -> void:
 	after.counters["kills"] = 500
 	after.class_victories.append("rinser")
 	check(WeaponUnlocks.newly_unlocked(progress, after) == [&"cavity_grinder", &"water_turbine"], "unexpected new unlocks: " + str(WeaponUnlocks.newly_unlocked(progress, after)))
+	# Attribute rules: the best wave-end value of the attribute counts.
+	var strong := ProgressionStore.new()
+	check(WeaponUnlocks.requirement(&"teething_knuckle") == "60 % Bisskraft in einem Run", "attribute goal text: " + WeaponUnlocks.requirement(&"teething_knuckle"))
+	strong.stats[WeaponUnlocks.peak_key(&"damage_bonus")] = 42
+	check(not WeaponUnlocks.unlocked(&"teething_knuckle", strong), "Beißring opened below its goal")
+	check(WeaponUnlocks.requirement(&"teething_knuckle", strong) == "Bisskraft in einem Run: 42 / 60 %", "attribute progress text: " + WeaponUnlocks.requirement(&"teething_knuckle", strong))
+	var stronger := strong.meta_snapshot()
+	stronger.stats[WeaponUnlocks.peak_key(&"damage_bonus")] = 60
+	check(WeaponUnlocks.newly_unlocked(strong, stronger) == [&"teething_knuckle"], "reaching the attribute did not open the Beißring")
+	# Pickers group by family: contact, reach, ranged, shields.
+	var ordered := WeaponCatalog.starters_for(null)
+	check(ordered.size() == WeaponCatalog.ALL.size(), "family order lost weapons")
+	for index in range(1, ordered.size()):
+		check(WeaponCatalog.family_rank(ordered[index - 1]) <= WeaponCatalog.family_rank(ordered[index]), "family order mixed at " + str(ordered[index].id))
+	check(ordered[0].id == &"plaque_scaler" and ordered[-1].id == &"crown_shield", "family order starts or ends unexpectedly: %s .. %s" % [ordered[0].id, ordered[-1].id])
 	check(MetaCounters.number(12345) == "12.345" and MetaCounters.number(500) == "500", "number formatting")
 
 
@@ -77,6 +99,15 @@ func _game_flow() -> void:
 	check(session.add_meta_progress({"kills": 200, "bosses": 3}) == ["cavity_grinder", "crown_launcher"], "counter unlocks not reported")
 	check(session.add_meta_progress({"kills": 10}).is_empty(), "an open weapon was reported again")
 	check(session.add_meta_progress({}, &"tooth_fairy") == ["uv_lamp"], "class victory did not open its weapon")
+	# A Hüter victory opens exactly the shields he carried, for everyone.
+	var carried: Array[StringName] = [&"enamel_shield", &"mouth_mirror_shield"]
+	check(session.add_meta_progress({}, &"guardian", carried) == ["enamel_shield", "mouth_mirror_shield"], "the carried shields did not open")
+	check(not WeaponUnlocks.unlocked(&"rubber_dam_shield", session.progression_data, &"good_old_molar"), "an uncarried shield opened")
+	# A wave-end attribute value is kept as the profile's best and opens the weapon.
+	var no_weapons: Array[StringName] = []
+	check(session.add_meta_progress({}, &"", no_weapons, {"peak_attack_speed": 30}).is_empty(), "a low Putzeifer value opened the brush")
+	check(session.add_meta_progress({}, &"", no_weapons, {"peak_attack_speed": 20}).is_empty() and int(session.progression_data.stats.get("peak_attack_speed", 0)) == 30, "a lower value replaced the best")
+	check(session.add_meta_progress({}, &"", no_weapons, {"peak_attack_speed": 55}) == ["sonic_toothbrush"], "Putzeifer 55 did not open the Schallzahnbürste")
 	check(session.is_fresh("weapon:uv_lamp"), "new weapon has no Neu badge")
 	session.mark_seen("weapon:uv_lamp")
 	check(not session.is_fresh("weapon:uv_lamp"), "Neu badge stayed after trying the weapon")
@@ -106,7 +137,11 @@ func _game_flow() -> void:
 	var restored := RunMetaProgress.new()
 	restored.restore(snapshot.meta_progress)
 	check(restored.pending == {"kills": 5, "bosses": 1, "coins": 7}, "pending counts lost on resume: " + str(restored.pending))
+	# Wave end: the tracker notes the attribute values for the flush.
+	game.player.stats.luck = 120.0
+	game.achievement_tracker.attribute_peaks(game.player.stats)
 	game.meta_progress.flush(session, true)
+	check(session.weapon_unlocked(&"gold_tooth_dispenser") and int(session.progression_data.stats.get("peak_luck", 0)) >= 120, "a wave end with 120 Zahnglück did not open the Goldzahn")
 	check(int(session.progression_data.counters.get("kills", 0)) == 515 and game.meta_progress.pending.is_empty(), "wave flush lost kills")
 	# Shop: locked weapons never appear, owned locked weapons stay for fusion.
 	game.wave.active = false
@@ -166,6 +201,11 @@ func _selection_view() -> void:
 	check(view.icon_buttons[0].has_node(UnlockBadge.NAME) and not view.icon_buttons[1].has_node(UnlockBadge.NAME), "Neu badge wrong")
 	view.select_weapon(0)
 	check(view.selected_id == &"turbo_drill" and view.stat_buttons[0].visible, "unlocked selection did not restore the preview")
+	# Hover previews without choosing; leaving restores the chosen weapon.
+	view._hover(1)
+	check(view.selected_id == &"turbo_drill" and view.weapon_name.text.contains("UV"), "hover did not preview or changed the choice")
+	view._hover(-1)
+	check(view.weapon_name.text.contains("Turbo"), "leaving the hover did not restore the choice")
 	session.progression_data.fresh_unlocks.clear()
 	view.queue_free()
 	await process_frame
