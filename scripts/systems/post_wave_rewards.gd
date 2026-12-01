@@ -10,6 +10,8 @@ var pending_levels: int = 0
 ## (e.g. a save in the shop). They join the next wave's pending levels.
 var carry_levels: int = 0
 var level_rerolls: int = 0
+## Rerolls of the current relic offer (EconomyRules.relic_reroll_cost).
+var relic_rerolls: int = 0
 var pending_chests: Array[Dictionary] = []
 var pending_relics: Array[String] = []
 var chest_spawned: bool = false
@@ -83,7 +85,8 @@ func resolve_weapons(loadout: WeaponLoadout, coins: int = 0, wave: int = 1) -> b
 	return true
 
 
-func queue_relics(options: Array[String]) -> void:
+func queue_relics(options: Array[String], reroll: bool = false) -> void:
+	if not reroll: relic_rerolls = 0
 	pending_relics.clear()
 	for id in options:
 		if RelicCatalog.by_id(StringName(id)) != null and not pending_relics.has(id):
@@ -133,6 +136,7 @@ func resolve_relic() -> void:
 	_update_choice_total()
 	choices_resolved += 1
 	pending_relics.clear()
+	relic_rerolls = 0
 	_advance()
 
 
@@ -167,7 +171,7 @@ func resolve_story() -> void:
 
 
 func save_data() -> Dictionary:
-	return {"step": step, "pending_levels": pending_levels, "carry_levels": carry_levels, "level_rerolls": level_rerolls, "pending_chests": pending_chests.duplicate(true),
+	return {"step": step, "pending_levels": pending_levels, "carry_levels": carry_levels, "level_rerolls": level_rerolls, "relic_rerolls": relic_rerolls, "pending_chests": pending_chests.duplicate(true),
 		"pending_relics": pending_relics.duplicate(), "chest_spawned": chest_spawned, "random_chests_spawned": random_chests_spawned, "treasure_spawned": treasure_spawned, "final_wave": final_wave, "pending_story": str(pending_story),
 		"choices_resolved": choices_resolved, "choices_total": choices_total,
 		"weapon_upgrades": weapon_upgrades.save_data(), "weapons_resolved": weapons_resolved, "upgrade_income": upgrade_income.save_data()}
@@ -199,6 +203,7 @@ func restore(saved: Dictionary) -> void:
 		var id := str(value)
 		if RelicCatalog.by_id(StringName(id)) != null and not pending_relics.has(id):
 			pending_relics.append(id)
+	relic_rerolls = clampi(int(saved.get("relic_rerolls", 0)), 0, 16) if not pending_relics.is_empty() else 0
 	chest_spawned = bool(saved.get("chest_spawned", false))
 	random_chests_spawned = clampi(int(saved.get("random_chests_spawned", ChestRewards.MAX_RANDOM_CHESTS_PER_WAVE if chest_spawned else 0)), 0, ChestRewards.MAX_RANDOM_CHESTS_PER_WAVE)
 	treasure_spawned = bool(saved.get("treasure_spawned", false))

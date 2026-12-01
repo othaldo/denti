@@ -13,13 +13,14 @@ const ALL: Array[ClassUnlockData] = [
 	preload("res://data/unlocks/classes/necrodent.tres"),
 	preload("res://data/unlocks/classes/herb_druid.tres"),
 	preload("res://data/unlocks/classes/guardian.tres"),
+	preload("res://data/unlocks/classes/galvanist.tres"),
 ]
 ## Plural role names for requirement texts.
 const ROLE_NAMES := {&"ranged": "Fernkampfwaffen", &"contact": "Kontaktwaffen"}
 const COUNT_WORDS: Array[String] = ["null", "einer", "zwei", "drei", "vier", "fünf", "sechs"]
 
 ## Weapon damage types that count as an element on their own.
-const DAMAGE_TYPE_ELEMENTS := {"Wasser": &"water", "Licht": &"light"}
+const DAMAGE_TYPE_ELEMENTS := {"Wasser": &"water", "Licht": &"light", "Elektro": &"electric"}
 ## Adjective forms for requirement texts ("Gift-Waffe").
 const ELEMENT_NAMES := {&"poison": "Gift", &"water": "Wasser", &"electric": "Elektro", &"fire": "Feuer",
 	&"ice": "Eis", &"light": "Licht", &"bleed": "Blutungs"}

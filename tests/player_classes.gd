@@ -23,7 +23,7 @@ func _conversion(source: StringName, target: StringName, factor: float) -> Class
 	return result
 
 func _run() -> void:
-	var shipped: Array[StringName] = [&"good_old_molar", &"assassin", &"tooth_fairy", &"ember", &"rinser", &"frost_warden", &"necrodent", &"herb_druid", &"guardian"]
+	var shipped: Array[StringName] = [&"good_old_molar", &"assassin", &"tooth_fairy", &"ember", &"rinser", &"frost_warden", &"necrodent", &"herb_druid", &"guardian", &"galvanist"]
 	var ids: Array[StringName] = []
 	for class_profile in ClassCatalog.profiles:
 		check(class_profile.valid(), "shipping class invalid: " + str(class_profile.id))

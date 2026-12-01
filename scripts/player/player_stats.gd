@@ -352,6 +352,12 @@ func take_status_damage(amount: float, kind: DentiStatus.Type) -> float:
 	return _lose_health(amount * (1.0 if kind == DentiStatus.Type.POISON else armor_damage_factor()), kind)
 
 
+## Self-inflicted cost (Brausebatterie): ignores armor, dodge and shields and
+## never drops Denti below 1 health.
+func pay_health(amount: float) -> float:
+	return _lose_health(clampf(amount, 0.0, maxf(health - 1.0, 0.0)))
+
+
 func _lose_health(amount: float, status_kind: int = -1) -> float:
 	var before := health
 	health = maxf(health - amount, 0.0)

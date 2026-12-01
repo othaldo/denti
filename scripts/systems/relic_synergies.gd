@@ -55,6 +55,30 @@ const FLOWER_TARGETS := 4
 const FLOWER_SECONDS := 1.5
 # Gletscherherz: slowed elites and bosses take more weapon damage.
 const GLACIER_BONUS := 20.0
+# Wurzelhebel: stunned enemies and bosses showing a Blöße take more weapon damage.
+const LEVER_BONUS := 25.0
+# Bruchzement: a breaking Hüter shield shoves and stuns everything around Denti.
+const CEMENT_RADIUS := 150.0
+const CEMENT_PUSH := 90.0
+const CEMENT_STUN := 0.8
+# Schmelzpflaster: shield strikes heal per enemy struck, capped per strike.
+const PLASTER_HEAL := 1.0
+const PLASTER_CAP := 4
+# Funkenglas: an enemy dying shortly after an electric hit releases floor sparks.
+const GLASS_WINDOW := 0.5
+const GLASS_SPARKS := 2
+const GLASS_DAMAGE := 10.0
+const GLASS_TRACKED := 96
+# Teslaspule: every tenth electric hit strikes the strongest enemy nearby.
+const TESLA_EVERY := 10
+const TESLA_RANGE := 300.0
+const TESLA_SHARE := 1.5
+const TESLA_CAP := 120.0
+# Erdungskette: after a dash the next weapon hits jump to another enemy.
+const GROUND_HITS := 3
+const GROUND_RANGE := 200.0
+const GROUND_SHARE := 0.55
+const GROUND_CAP := 80.0
 
 const GOLD := Color(1.0, 0.84, 0.35)
 const POISON := Color(0.43, 1.0, 0.3)
@@ -75,6 +99,11 @@ var heat_count := 0
 var heat_refresh := 0.0
 var copper_cooldown := 0.0
 var tinder_busy := false
+var electric_hits: Dictionary = {}
+var tesla_count := 0
+var ground_charges := 0
+var plaster_clock := -1.0
+var plaster_count := 0
 
 
 func _init(owner: RelicInventory) -> void:
@@ -98,6 +127,9 @@ func reset_wave() -> void:
 	heat_count = 0
 	heat_refresh = 0.0
 	copper_cooldown = 0.0
+	electric_hits.clear()
+	tesla_count = 0
+	ground_charges = 0
 
 
 func advance(delta: float) -> void:
@@ -123,6 +155,28 @@ func on_weapon_hit(enemy: Enemy, amount: float, weapon: WeaponData, _critical: b
 	if has(&"dental_brace"): _brace(enemy, amount, weapon)
 	if has(&"shadow_floss") and floss_time > 0.0: _floss(enemy, amount)
 	if has(&"copper_crown") and copper_cooldown <= 0.0 and enemy.wet_time > 0.0: _copper(enemy, amount)
+	var electric := weapon.damage_type == "Elektro" or weapon.element_skin == &"electric"
+	if electric and has(&"spark_jar"):
+		electric_hits[enemy.get_instance_id()] = clock
+		if electric_hits.size() > GLASS_TRACKED: electric_hits.erase(electric_hits.keys()[0])
+	if electric and has(&"tesla_coil"):
+		tesla_count += 1
+		if tesla_count >= TESLA_EVERY:
+			tesla_count = 0
+			_tesla(enemy, amount)
+	if has(&"ground_chain") and ground_charges > 0 and enemy.health > 0.0:
+		ground_charges -= 1
+		var next := relics._nearest_other(enemy.global_position, enemy, GROUND_RANGE)
+		if next != null:
+			next.take_damage(minf(amount * GROUND_SHARE, GROUND_CAP), null, false, &"ground_chain")
+			relics._line(enemy.global_position, next.global_position, SPARK)
+	if has(&"enamel_plaster") and weapon.attack_mode == &"bash":
+		if plaster_clock != clock:
+			plaster_clock = clock
+			plaster_count = 0
+		if plaster_count < PLASTER_CAP:
+			plaster_count += 1
+			player().stats.heal(PLASTER_HEAL)
 
 
 func on_enemy_died(enemy: Enemy) -> void:
@@ -131,6 +185,24 @@ func on_enemy_died(enemy: Enemy) -> void:
 		_tinder(enemy)
 		tinder_busy = false
 	if has(&"ice_flower") and enemy.chill_time > 0.0: _flower(enemy)
+	if has(&"spark_jar") and clock - float(electric_hits.get(enemy.get_instance_id(), -INF)) <= GLASS_WINDOW:
+		electric_hits.erase(enemy.get_instance_id())
+		var field := LightningField.for_player(player())
+		if field != null:
+			field.spawn_sparks(enemy.global_position, Vector2.from_angle(randf() * TAU), GLASS_SPARKS, GLASS_DAMAGE, null, 0.0, PI, &"spark_jar")
+
+
+## Bruchzement: connected to the Hüter's guard_broken signal.
+func on_guard_broken(_at: Vector2) -> void:
+	if not has(&"cement_break") or not player().combat_active(): return
+	var center := player().global_position
+	for enemy in player().nearby_enemies(center, CEMENT_RADIUS):
+		if enemy == null or enemy.health <= 0.0 or not enemy.is_targetable(): continue
+		var away := center.direction_to(enemy.global_position)
+		if away.is_zero_approx(): away = Vector2.RIGHT
+		enemy.apply_push(away * CEMENT_PUSH)
+		enemy.apply_stun(CEMENT_STUN)
+	relics._ring(center, CEMENT_RADIUS, GOLD)
 
 
 func on_shield_blocked() -> void:
@@ -144,6 +216,7 @@ func on_shield_blocked() -> void:
 
 func on_dash_started() -> void:
 	if has(&"shadow_floss"): floss_time = FLOSS_WINDOW
+	if has(&"ground_chain"): ground_charges = GROUND_HITS
 	if has(&"rinse_whirl"): _whirl()
 
 
@@ -168,10 +241,21 @@ func weapon_damage_bonus(enemy: Enemy) -> float:
 	if has(&"belladonna") and _poisoned(enemy) and enemy.global_position.distance_squared_to(player().global_position) <= BELLADONNA_RADIUS * BELLADONNA_RADIUS:
 		bonus += BELLADONNA_BONUS
 	if has(&"glacier_heart") and (enemy.data.is_elite or enemy.data.is_boss) and _slowed(enemy): bonus += GLACIER_BONUS
+	if has(&"root_lever") and (enemy.is_stunned() or enemy.stagger_time > 0.0): bonus += LEVER_BONUS
 	return bonus
 
 
 # --- Effects -----------------------------------------------------------------
+
+func _tesla(enemy: Enemy, amount: float) -> void:
+	var field := LightningField.for_player(player())
+	if field == null: return
+	var target := field.strongest(enemy.global_position, TESLA_RANGE)
+	if target == null: return
+	var at := target.global_position
+	target.take_damage(minf(amount * TESLA_SHARE, TESLA_CAP), null, false, &"tesla_coil")
+	field.bolts.append({"points": PackedVector2Array([at + Vector2(0, -LightningField.STRIKE_HEIGHT), at]), "life": 0.24, "duration": 0.24, "width": 1.6})
+
 
 func _brace(enemy: Enemy, amount: float, weapon: WeaponData) -> void:
 	var id := enemy.get_instance_id()

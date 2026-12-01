@@ -125,7 +125,7 @@ static func fact_rows(data: PlayerClassData) -> Array[Dictionary]:
 	var dashes := maxi(floori(dash.capacity / maxf(dash.cost, 1.0)), 1)
 	var allowed := "Alle Waffen"
 	if not data.allowed_weapon_roles.is_empty():
-		allowed = "Schilde" if data.allowed_weapon_roles == [&"shield"] else "Kontaktwaffen" if data.allowed_weapon_roles == [&"contact"] else "Nahkampfwaffen" if not data.allows_role(&"ranged") else "Fernkampfwaffen"
+		allowed = "Schilde" if data.allowed_weapon_roles == [&"shield"] else "Leiter" if data.allowed_weapon_roles == [&"conductor"] else "Kontaktwaffen" if data.allowed_weapon_roles == [&"contact"] else "Nahkampfwaffen" if not data.allows_role(&"ranged") else "Fernkampfwaffen"
 	if data.exclusive_weapon_id != &"": allowed = WeaponCatalog.by_id(data.exclusive_weapon_id).display_name
 	return [
 		{"icon": null, "text": "%d %s" % [data.root_capacity, "Wurzel" if data.root_capacity == 1 else "Wurzeln"], "tip": "Ausrüstungsplätze für Waffen"},

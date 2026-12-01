@@ -189,6 +189,7 @@ func _ready() -> void:
 	relics.feedback.connect(_show_item_feedback)
 	choice_panel.upgrade_chosen.connect(_on_upgrade_chosen)
 	choice_panel.level_reroll_requested.connect(_on_level_reroll)
+	choice_panel.relic_reroll_requested.connect(_on_relic_reroll)
 	choice_panel.chest_resolved.connect(_on_chest_resolved)
 	weapon_chest_panel = WeaponChestPanel.new()
 	weapon_chest_panel.name = "WeaponChestPanel"
@@ -981,6 +982,26 @@ func _on_level_reroll() -> void:
 	_show_level_choice()
 
 
+## Expensive reroll of the relic offer; new relics where enough are left.
+func _on_relic_reroll() -> void:
+	if ended or wave.active or in_shop or rewards.step != PostWaveRewards.Step.RELICS or rewards.pending_relics.is_empty() or not choice_panel.visible or choice_panel.mode != &"relic":
+		return
+	var cost := EconomyRules.relic_reroll_cost(wave.current_wave, rewards.relic_rerolls)
+	if coins < cost:
+		return
+	var excluded: Array[String] = relics.owned.duplicate()
+	excluded.append_array(rewards.pending_relics)
+	var fresh := RelicCatalog.choices(excluded, items.preferred_tags(player.loadout))
+	if fresh.size() < RelicCatalog.OFFER_COUNT:
+		fresh = RelicCatalog.choices(relics.owned, items.preferred_tags(player.loadout))
+	coins -= cost
+	rewards.relic_rerolls += 1
+	rewards.queue_relics(fresh, true)
+	telemetry.record_shop_spending(&"relic_reroll", cost)
+	_journal(&"relic_reroll", {"price": cost})
+	_advance_post_wave_rewards()
+
+
 func _on_upgrade_chosen(upgrade: UpgradeData) -> void:
 	if talents.enabled: return
 	var offered: Array[String] = []
@@ -1217,6 +1238,7 @@ func _advance_post_wave_rewards() -> void:
 				return
 			choice_panel.show_relics(options)
 			choice_panel.set_progress(progress.x, progress.y)
+			choice_panel.update_level_reroll(coins, EconomyRules.relic_reroll_cost(wave.current_wave, rewards.relic_rerolls))
 			get_tree().paused = true
 			_save_run()
 		PostWaveRewards.Step.STORY:

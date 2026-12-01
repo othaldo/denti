@@ -225,6 +225,15 @@ def update_weapon(weapon_id, fields, icon_region):
     # artwork, so obsolete atlas dependencies no longer preload old textures.
     script = re.search(r'\[ext_resource type="Script"[^\n]+\]', header).group()
     ext = [script]
+    # Gameplay sub-resources (e.g. a Leiter's ConductorData) and the non-texture
+    # resources they reference survive repacking; only artwork is replaced.
+    kept_subs = [block.strip() for block in re.split(r'(?=\[sub_resource )', header)
+                 if block.startswith("[sub_resource ") and 'id="Icon_skin"' not in block.split("\n", 1)[0]]
+    for line in re.findall(r'\[ext_resource [^\n]+\]', header):
+        ext_id = re.search(r'id="([^"]+)"', line)[1]
+        if line != script and 'type="Texture2D"' not in line and any('ExtResource("%s")' % ext_id in block for block in kept_subs):
+            ext.append(line)
+    used_ids = {re.search(r'id="([^"]+)"', line)[1] for line in ext}
     texture_ids = {}
     for key in list(fields):
         value = fields[key]
@@ -232,6 +241,8 @@ def update_weapon(weapon_id, fields, icon_region):
             filename = value.removeprefix("texture:")
             if filename not in texture_ids:
                 number = len(ext) + 1
+                while str(number) in used_ids: number += 1
+                used_ids.add(str(number))
                 texture_ids[filename] = number
                 ext.append(f'[ext_resource type="Texture2D" path="res://assets/weapons/element_forms/{weapon_id}/{filename}" id="{number}"]')
             number = texture_ids[filename]
@@ -242,9 +253,10 @@ def update_weapon(weapon_id, fields, icon_region):
     fields["sprite"] = 'SubResource("Icon_skin")'
     body = body.rstrip() + '\n\n' + '\n'.join(key + ' = ' + value for key, value in fields.items())
     body += '\nelement_skins = {\n' + ',\n'.join(f'"{kind}": "res://data/weapon_skins/{weapon_id}/{kind}.tres"' for kind in KINDS[1:]) + '\n}\n'
-    header = f'[gd_resource type="Resource" script_class="WeaponData" load_steps={len(ext) + 2} format=3]\n\n'
+    header = f'[gd_resource type="Resource" script_class="WeaponData" load_steps={len(ext) + len(kept_subs) + 2} format=3]\n\n'
     atlas = '\n\n[sub_resource type="AtlasTexture" id="Icon_skin"]\natlas = ' + icon_atlas
     atlas += '\nregion = ' + icon_region + '\nfilter_clip = true\n'
+    for block in kept_subs: atlas += '\n' + block + '\n'
     path.write_text(header + '\n'.join(ext) + atlas + '\n[resource]' + body, encoding="utf-8")
 
 

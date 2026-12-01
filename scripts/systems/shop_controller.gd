@@ -32,6 +32,14 @@ const WEAPON_OFFERS: Array[ShopOfferData] = [
 	preload("res://data/weapons/shop_teething_knuckle.tres"),
 	preload("res://data/weapons/shop_sonic_toothbrush.tres"),
 	preload("res://data/weapons/shop_gold_tooth_dispenser.tres"),
+	preload("res://data/weapons/shop_pulp_tester.tres"),
+	preload("res://data/weapons/shop_ion_brush.tres"),
+	preload("res://data/weapons/shop_electrotome.tres"),
+	preload("res://data/weapons/shop_apex_locator.tres"),
+	preload("res://data/weapons/shop_iontophoresis.tres"),
+	preload("res://data/weapons/shop_ball_lightning.tres"),
+	preload("res://data/weapons/shop_gold_electrode.tres"),
+	preload("res://data/weapons/shop_fizz_battery.tres"),
 ]
 # Compatibility view for existing tools; gameplay uses the explicit catalogs.
 const CATALOG: Array[ShopOfferData] = ItemCatalog.ALL + WEAPON_OFFERS

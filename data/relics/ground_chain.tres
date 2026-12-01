@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/relic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ground_chain"
+display_name = "Erdungskette"
+description = "Nach einem Dash springen die nächsten drei Waffentreffer auf einen weiteren Gegner über."
+icon_index = 23
+tags = Array[StringName]([&"mobility", &"chain", &"electric"])
+placeholder_item_icon = 16

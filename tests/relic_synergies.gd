@@ -27,6 +27,7 @@ func _run() -> void:
 	await _loot()
 	await _elements()
 	await _control()
+	await _shield_and_lightning()
 	_snapshot()
 	game.queue_free()
 	await process_frame
@@ -35,7 +36,7 @@ func _run() -> void:
 	finish_checks()
 
 func _catalog() -> void:
-	check(RelicCatalog.OFFER_COUNT == 4 and RelicCatalog.CATALOG.size() == 18, "expected 18 relics and four choices")
+	check(RelicCatalog.OFFER_COUNT == 4 and RelicCatalog.CATALOG.size() == 24, "expected 24 relics and four choices")
 	var names := {}
 	for relic in RelicCatalog.CATALOG:
 		check(not relic.display_name.is_empty() and not relic.description.is_empty() and DentiUIIcons.relic_icon(relic) != null, "relic presentation incomplete: " + str(relic.id))
@@ -175,6 +176,55 @@ func _control() -> void:
 	check(relics.weapon_damage_bonus(boss) == RelicSynergies.GLACIER_BONUS, "slowed boss took no bonus")
 	near.chill_time = 1.0
 	check(relics.weapon_damage_bonus(near) == 0.0, "Gletscherherz affected an ordinary enemy")
+	await _clear()
+
+## Hüter shield weapons and Galvanist lightning.
+func _shield_and_lightning() -> void:
+	var target := _enemy(Vector2(60, 0))
+	relics.acquire(&"root_lever")
+	check(relics.weapon_damage_bonus(target) == 0.0, "Wurzelhebel boosted an enemy that is not stunned")
+	target.apply_stun(1.0)
+	check(relics.weapon_damage_bonus(target) == RelicSynergies.LEVER_BONUS, "Wurzelhebel ignored a stunned enemy")
+	await _clear()
+	var shoved := _enemy(Vector2(70, 0))
+	var before := shoved.global_position
+	relics.acquire(&"cement_break")
+	relics.synergies.on_guard_broken(game.player.global_position)
+	check(shoved.is_stunned(), "Bruchzement did not stun around Denti")
+	await _clear()
+	relics.acquire(&"enamel_plaster")
+	var shield := WeaponCatalog.by_id(&"enamel_shield")
+	game.player.stats.health = 20.0
+	for index in 6: relics.on_weapon_hit(_enemy(Vector2(50, index * 10)), 10.0, shield, false)
+	check(game.player.stats.health == 20.0 + RelicSynergies.PLASTER_CAP * RelicSynergies.PLASTER_HEAL, "Schmelzpflaster did not heal per enemy up to its cap: %s" % game.player.stats.health)
+	game.player.stats.health = game.player.stats.max_health
+	await _clear()
+	var bolt := WeaponCatalog.by_id(&"pulp_tester")
+	relics.acquire(&"spark_jar")
+	var victim := _enemy(Vector2(80, 0))
+	relics.on_weapon_hit(victim, 10.0, bolt, false)
+	var field := LightningField.for_player(game.player)
+	field.clear()
+	relics.on_enemy_died(victim, 10.0)
+	check(field.sparks.size() == RelicSynergies.GLASS_SPARKS, "Funkenglas released no sparks")
+	await _clear()
+	relics.acquire(&"tesla_coil")
+	var weak := _enemy(Vector2(60, 0), 500.0)
+	var strong := _enemy(Vector2(160, 0), 9000.0)
+	for hit in RelicSynergies.TESLA_EVERY - 1: relics.on_weapon_hit(weak, 20.0, bolt, false)
+	check(strong.health == strong.max_health - 1000.0, "Teslaspule struck too early")
+	relics.on_weapon_hit(weak, 20.0, bolt, false)
+	check(strong.health < 9000.0, "Teslaspule did not strike the strongest enemy")
+	await _clear()
+	relics.acquire(&"ground_chain")
+	var first := _enemy(Vector2(60, 0))
+	var second := _enemy(Vector2(120, 0))
+	var drill := WeaponCatalog.by_id(&"turbo_drill")
+	relics.on_weapon_hit(first, 50.0, drill, false)
+	check(second.health == 10000.0, "Erdungskette jumped without a dash")
+	relics.on_dash_started()
+	for hit in RelicSynergies.GROUND_HITS + 1: relics.on_weapon_hit(first, 50.0, drill, false)
+	check(is_equal_approx(second.health, 10000.0 - RelicSynergies.GROUND_HITS * 50.0 * RelicSynergies.GROUND_SHARE), "Erdungskette did not jump exactly three times: %s" % second.health)
 	await _clear()
 
 func _snapshot() -> void:

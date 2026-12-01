@@ -115,7 +115,8 @@ func _run() -> void:
 		panel.show_relics(relics)
 		await _settle()
 		_check_stage(panel.stage, extent)
-		check(not panel.level_actions.is_visible_in_tree(), "relic choices inherited the level reroll footer")
+		# Relic offers have their own, expensive reroll in the same footer.
+		check(panel.level_actions.is_visible_in_tree() and panel.reroll_button.is_visible_in_tree(), "relic choices lack their reroll action")
 		# Four relics form one row or a 2 x 2 grid, never three plus a stray card.
 		var relic_columns: int = panel.reward_view.cards.columns
 		check(relic_columns in [1, 2, 4], "four relics split into an uneven grid: %d columns at %s" % [relic_columns, extent])

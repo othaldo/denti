@@ -28,6 +28,16 @@ static func level_reroll_cost(earned_level: int, rerolls: int) -> int:
 	return maxi(ceili(float(earned_level) / 2.0), 2) + reroll_surcharge(rerolls)
 
 
+## Relic offers can be rerolled, deliberately expensive: the base grows with
+## the wave and doubles with every further reroll of the same offer.
+const RELIC_REROLL_BASE := 25
+const RELIC_REROLL_PER_WAVE := 5
+
+
+static func relic_reroll_cost(wave_number: int, rerolls: int) -> int:
+	return (RELIC_REROLL_BASE + RELIC_REROLL_PER_WAVE * maxi(wave_number, 0)) * (1 << clampi(rerolls, 0, 16))
+
+
 static func reroll_surcharge(rerolls: int) -> int:
 	var count := clampi(rerolls, 0, 10000)
 	return count * (count + 1) / 2

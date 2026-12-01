@@ -5,6 +5,8 @@ signal feedback(message: String, at: Vector2, color: Color)
 signal enchantment_support(kind: StringName, amount: float)
 
 const CHAIN_RANGE := 190.0
+## Damage types that carry current: chain items and Leitlack act on them.
+const CURRENT_TYPES: Array[String] = ["Wasser", "Licht", "Elektro"]
 const SPLASH_RADIUS := 82.0
 const THORNS_RADIUS := 110.0
 const BURST_RADIUS := 145.0
@@ -163,7 +165,11 @@ func preferred_tags(loadout: WeaponLoadout) -> Array[StringName]:
 				result.append(template.tags[0])
 	for weapon in loadout.equipped():
 		if weapon.data.damage_type == "Wasser" and not result.has(&"water"): result.append(&"water")
-		var tag: StringName = &"ranged" if weapon.data.attack_mode in [&"projectile", &"beam", &"beam_line", &"cone"] else &"melee"
+		var tag: StringName = &"ranged" if weapon.data.attack_mode in [&"projectile", &"beam", &"beam_line", &"cone", &"bolt"] else &"melee"
+		if weapon.data.damage_type == "Elektro":
+			for build_tag: StringName in [&"electric", &"chain"]:
+				if not result.has(build_tag): result.append(build_tag)
+		if weapon.data.guard_arc_degrees > 0.0 and not result.has(&"shield"): result.append(&"shield")
 		if not result.has(tag):
 			result.append(tag)
 		if weapon.data.damage_type == "Schnitt" and not result.has(&"bleed"):
@@ -372,7 +378,7 @@ func modify_damage(enemy: Enemy, weapon: WeaponData, base: float) -> float:
 	bonus += tally_bonus()
 	if enemy.has_bleeding():
 		bonus += power(&"bleed_bonus") * 100.0
-	if enemy.wet_time > 0.0 and (weapon.damage_type == "Wasser" or weapon.damage_type == "Licht"):
+	if enemy.wet_time > 0.0 and weapon.damage_type in CURRENT_TYPES:
 		bonus += power(&"conductive_wet") * 100.0
 	if player.is_moving:
 		bonus += power(&"moving_damage") * 100.0
@@ -409,7 +415,7 @@ func on_weapon_hit(enemy: Enemy, amount: float, weapon: WeaponData, critical: bo
 		enemy.apply_wet(weapon.wet_duration + (0.5 if power(&"conductive_wet") > 0.0 else 0.0))
 	if weapon.damage_type == "Wasser" and power(&"water_puddle") > 0.0:
 		create_puddle(enemy.global_position)
-	if power(&"chain") > 0.0 and (weapon.damage_type == "Wasser" or weapon.damage_type == "Licht") and float(cooldowns.get("chain", 0.0)) <= 0.0:
+	if power(&"chain") > 0.0 and weapon.damage_type in CURRENT_TYPES and float(cooldowns.get("chain", 0.0)) <= 0.0:
 		var chain_range := CHAIN_RANGE + (85.0 if enemy.wet_time > 0.0 else 0.0)
 		var next := _nearest_other(enemy.global_position, enemy, chain_range)
 		if next != null and ready_proc(&"chain", 0.45):

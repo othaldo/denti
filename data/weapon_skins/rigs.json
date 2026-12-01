@@ -623,5 +623,93 @@
       0.3
     ],
     "combat_visible_size": 56.0
+  },
+  "ion_brush": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "electrotome": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "apex_locator": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "iontophoresis": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "ball_lightning": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "gold_electrode": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "fizz_battery": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
+  },
+  "pulp_tester": {
+    "grip": [
+      0.3,
+      0.72
+    ],
+    "tip": [
+      0.92,
+      0.08
+    ],
+    "combat_visible_size": 55.0
   }
 }

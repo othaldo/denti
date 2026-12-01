@@ -382,6 +382,10 @@ func _fire(targets: Array[Enemy], damage: float, critical: bool) -> void:
 			if guard_held and not struck.is_empty():
 				var guard := player.skill_module(&"guardian") as GuardianSkills
 				if guard != null: guard.strike_strain(self)
+		&"bolt":
+			# Leiter: chain, sparks, arc or strike, see LightningField.
+			var field := LightningField.for_player(player)
+			if field != null: field.fire(self, targets, damage, critical)
 		&"beam_line", &"cone":
 			# Acquisition uses Denti's range; the emitted shape uses the barrel's range.
 			for enemy in player.nearby_enemies(muzzle, data.range_at_tier(tier)):

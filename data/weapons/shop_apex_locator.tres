@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/weapons/apex_locator.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"apex_locator"
+display_name = "Apex-Lokator"
+description = "2 Wurzeln · Leiter · Blitz schlägt im stärksten Gegner ein"
+price = 14
+weapon_data = ExtResource("2")

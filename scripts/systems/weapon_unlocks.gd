@@ -26,6 +26,14 @@ const ALL: Array[WeaponUnlockData] = [
 	preload("res://data/unlocks/teething_knuckle.tres"),
 	preload("res://data/unlocks/sonic_toothbrush.tres"),
 	preload("res://data/unlocks/gold_tooth_dispenser.tres"),
+	preload("res://data/unlocks/pulp_tester.tres"),
+	preload("res://data/unlocks/ion_brush.tres"),
+	preload("res://data/unlocks/electrotome.tres"),
+	preload("res://data/unlocks/apex_locator.tres"),
+	preload("res://data/unlocks/iontophoresis.tres"),
+	preload("res://data/unlocks/ball_lightning.tres"),
+	preload("res://data/unlocks/gold_electrode.tres"),
+	preload("res://data/unlocks/fizz_battery.tres"),
 ]
 
 

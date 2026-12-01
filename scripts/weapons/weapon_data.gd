@@ -87,6 +87,10 @@ var element_skin: StringName = &""
 ## Every class: health restored by a strike that hits at least one enemy.
 @export var bash_heal: float = 0.0
 
+@export_group("Conductor")
+## Leiter (attack_mode bolt): how the weapon releases its lightning.
+@export var conductor: ConductorData
+
 @export_group("Growth")
 ## Wachstum: every `growth_kills` final blows by this weapon instance give
 ## Denti `growth_amount` of `growth_stat` for the rest of the run.
@@ -267,6 +271,8 @@ func combat_text() -> String:
 		result += " · %d° Frontbogen" % roundi(arc_degrees)
 	if attack_mode == &"bash":
 		result += " · Schlag nur in Laufrichtung"
+	if conductor != null:
+		result += " · " + conductor_text()
 	if health_scaling > 0.0:
 		result += " · +%s Schaden je Schmelz über 100" % ("%.2f" % health_scaling).replace(".", ",")
 	if stun_chance > 0.0:
@@ -289,6 +295,20 @@ func combat_text() -> String:
 		if guard_bounce > 0.0: result += ", schleudert Beißer weg"
 		if guard_repair_factor < 1.0: result += ", schnelle Reparatur"
 	return result
+
+
+## Short trait of a Leiter for weapon cards (basic form and Galvanist quirk).
+func conductor_text() -> String:
+	match conductor.form:
+		ConductorData.Form.CHAIN:
+			return "Springt %d× weiter, beim Galvanisten %d×" % [conductor.other_jumps, conductor.jumps_at_tier(1)]
+		ConductorData.Form.SPARK:
+			return "%d kriechender Funke, beim Galvanisten %d" % [conductor.other_sparks, conductor.sparks]
+		ConductorData.Form.ARC:
+			return "Lichtbogen, beim Galvanisten gegabelt und schneidend"
+		ConductorData.Form.STRIKE:
+			return "Einschlag von oben auf den stärksten Gegner, beim Galvanisten mit Ketten"
+	return ""
 
 
 func estimated_dps(tier: int, stats: PlayerStats, item_interval_factor: float = 1.0, additional_bonus: float = 0.0) -> float:

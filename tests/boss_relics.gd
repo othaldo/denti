@@ -40,6 +40,29 @@ func _run() -> void:
 	if not paused or game.rewards.step != PostWaveRewards.Step.RELICS or game.choice_panel.mode != &"relic" or game.rewards.pending_relics != wave_five_options:
 		_fail("resume rerolled or lost the relic choice")
 		return
+	# Relic offers can be rerolled for an expensive, doubling price.
+	game.coins = 1000
+	var cost := EconomyRules.relic_reroll_cost(5, 0)
+	game._on_relic_reroll()
+	if game.coins != 1000 - cost or game.rewards.relic_rerolls != 1 or game.rewards.pending_relics.size() != RelicCatalog.OFFER_COUNT or game.rewards.pending_relics == wave_five_options or game.choice_panel.mode != &"relic":
+		_fail("relic reroll did not charge or did not offer new relics")
+		return
+	if EconomyRules.relic_reroll_cost(5, 1) != cost * 2:
+		_fail("second relic reroll is not twice as expensive")
+		return
+	game.coins = EconomyRules.relic_reroll_cost(5, 1) - 1
+	var kept: Array[String] = game.rewards.pending_relics.duplicate()
+	game._on_relic_reroll()
+	if game.rewards.pending_relics != kept or game.rewards.relic_rerolls != 1:
+		_fail("relic reroll ignored the price")
+		return
+	var saved_rewards: Dictionary = game.rewards.save_data()
+	var restored_rewards := PostWaveRewards.new()
+	restored_rewards.restore(saved_rewards)
+	if restored_rewards.relic_rerolls != 1:
+		_fail("resume lost the relic reroll count")
+		return
+	wave_five_options = game.rewards.pending_relics.duplicate()
 	choose_panel(game.choice_panel, 0)
 	if game.relics.owned.size() != 1 or game.relics.owned[0] != wave_five_options[0] or game.rewards.step != PostWaveRewards.Step.SHOP or not game.shop_panel.visible:
 		_fail("relic selection did not grant one relic before opening shop")

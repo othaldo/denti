@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/weapons/conductor_data.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/weapons/element_forms/electrotome/normal.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Icon_skin"]
+atlas = ExtResource("4")
+region = Rect2(68, 20, 375, 473)
+filter_clip = true
+
+[sub_resource type="Resource" id="Conductor"]
+script = ExtResource("3")
+form = 2
+arc_forks = 1
+arc_range = 140.0
+arc_bleed = 0.25
+
+[resource]
+script = ExtResource("1")
+role = "Lichtbogen"
+id = &"electrotome"
+class_roles = Array[StringName]([&"conductor"])
+display_name = "Elektrotom"
+description = "1 Wurzel · Leiter · schneller Lichtbogen auf kurze Distanz"
+hands = 1
+attack_mode = &"bolt"
+damage_type = "Elektro"
+base_damage = 6.0
+damage_stat = "ranged"
+stat_scaling = 0.5
+interval = 0.3
+attack_range = 170.0
+damage_tiers = PackedFloat32Array(1.00, 1.35, 1.85, 2.60)
+projectile_color = Color(1, 0.95, 0.7, 1)
+visual_angle_degrees = 45
+price = 9
+held_style = "aimed"
+attack_animation = "shoot"
+visual_size = 58.0
+animation_duration = 0.22
+conductor = SubResource("Conductor")
+
+grip_anchor = Vector2(0.354933, 0.701167)
+tip_anchor = Vector2(0.800899, 0.118257)
+sprite = SubResource("Icon_skin")
+held_sprite = ExtResource("4")
+held_scale = 1.039651
+element_skins = {
+"fire": "res://data/weapon_skins/electrotome/fire.tres",
+"ice": "res://data/weapon_skins/electrotome/ice.tres",
+"poison": "res://data/weapon_skins/electrotome/poison.tres",
+"electric": "res://data/weapon_skins/electrotome/electric.tres",
+"bleed": "res://data/weapon_skins/electrotome/bleed.tres",
+"wet": "res://data/weapon_skins/electrotome/wet.tres"
+}

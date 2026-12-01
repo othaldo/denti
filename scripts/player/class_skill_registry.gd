@@ -12,4 +12,5 @@ const MODULES: Array[Script] = [
 	preload("res://scripts/player/necrodent_skills.gd"),
 	preload("res://scripts/player/herb_skills.gd"),
 	preload("res://scripts/player/guardian_skills.gd"),
+	preload("res://scripts/player/galvanist_skills.gd"),
 ]

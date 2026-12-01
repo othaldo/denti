@@ -21,6 +21,12 @@ var blood_burst_busy: bool = false
 var synergies := RelicSynergies.new(self)
 
 
+func _ready() -> void:
+	# Bruchzement listens to the Hüter's shield breaks.
+	var guard := player.skill_module(&"guardian") as GuardianSkills if player != null else null
+	if guard != null: guard.guard_broken.connect(synergies.on_guard_broken)
+
+
 func _process(delta: float) -> void:
 	halo_time = maxf(halo_time - delta, 0.0)
 	synergies.advance(delta)

@@ -2,6 +2,20 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.15.0 — 01.12.2026
+
+- **Neue Klasse: Galvanist.** Laufen lädt seine Spannung, der Dash entlädt sie als Ring aus Funken, die über den Boden kriechen. Jeder Treffer seiner Waffen springt von Gegner zu Gegner, ganz ohne Wasser. Volle Spannung macht ihn schneller, doch wer sie zu lange hält, bekommt einen Kurzschluss ab. Talentbaum mit drei Ästen (Funkenkriecher, Kettenblitz, Spannung). Freigeschaltet durch einen Run ab Welle 15 mit einer Elektro-Verzauberung. [Details](docs/CLASS_GALVANIST.md).
+
+- **Leiter als neue Waffenart:** Pulpentester (Kettenblitz), Ionenbürste (kriechende Funken), Elektrotom (Lichtbogen), Apex-Lokator (Einschlag von oben), Iontophorese (Statikfeld), Kugelblitz, Goldelektrode (Blitzkills bringen Münzen) und Brausebatterie (starker Blitz, kostet Leben). Jeder Leiter hat beim Galvanisten eine eigene Eigenheit. Andere Klassen bekommen einen Leiter nach einem Sieg auf Welle 20 mit dem Galvanisten, der ihn trägt. Kettenitems und Leitlack wirken jetzt auch auf Elektro.
+
+- **Sechs neue Relikte:** Wurzelhebel, Bruchzement und Schmelzpflaster für Schildbuilds, Funkenglas, Teslaspule und Erdungskette für Blitzbuilds. [Details](docs/relics.md).
+
+- **Relikte neu würfeln:** Die Reliktauswahl lässt sich für Münzen neu würfeln, teuer und mit jedem Wurf doppelt so teuer.
+
+- **Nekromant:** Seine Zähne halten mit dem schnelleren Denti mit, greifen Horden in größerem Umkreis an, halten Karamellherzen offen und streifen in freien Momenten um Denti herum.
+
+- **Items attraktiver:** Rücklauf-, Ketten-, Zucker- und Regenerationsitems sowie einige schwache Grunditems sind deutlich stärker, Funkenclip und Speicheltropfen kosten kein Glück mehr. Fluoridgel gibt weniger Leben und kostet mehr. [Details](docs/ITEM_PURCHASE_PASS.md).
+
 ## 0.14.0 — 01.12.2026
 
 - **Schnelleres Spiel:** Denti läuft gut ein Viertel schneller, gewöhnliche Gegner und Bosse ziehen im selben Verhältnis mit. Gegner wachsen pro Welle kaum noch im Tempo; jeder Gegner würfelt sein Tempo leicht, sodass Gruppen gestaffelt ankommen. [Details](docs/OPENING_PLAQUE_TEMPO.md).

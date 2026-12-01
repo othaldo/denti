@@ -30,6 +30,14 @@ const ALL: Array[WeaponData] = [
 	preload("res://data/weapons/teething_knuckle.tres"),
 	preload("res://data/weapons/sonic_toothbrush.tres"),
 	preload("res://data/weapons/gold_tooth_dispenser.tres"),
+	preload("res://data/weapons/pulp_tester.tres"),
+	preload("res://data/weapons/ion_brush.tres"),
+	preload("res://data/weapons/electrotome.tres"),
+	preload("res://data/weapons/apex_locator.tres"),
+	preload("res://data/weapons/iontophoresis.tres"),
+	preload("res://data/weapons/ball_lightning.tres"),
+	preload("res://data/weapons/gold_electrode.tres"),
+	preload("res://data/weapons/fizz_battery.tres"),
 ]
 
 # Compatibility alias: starters always follow the regular catalog, never evolutions.
@@ -48,8 +56,8 @@ static func starters_for(profile: PlayerClassData) -> Array[WeaponData]:
 	return by_family(ALL) if profile == null or profile.exclusive_weapon_id == &"" else [by_id(profile.exclusive_weapon_id)]
 
 
-## Family order for pickers: close contact, reach, ranged, shields.
-const FAMILY_ORDER: Array[StringName] = [&"contact", &"reach", &"ranged", &"shield"]
+## Family order for pickers: close contact, reach, ranged, shields, conductors.
+const FAMILY_ORDER: Array[StringName] = [&"contact", &"reach", &"ranged", &"shield", &"conductor"]
 
 
 static func family_rank(weapon: WeaponData) -> int:

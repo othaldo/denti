@@ -35,6 +35,29 @@ und bilden dadurch mit manchen Klassen besonders starke Synergien.
 
 Jedes Synergie-Relikt hat ein eigenes gemaltes Symbol. [Relikt-Atlas](../assets/relics/relic_icons_expansion.png)
 
+## Schild- und Blitz-Relikte
+
+Seit 01.12.2026 für Schildwaffen (Hüter) und Elektro (Galvanist). Auch sie wirken für
+jede Klasse; Elektro zählt bei Leitern und bei Waffen mit Elektro-Verzauberung.
+
+| Relikt | Wirkung | Passt zu |
+| --- | --- | --- |
+| Wurzelhebel | Betäubte Gegner und Bosse mit Blöße nehmen 25 % mehr Waffenschaden. | Schilde, Hüter |
+| Bruchzement | Bricht ein Schild des Hüters, stößt er alle Gegner in der Nähe zurück und betäubt sie 0,8 s. | Hüter |
+| Schmelzpflaster | Jeder Schildschlag heilt 1 je getroffenem Gegner, höchstens 4. | Schilde, Hüter |
+| Funkenglas | Stirbt ein Gegner bis 0,5 s nach einem Elektrotreffer, kriechen zwei Funken von ihm los. | Elektro, Galvanist |
+| Teslaspule | Jeder zehnte Elektrotreffer schlägt mit 150 % (höchstens 120) in den Gegner mit dem meisten Leben in der Nähe ein. | Elektro, Galvanist |
+| Erdungskette | Nach einem Dash springen die nächsten drei Waffentreffer mit 55 % (höchstens 80) auf einen weiteren Gegner. | Bewegung, Galvanist |
+
+[Atlas der Schild- und Blitz-Relikte](../assets/relics/relic_icons_expansion_2.png)
+
+## Neu würfeln
+
+Die Reliktauswahl lässt sich für Münzen neu würfeln, bewusst teuer: 25 + 5 je Welle,
+jedes weitere Mal in derselben Auswahl doppelt so viel (Welle 10: 75, 150, 300 …).
+Die neue Auswahl enthält nach Möglichkeit nur Relikte, die vorher nicht angeboten
+waren. Die Zahl der Würfe bleibt beim Fortsetzen erhalten.
+
 ## Auswahl
 
 Wenn passende unbesessene Relikte existieren, enthält die Auswahl mindestens

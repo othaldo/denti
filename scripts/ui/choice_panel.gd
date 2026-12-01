@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal upgrade_chosen(upgrade: UpgradeData)
 signal level_reroll_requested
+signal relic_reroll_requested
 signal chest_resolved(keep: bool)
 signal relic_chosen(id: StringName)
 signal starter_chosen(weapon: WeaponData)
@@ -96,7 +97,7 @@ func _ready() -> void:
 	reroll_button.add_theme_constant_override("icon_max_width", 20)
 	reroll_button.custom_minimum_size = Vector2(96, 48)
 	level_actions.add_child(reroll_button)
-	reroll_button.pressed.connect(func() -> void: level_reroll_requested.emit())
+	reroll_button.pressed.connect(_on_reroll_pressed)
 	starter_selection = StarterSelection.new()
 	$Root.add_child(starter_selection)
 	starter_selection.hide()
@@ -151,7 +152,11 @@ func _build_result_layout() -> void:
 	rows.move_child(result_view, result_header.get_index() + 1)
 
 func _controller_shortcuts() -> Dictionary:
-	return {&"ui_reroll": "Würfeln · %s" % reroll_button.text} if mode == &"upgrade" and not reroll_button.disabled else {}
+	return {&"ui_reroll": "Würfeln · %s" % reroll_button.text} if mode in [&"upgrade", &"relic"] and not reroll_button.disabled else {}
+
+func _on_reroll_pressed() -> void:
+	if mode == &"relic": relic_reroll_requested.emit()
+	else: level_reroll_requested.emit()
 
 func _input(event: InputEvent) -> void:
 	if visible and block_controller_accept and event is InputEventJoypadButton and event.device == get_node("/root/GameInput").controller_device and event.button_index == JOY_BUTTON_A:
@@ -163,8 +168,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_display_end(true)
 		get_viewport().set_input_as_handled()
 		return
-	if visible and ControllerFocus.active($Root) and mode == &"upgrade" and event.is_action_pressed("ui_reroll") and not reroll_button.disabled:
-		level_reroll_requested.emit()
+	if visible and ControllerFocus.active($Root) and mode in [&"upgrade", &"relic"] and event.is_action_pressed("ui_reroll") and not reroll_button.disabled:
+		_on_reroll_pressed()
 		get_viewport().set_input_as_handled()
 
 func _use_rewards(next: StringName) -> void:
@@ -182,7 +187,7 @@ func _use_rewards(next: StringName) -> void:
 		if button.get_parent() != cards: button.reparent(cards)
 		cards.move_child(button, index)
 		button.hide()
-	level_actions.visible = mode == &"upgrade"
+	level_actions.visible = mode in [&"upgrade", &"relic"]
 	stage.show()
 	stage.body_scroll.scroll_vertical = 0
 

@@ -26,7 +26,7 @@ func _rules() -> void:
 		var open := WeaponUnlocks.unlocked(weapon.id, fresh)
 		check(open == (weapon.id in BASE), "unexpected fresh unlock state: " + str(weapon.id))
 		if not open: locked_count += 1
-	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 20, "every rule should lock exactly one standard weapon")
+	check(locked_count == WeaponUnlocks.ALL.size() and locked_count == 28, "every rule should lock exactly one standard weapon")
 	for entry in WeaponUnlocks.ALL:
 		check(WeaponCatalog.by_id(entry.weapon_id) in WeaponCatalog.ALL, "invalid rule " + str(entry.weapon_id))
 		# No chains: a rule names a lifetime counter or a class, never a weapon.
@@ -72,12 +72,12 @@ func _rules() -> void:
 	var stronger := strong.meta_snapshot()
 	stronger.stats[WeaponUnlocks.peak_key(&"damage_bonus")] = 60
 	check(WeaponUnlocks.newly_unlocked(strong, stronger) == [&"teething_knuckle"], "reaching the attribute did not open the Beißring")
-	# Pickers group by family: contact, reach, ranged, shields.
+	# Pickers group by family: contact, reach, ranged, shields, conductors.
 	var ordered := WeaponCatalog.starters_for(null)
 	check(ordered.size() == WeaponCatalog.ALL.size(), "family order lost weapons")
 	for index in range(1, ordered.size()):
 		check(WeaponCatalog.family_rank(ordered[index - 1]) <= WeaponCatalog.family_rank(ordered[index]), "family order mixed at " + str(ordered[index].id))
-	check(ordered[0].id == &"plaque_scaler" and ordered[-1].id == &"crown_shield", "family order starts or ends unexpectedly: %s .. %s" % [ordered[0].id, ordered[-1].id])
+	check(ordered[0].id == &"plaque_scaler" and ordered[-1].id == &"apex_locator", "family order starts or ends unexpectedly: %s .. %s" % [ordered[0].id, ordered[-1].id])
 	check(MetaCounters.number(12345) == "12.345" and MetaCounters.number(500) == "500", "number formatting")
 
 

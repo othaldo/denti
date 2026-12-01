@@ -18,8 +18,9 @@ CLASS_IDS = (
     "necrodent",
     "herb_druid",
     "guardian",
+    "galvanist",
 )
-EAST_ART = {"tooth_fairy", "rinser", "frost_warden", "guardian"}
+EAST_ART = {"tooth_fairy", "rinser", "frost_warden", "guardian", "galvanist"}
 CELL_WIDTH, CELL_HEIGHT = 224, 192
 BODY_HEIGHT = 150
 ALPHA_MASK = [0] * 32 + [255] * 224

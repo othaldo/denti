@@ -24,6 +24,13 @@ const CATALOG: Array[RelicData] = [
 	preload("res://data/relics/rinse_whirl.tres"),
 	preload("res://data/relics/ice_flower.tres"),
 	preload("res://data/relics/glacier_heart.tres"),
+	# Shield weapon and lightning relics (Hüter, Galvanist).
+	preload("res://data/relics/root_lever.tres"),
+	preload("res://data/relics/cement_break.tres"),
+	preload("res://data/relics/enamel_plaster.tres"),
+	preload("res://data/relics/spark_jar.tres"),
+	preload("res://data/relics/tesla_coil.tres"),
+	preload("res://data/relics/ground_chain.tres"),
 ]
 
 

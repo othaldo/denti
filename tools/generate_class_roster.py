@@ -13,7 +13,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLACEHOLDER_PORTRAIT = "res://assets/denti/denti_unarmed.png"
 ## Painted class portraits; until a file exists the placeholder is used.
-PORTRAITS = {class_id: "assets/classes/%s_portrait.png" % class_id for class_id in ["tooth_fairy", "ember", "rinser", "frost_warden", "herb_druid", "guardian"]}
+PORTRAITS = {class_id: "assets/classes/%s_portrait.png" % class_id for class_id in ["tooth_fairy", "ember", "rinser", "frost_warden", "herb_druid", "guardian", "galvanist"]}
 ## First DentiUIIcons.talent() index of each class atlas (8 columns x 3 rows,
 ## one row per branch, nodes left to right in tree order). The existing atlases
 ## reserve 32 + 15 + 14 cells, including Assassin's unused final cell.
@@ -22,7 +22,9 @@ ATLAS_BASE = {"tooth_fairy": 61, "ember": 85, "rinser": 109, "frost_warden": 133
     # Kräuterzahn: own atlas loaded at runtime (DentiUIIcons.HERB_TALENT_FIRST).
     "herb_druid": 400,
     # Hüter: own atlas loaded at runtime (DentiUIIcons.GUARDIAN_TALENT_FIRST).
-    "guardian": 424}
+    "guardian": 424,
+    # Galvanist: own atlas loaded at runtime (DentiUIIcons.GALVANIST_TALENT_FIRST).
+    "galvanist": 448}
 
 
 def a(stat, ranks):
@@ -236,6 +238,37 @@ CLASSES = {
              f(), s("guard_ram", "Ramme", "Läufst du mit dem Schild in Gegner, schiebst du sie vor dir her und lädst nur halb so viel Last. Prallen sie gegen andere Gegner, nehmen beide Schaden. Bosse lassen sich nicht schieben.", {"skill_ram": 1}, icon=441), a("armor", 6),
              m("ram_plough", "Schneepflug", "Die Ramme schiebt weiter und trifft einen größeren Umkreis.", {"ram_plough": 1}, icon=444), m("ram_sprint", "Sturmlauf", "Nach einer Ramme läufst du 2 s lang 10 % schneller.", {"ram_sprint": 1}, icon=445), t("guard_back", "Rückendeckung", "Ein Treffer von hinten macht halben statt doppelten Schaden, höchstens alle 8 s.", 1, {"guard_back": 1}, icon=446),
              f(), k("guard_unstoppable", "Unaufhaltsam", "Kein Bewegungsmalus mehr, aber nach einem Bruch dauert die Reparatur doppelt so lange.", {"guard_unstoppable": 1}, {"speed_bonus": 10}, icon=447), f()],
+        ],
+    },
+    "galvanist": {
+        "name": "Galvanist",
+        "tagline": "Laufen lädt, Funken entladen: Dein Strom springt von Gegner zu Gegner.",
+        "style": ["Trägt nur Leiter; jeder Treffer springt weiter, auch ohne Wasser", "Laufen lädt die Spannung, der Dash entlädt sie als Funkenring", "Volle Spannung zu lange halten löst einen Kurzschluss aus"],
+        "description": "Der Galvanist trägt nur Leiter, höchstens vier. Jeder Leitertreffer springt zum nächsten Gegner weiter, ohne Nässe. Laufen lädt seine Spannung; der Dash entlädt sie als Ring aus Funken, die über den Boden kriechen. Volle Spannung macht ihn schneller, doch hält er sie zu lange, schlägt ein Kurzschluss in ihn ein.",
+        "roots": 4,
+        "roles": ["conductor"],
+        "starting": {"speed_bonus": 5.0, "max_health": -5.0},
+        "tags": ["ranged", "area", "mobility"],
+        "branches": ["Funkenkriecher", "Kettenblitz", "Spannung"],
+        "tree": [
+            [a("ranged_damage", 6), t("galv_restless", "Unruhe", "Funken leben 30 % länger. Je Rang.", 2, {"galv_restless": 1}), a("attack_speed", 8),
+             a("crit_chance", 3), t("galv_spark_flight", "Funkenflug", "+1 Funke bei jedem Funkenangriff und jeder Entladung. Je Rang.", 2, {"galv_spark_flight": 1}), a("speed_bonus", 5),
+             f(), t("galv_ground", "Erdschluss", "Ein Funke, der nichts trifft, hinterlässt kurz einen Stromfleck, der Gegner darauf trifft.", 1, {"galv_ground": 1}), f(),
+             f(), s("galv_spark_swarm", "Funkenschwarm", "Jeder vierte Leiterangriff schickt zusätzlich sechs Funken zu den drei nächsten Gegnern.", {"skill_spark_swarm": 1}), a("ranged_damage", 4),
+             m("galv_split", "Teilung", "Ein Funke teilt sich beim ersten Treffer in zwei kleinere.", {"galv_split": 1}), m("galv_hunter", "Jäger", "Funken lenken zum nächsten Gegner.", {"galv_hunter": 1}), m("galv_afterglow", "Nachglühen", "Stromflecken halten doppelt so lange und treffen öfter.", {"galv_afterglow": 1}),
+             f(), k("galv_storm_floor", "Gewitterboden", "Funken laufen durch Gegner hindurch statt zu verlöschen, machen dafür halben Schaden.", {"galv_storm_floor": 1}), f()],
+            [a("damage_bonus", 6), t("galv_conductor", "Ableiter", "Kettenblitze springen einmal weiter. Je Rang.", 2, {"galv_conductor": 1}), a("crit_chance", 3),
+             a("ranged_damage", 5), t("galv_low_loss", "Verlustarm", "Jeder Sprung verliert 30 % weniger Schaden. Je Rang.", 2, {"galv_low_loss": 1}), a("attack_speed", 6),
+             f(), t("galv_ignition", "Zündfunke", "Der erste Sprung trifft mit 20 % Chance anderthalbfach. Je Rang.", 2, {"galv_ignition": 1}), f(),
+             f(), s("galv_fork", "Gabelblitz", "Jeder fünfte Kettenblitz gabelt sich beim ersten Ziel in eine zweite Kette.", {"skill_fork": 1}), a("damage_bonus", 5),
+             m("galv_reach", "Weite", "Sprünge reichen 30 % weiter.", {"galv_reach": 1}), m("galv_final_blast", "Schlussknall", "Der letzte Sprung einer Kette entlädt sich um sein Ziel.", {"galv_final_blast": 1}), m("galv_nerve", "Nervenreiz", "Das letzte Ziel einer Kette zuckt kurz und bleibt stehen. Bosse nicht.", {"galv_nerve": 1}),
+             f(), k("galv_backlash", "Rückschlag", "Eine Kette springt einmal zu ihrem ersten Ziel zurück, verliert aber doppelt so viel je Sprung.", {"galv_backlash": 1}), f()],
+            [a("speed_bonus", 6), t("galv_friction", "Reibung", "Laufen lädt 25 % schneller. Je Rang.", 3, {"galv_friction": 1}), a("max_health", 10),
+             a("dash_recovery_bonus", 6), t("galv_condenser", "Kondensator", "Volle Spannung hält 1,5 s länger bis zum Kurzschluss. Je Rang.", 2, {"galv_condenser": 1}), a("armor", 5),
+             f(), t("galv_battery", "Akku", "Im Stand fließt die Spannung erst nach einer Sekunde ab.", 1, {"galv_battery": 1}), f(),
+             f(), s("galv_discharge", "Entladung", "Der Dash schickt eine Stromwelle über seinen ganzen Weg, die jeden Gegner darauf trifft.", {"skill_discharge": 1}), a("dodge_chance", 4),
+             m("galv_polarity", "Polarität", "Jedes Metall-Item lädt 5 % schneller: Goldfüllung, Amalgamkern, Metallkrone, Goldsonde.", {"galv_polarity": 1}), m("galv_rod", "Blitzableiter", "Ein Kurzschluss gibt einen Schild statt Schaden, höchstens alle 20 s.", {"galv_rod": 1}), m("galv_collector", "Sammler", "Kills durch Funken geben Spannung zurück.", {"galv_collector": 1}),
+             f(), k("galv_high_voltage", "Hochspannung", "Spannung reicht bis 150. Darüber treffen Leiter doppelt so hart, ein Kurzschluss kostet aber 15 % Leben.", {"galv_high_voltage": 1}), f()],
         ],
     },
 }
