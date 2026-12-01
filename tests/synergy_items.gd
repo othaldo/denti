@@ -161,7 +161,7 @@ func _group_c() -> void:
 	await _clear()
 	# Katalysator raises the reaction multiplier read in ElementReactions.
 	_give(&"catalyst", 2)
-	check(is_equal_approx(game.items.power(&"reaction_damage"), 0.8), "Katalysator power wrong")
+	check(is_equal_approx(game.items.power(&"reaction_damage"), 1.6), "Katalysator power wrong")
 	await _clear()
 
 

@@ -35,9 +35,9 @@ func _run() -> void:
 	check(is_equal_approx(second.health, 9640), "six chain items lost damage to old cap")
 	game.items.cooldowns["chain"] = 99.0
 	game.items.on_weapon_hit(first, 100, water, false)
-	check(is_equal_approx(second.health, 9490), "six splash items lost damage to old cap")
+	check(is_equal_approx(second.health, 9430), "six splash items lost damage to old cap")
 	game.items.on_weapon_hit(first, 100, light, true)
-	check(is_equal_approx(second.health, 9280), "six crit bursts lost damage to old cap")
+	check(is_equal_approx(second.health, 9220), "six crit bursts lost damage to old cap")
 	var health_after := second.health
 	game.items.on_weapon_hit(first, 100, light, true)
 	check(second.health == health_after, "stacking bypassed shared proc cooldown")

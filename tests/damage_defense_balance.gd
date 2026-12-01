@@ -125,7 +125,7 @@ func _test_live_build() -> void:
 	boss.bleed_stacks = 1
 	boss.wet_time = 1.0
 	var water := WeaponCatalog.by_id(&"water_jet")
-	check(is_equal_approx(game.items.modify_damage(boss, water, 40.0), 109.2), "global + armor + halo + movement + wet + bleed + boss bonuses compound multiplicatively")
+	check(is_equal_approx(game.items.modify_damage(boss, water, 40.0), 120.8), "global + armor + halo + movement + wet + bleed + boss bonuses compound multiplicatively")
 	game.player.is_moving = false
 	var shown := WeaponPresentation.values(water, 1, game.player)
 	check(is_equal_approx(shown.damage, 19.25), "weapon card does not add global, armor and halo bonuses")

@@ -59,7 +59,7 @@ func _run() -> void:
 	# Mixed tiers share the limit, but every acquired tier keeps its own effects.
 	for id in [&"health_1", &"health_2", &"ceramic_shell"]:
 		check(game.items.acquire(ShopController.by_id(id)), "could not mix health tiers")
-	check(game.player.stats.max_health == 171.0 and game.player.stats.regen == 1.0, "variant stat effects differ from their cards")
+	check(game.player.stats.max_health == 177.0 and game.player.stats.regen == 1.0, "variant stat effects differ from their cards")
 	check(game.items.acquire(ShopController.by_id(&"health_4")), "early health items blocked legendary upgrade")
 	for copy in 8:
 		check(game.items.acquire(ShopController.by_id(&"health_1")), "could not build twelve mixed health stacks")

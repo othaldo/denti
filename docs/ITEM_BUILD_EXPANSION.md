@@ -20,7 +20,7 @@ Regel seitdem: Der Nachteil stammt aus einer anderen Build-Familie als der Vorte
 | Keramikschale, Fluoridbastion | −Bewegung |
 | Minz-Essenz, Minzkomet (Kiten) | −Härte |
 | Speicheloase, Schicksalsmolar | −Krit |
-| Speicheltropfen, Funkenclip, Feenquittung, Feenbund | −Glück |
+| Feenquittung, Feenbund | −Glück |
 | Platinfüllung, Goldsonde, Milchzahn-Talisman (Economy) | −Leben |
 
 Zahnflutsch, Krit und Glück fallen nicht unter 0. Ein Build ohne diese Werte zahlt den

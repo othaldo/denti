@@ -78,7 +78,7 @@ func _run() -> void:
 	check(ui.luck_label.text == "20 Zahnglück", "shop header luck did not refresh after buying")
 	# A stat change outside show_shop must refresh the existing view as well.
 	game.player.stats.apply_upgrade(&"attack_speed", 7.0)
-	check(ui.stats_label.text.contains("Putzeifer +17 %"), "paused shop ignored the stats.changed signal")
+	check(ui.stats_label.text.contains("Putzeifer +19 %"), "paused shop ignored the stats.changed signal")
 	var weapon: WeaponData = game.player.loadout.equipped()[0].data
 	check(weapon.damage_type == "Schmelz" and weapon.damage_type_label() == "Schmelzbruch", "damage type compatibility or HP distinction was lost")
 	ui._select("equipment", 0)

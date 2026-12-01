@@ -127,7 +127,7 @@ func _test_build_and_resume() -> void:
 	game.items.acquire(ShopController.by_id(&"mint_essence"))
 	game.items.acquire(ShopController.by_id(&"mouthwash"))
 	game.items.acquire(ShopController.by_id(&"saliva_fountain"))
-	check(stats.attack_speed == 10.0 and stats.speed_bonus == 2.0 and stats.regen == 2.0, "real item acquisitions bypass percent/point stats")
+	check(stats.attack_speed == 12.0 and stats.speed_bonus == 2.0 and stats.regen == 2.0, "real item acquisitions bypass percent/point stats")
 	for item in ShopController.CATALOG:
 		check(not item.stat_changes.has(&"move_speed") and not item.stat_changes.has(&"attack_interval"), "catalog still grants obsolete absolute stats")
 	game.items.acquire(ShopController.by_id(&"sugar_shock"))

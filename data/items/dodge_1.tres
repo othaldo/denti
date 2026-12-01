@@ -4,11 +4,11 @@
 script = ExtResource("1")
 id = &"dodge_1"
 display_name = "Gleitwachs"
-description = "+4 % Zahnflutsch, -1 Härte."
+description = "+6 % Zahnflutsch, -1 Härte."
 rarity_tier = 1
 price = 5
 icon_index = 86
-stat_changes = { &"dodge_chance": 0.04, &"armor": -1.0 }
+stat_changes = { &"dodge_chance": 0.06, &"armor": -1.0 }
 max_stacks = 12
 family_id = &"dodge"
 family_limit = 12

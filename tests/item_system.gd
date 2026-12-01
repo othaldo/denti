@@ -20,7 +20,7 @@ func _run() -> void:
 	game.shop.offers[0] = fluoride
 	game._update_shop_panel()
 	game._on_shop_buy(0)
-	if game.items.count(&"fluoride_gel") != 1 or game.player.stats.max_health != 125.0:
+	if game.items.count(&"fluoride_gel") != 1 or game.player.stats.max_health != 115.0:
 		_fail("shop purchase did not grant item and stats")
 		return
 	for copy in 11:

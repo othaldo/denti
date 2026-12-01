@@ -35,7 +35,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Schmelzsplitter | +12 Leben, -2 % Bewegung. | 5 |
+| Common | Schmelzsplitter | +18 Leben, -2 % Bewegung. | 5 |
 | Uncommon | Porzellanpolster | +24 Leben, +1 Regeneration, -2 % Zahnflutsch. | 9 |
 | Rare | Keramikschale | +35 Leben, -4 % Bewegung. Bei erlittenem Schaden: 16 Basis-Splitterschaden im Umkreis. | 12 |
 | Legendary | Herzkeramik | +45 Leben, -5 % Bewegung. Bei Schaden: 24 Splitterschaden im Umkreis. | 22 |
@@ -68,7 +68,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Mundspülung | +10 % Angriffstempo, -1 Nahschaden. Fern-Projektile: 25 % Spritzschaden. | 4 |
+| Common | Mundspülung | +12 % Angriffstempo, -1 Nahschaden. Fern-Projektile: 35 % Spritzschaden. | 4 |
 | Uncommon | Druckspülung | +14 % Angriffstempo, -8 Leben. Fern-Projektile: 28 % Spritzschaden. | 9 |
 | Rare | Turbospülung | +18 % Angriffstempo, -2 Nahschaden. Fern-Projektile: 32 % Spritzschaden. | 14 |
 | Legendary | Orkanspülung | +22 % Angriffstempo, -3 Nahschaden. Fern-Projektile: 40 % Spritzschaden. | 22 |
@@ -90,8 +90,8 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Speicheltropfen | +1 Regeneration, -4 Glück. Alle 8 normalen Kills: +1 Leben. | 5 |
-| Uncommon | Speichelquelle | +2 Regeneration, -3 % Bewegung. Alle 8 Kills +3 Leben. | 6 |
+| Common | Speicheltropfen | +1 Regeneration, -2 % Krit. Alle 8 normalen Kills: +2 Leben. | 5 |
+| Uncommon | Speichelquelle | +2 Regeneration, -3 % Bewegung. Alle 8 Kills +5 Leben. | 6 |
 | Rare | Speichelbrunnen | +4 Regeneration, -10 Leben. Alle 8 normalen Kills: +4 Leben. | 14 |
 | Legendary | Speicheloase | +6 Regeneration, -3 % Krit. Alle 8 normalen Kills: +6 Leben. | 22 |
 
@@ -134,9 +134,9 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Funkenclip | Wasser/Licht springt mit 20 % Trefferschaden auf ein nahes Ziel. -4 Glück. | 5 |
+| Common | Funkenclip | Wasser/Licht springt mit 35 % Trefferschaden auf ein nahes Ziel. -1 Nahschaden. | 5 |
 | Uncommon | Funkensonde | Wasser- und Lichttreffer springen mit 40 % Schaden über. | 8 |
-| Rare | Gewittersonde | +2 Fernschaden, -2 Nahschaden. Wasser/Licht springt mit 50 % Schaden über. | 14 |
+| Rare | Gewittersonde | +2 Fernschaden, -2 Nahschaden. Wasser/Licht springt mit 75 % Schaden über. | 14 |
 | Legendary | Blitzableiter | +3 Fernschaden, -3 Nahschaden. Wasser/Licht springt mit 60 % Schaden über. | 22 |
 
 ## Schilde / Schutz
@@ -145,7 +145,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Fluoridgel | +25 Leben und Heilung. Zu Wellenbeginn +1 Schild. | 5 |
+| Common | Fluoridgel | +15 Leben und Heilung. Zu Wellenbeginn +1 Schild. | 7 |
 | Uncommon | Fluoridmantel | +28 Leben, -3 % Bewegung. Wellenbeginn: +1 Schild. | 9 |
 | Rare | Fluoridpanzer | +30 Leben, -3 % Zahnflutsch. Wellenbeginn: +2 Schilde (gesamt max. 5). | 14 |
 | Legendary | Fluoridbastion | +35 Leben, -5 % Bewegung. Wellenbeginn: +2 Schilde (gesamt max. 5). | 22 |
@@ -167,8 +167,8 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Rückholfeder | +1 Fernschaden, -1 Nahschaden. Direkte Projektile kehren mit 15 % Schaden zurück. | 5 |
-| Uncommon | Rücklaufspindel | +2 Fernschaden, -2 Nahschaden. Direkte Projektile kehren mit 25 % Schaden zurück. | 9 |
+| Common | Rückholfeder | +1 Fernschaden, -1 Nahschaden. Direkte Projektile kehren mit 30 % Schaden zurück. | 5 |
+| Uncommon | Rücklaufspindel | +2 Fernschaden, -2 Nahschaden. Direkte Projektile kehren mit 50 % Schaden zurück. | 9 |
 | Rare | Rücklaufbohrer | Direkte Projektile kehren mit 35 % Schaden zurück. -3 Nahschaden. | 13 |
 | Legendary | Bumerangbohrer | +3 Fernschaden, -3 Nahschaden. Direkte Projektile kehren mit 50 % Schaden zurück. | 22 |
 
@@ -178,7 +178,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Blitzampulle | +2 % Krit, -1 Regeneration. Alle 10 normalen Kills: Zahnblitz mit 10 Basisschaden. | 5 |
+| Common | Blitzampulle | +2 % Krit, -1 Regeneration. Alle 10 normalen Kills: Zahnblitz mit 20 Basisschaden. | 5 |
 | Uncommon | Zahnblitzflasche | +3 % Krit, -3 % Bewegung. Alle 10 normalen Kills: Zahnblitz mit 18 Basisschaden. | 9 |
 | Rare | Heiliges Elixier | Alle 10 Kills: ein Zahnblitz mit 25 Flächenschaden. | 14 |
 | Legendary | Heilige Nova | +5 % Krit, -15 Leben. Alle 10 normalen Kills: Zahnblitz mit 36 Basisschaden. | 22 |
@@ -189,9 +189,9 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Zuckerwürfel | Während du dich bewegst: +8 % Waffenschaden. -6 Leben. | 5 |
-| Uncommon | Kariesbonbon | Während du dich bewegst: +14 % Waffenschaden. +15 Wurzelkraft, -1 Härte, -1 Regeneration. | 9 |
-| Rare | Verbotener Lolli | Während du dich bewegst: +20 % Waffenschaden. -15 Leben, -2 Härte. | 13 |
+| Common | Zuckerwürfel | Während du dich bewegst: +12 % Waffenschaden. -6 Leben. | 5 |
+| Uncommon | Kariesbonbon | Während du dich bewegst: +22 % Waffenschaden. +15 Wurzelkraft, -1 Härte, -1 Regeneration. | 9 |
+| Rare | Verbotener Lolli | Während du dich bewegst: +32 % Waffenschaden. -15 Leben, -2 Härte. | 13 |
 | Legendary | Sündenlolli | Während du dich bewegst: +28 % Waffenschaden. -20 Leben, -3 Härte. | 22 |
 
 ## XP / Heilung
@@ -211,7 +211,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Gleitwachs | +4 % Zahnflutsch, -1 Härte. | 5 |
+| Common | Gleitwachs | +6 % Zahnflutsch, -1 Härte. | 5 |
 | Uncommon | Seidenwurzel | +7 % Zahnflutsch, +3 % Bewegung, -8 Schmelz (HP). | 9 |
 | Rare | Flutschspülung | +10 % Zahnflutsch, -1 Speichel. Ausweichen heilt 1 HP je Exemplar (max. 4; 1,5 s gemeinsame Abklingzeit). Kann Überheilung erzeugen. | 15 |
 | Legendary | Lotusschmelz | +13 % Zahnflutsch, -2 Härte. Jedes 3. Ausweichen gewährt 1 Schildladung (max. 5; 8 s gemeinsame Abklingzeit). Ausweichen während der Abklingzeit zählt nicht; weitere Exemplare erhöhen nur Zahnflutsch. | 24 |
@@ -227,10 +227,10 @@ Diese 16 bisherigen Items ergänzen die Familien mit eigenen Regeln. Ihre Stapel
 | Blutungsuhr | Uncommon | Blutung hält +1 s und stapelt einmal mehr. -3 Fernschaden. | 6 | 9 |
 | Goldextraktor | Uncommon | +1 Münze bei Drops mit mindestens 2 Basis-Münzen (Zucker und Eliten). -3 % Bewegung. | 6 | 10 |
 | Goldsonde | Uncommon | 20 % Chance auf doppelten Münz-Drop. +1 Prozentpunkt je 10 Glück (max. +10). -8 Leben. | 2 | 10 |
-| Leitlack | Uncommon | Nasse Gegner: +18 % Wasser-, Licht- und Elektro-Verzauberungsschaden, längere Nassdauer und größere Kettenreichweite. -3 % Bewegung. | 6 | 9 |
+| Leitlack | Uncommon | Nasse Gegner: +35 % Wasser-, Licht- und Elektro-Verzauberungsschaden, längere Nassdauer und größere Kettenreichweite. -3 % Bewegung. | 6 | 9 |
 | Speichelkelch | Uncommon | 50 % Überheilung ansparen (gesamt max. 100 %): je 20 Punkte +1 Schild (max. 5). -12 Leben. | 2 | 10 |
 | Splitterkrone | Uncommon | Schildblock: 18 Splitterschaden im Umkreis. -3 % Bewegung. | 6 | 10 |
-| Spülventil | Uncommon | Wasser- und Nässeverzauberungstreffer erzeugen für 2 s eine Pfütze: macht Gegner nass und verursacht 4 Schaden alle 0,5 s. -3 % Bewegung. | 6 | 9 |
+| Spülventil | Uncommon | Wasser- und Nässeverzauberungstreffer erzeugen für 2 s eine Pfütze: macht Gegner nass und verursacht 12 Schaden alle 0,5 s. -3 % Bewegung. | 6 | 9 |
 | Zahnfee-Pfand | Uncommon | +10 Glück, jede Upgrade-Kapsel bringt +2 Münzen. -10 Leben. | 2 | 9 |
 | Zinszahn | Uncommon | Wellenende: 8 % Zins auf Erspartes, höchstens 6 Münzen pro Exemplar. -8 Leben. | 6 | 9 |
 | Amalgamkern | Rare | Je Härte +2,5 % Waffenschaden (gesamt max. 60 %). -5 % Bewegung. | 2 | 13 |
@@ -262,7 +262,7 @@ Klassen-Items erscheinen in Shop und Truhen nur, wenn sie zum Run passen
 | Sprungfeder | Rare | +1 Dash-Ladung. −10 Schmelz. | 2 | 12 |
 | Nachhall-Krone | Rare | Am Ende eines Dashes greifen alle Waffen sofort an, höchstens alle 4 s. | 1 | 13 |
 | Rutschwachs | Uncommon | Kurz nach einem Dash verursachen Waffen 30 % mehr Schaden. | 3 | 8 |
-| Katalysator | Rare | Element-Reaktionen (Frost, Dampf, Giftstichflamme) verursachen 40 % mehr Schaden. | 3 | 13 |
+| Katalysator | Rare | Element-Reaktionen (Frost, Dampf, Giftstichflamme) verursachen 80 % mehr Schaden. | 3 | 13 |
 | Thermoskanne | Rare | Feuer auf einem gekühlten Gegner löst einen Thermoschock aus, der Gegner in der Nähe sofort trifft. | 3 | 12 |
 | Gewitterwolke | Uncommon | Elektro-Treffer machen Gegner kurz nass. | 3 | 9 |
 | Minzbeet | Uncommon | Eliten und jeder 25. Kill lassen ein Minzblatt fallen, das heilt. Jede weitere Kopie: fünf Kills weniger (mindestens 10). | 4 | 9 |

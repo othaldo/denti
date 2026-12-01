@@ -4,13 +4,13 @@
 script = ExtResource("1")
 id = &"burst_1"
 display_name = "Blitzampulle"
-description = "+2 % Krit, -1 Regeneration. Alle 10 normalen Kills: Zahnblitz mit 10 Basisschaden."
+description = "+2 % Krit, -1 Regeneration. Alle 10 normalen Kills: Zahnblitz mit 20 Basisschaden."
 rarity_tier = 1
 price = 5
 icon_index = 69
 stat_changes = { &"crit_chance": 0.02, &"regen": -1.0 }
 effect_kind = &"kill_burst"
-effect_value = 10.0
+effect_value = 20.0
 max_stacks = 12
 family_id = &"burst"
 family_limit = 12
