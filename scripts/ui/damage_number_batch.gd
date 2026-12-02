@@ -5,6 +5,13 @@ extends Node2D
 # Labels retain their public feedback API, but have no individual draw/tween.
 const MAX_IDLE := 128
 const MAX_TEXT_LAYOUTS := 256
+## Hits on the same spot shortly after another add to its young number instead
+## of spawning a new popup: lightning and spark builds hit a clump dozens of
+## times per second. The window is short, so a number never lives longer.
+const STACK_SECONDS := 0.15
+const STACK_CELL := 32.0
+const MAX_STACKS := 256
+var stacks: Dictionary[Vector2i, Object] = {}
 var idle: Array[DamageNumber] = []
 var created := 0
 var text_layouts: Dictionary[Array, TextLine] = {}
@@ -27,7 +34,37 @@ func acquire(scene: PackedScene) -> DamageNumber:
 	add_child(number)
 	return number
 
+## Adds `amount` to a young enemy damage number at `at`. False: none there.
+func stack(at: Vector2, amount: float) -> bool:
+	var cell := Vector2i((at / STACK_CELL).floor())
+	var entry: Variant = stacks.get(cell)
+	if entry == null:
+		return false
+	# Arena cleanup can free a number without retiring it.
+	if not is_instance_valid(entry):
+		stacks.erase(cell)
+		return false
+	var number := entry as DamageNumber
+	if number.get_parent() != self or number.elapsed >= STACK_SECONDS or number.stack_amount <= 0.0:
+		return false
+	number.stack_amount += amount
+	number.text = "%d" % maxi(roundi(number.stack_amount), 1)
+	number.render_line = _text_layout(number.text, number.render_font, number.render_size)
+	var text_size := number.render_line.get_size()
+	number.render_extent = number.custom_minimum_size.max(text_size)
+	number.baseline = (number.render_extent - text_size) * 0.5
+	return true
+
+
+## Marks a freshly shown enemy damage number as the stack target of its spot.
+func open_stack(number: DamageNumber, at: Vector2, amount: float) -> void:
+	number.stack_amount = amount
+	if stacks.size() >= MAX_STACKS: stacks.clear()
+	stacks[Vector2i((at / STACK_CELL).floor())] = number
+
+
 func begin(number: DamageNumber, at: Vector2) -> void:
+	number.stack_amount = 0.0
 	number.elapsed = 0.0
 	number.modulate = Color.WHITE
 	number.render_font = number.get_theme_font("font")
@@ -75,7 +112,9 @@ func _process(delta: float) -> void:
 		if number.is_queued_for_deletion():
 			continue
 		number.elapsed += delta
+		if number.stack_amount > 0.0 and number.elapsed >= STACK_SECONDS: number.stack_amount = 0.0
 		if number.elapsed >= DamageNumber.LIFETIME + 0.08:
+			number.stack_amount = 0.0
 			remove_child(number)
 			if idle.size() < MAX_IDLE:
 				idle.append(number)
@@ -105,6 +144,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _exit_tree() -> void:
+	stacks.clear()
 	for number in idle:
 		number.free()
 	idle.clear()

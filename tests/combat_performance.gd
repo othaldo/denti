@@ -161,8 +161,13 @@ func _check_visual_sharing() -> void:
 func _check_damage_budget(session: Node) -> void:
 	var prior: int = session.graphics_mode
 	session.graphics_mode = session.GraphicsMode.ECONOMY
-	for number in 200:
+	# Hits on one spot stack into a single number; distinct spots do not.
+	var before: int = game.get_node("DamageNumbers").get_child_count()
+	for number in 20:
 		game._show_damage_number(game.player.global_position, 5)
+	check(game.get_node("DamageNumbers").get_child_count() == before + 1, "hits on one spot did not stack into one number")
+	for number in 200:
+		game._show_damage_number(game.player.global_position + Vector2(number * DamageNumberBatch.STACK_CELL * 2.0, 0), 5)
 	check(game.get_node("DamageNumbers").get_child_count() == game.MAX_ECONOMY_DAMAGE_NUMBERS, "cosmetic damage numbers are unbounded")
 	game._show_damage_number(game.player.global_position, 5, true)
 	game._show_item_feedback("Schild!", game.player.global_position, Color.WHITE)

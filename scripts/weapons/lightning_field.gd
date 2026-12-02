@@ -7,6 +7,16 @@ extends Node2D
 ## Sparks and bolts are short-lived effects and are not saved.
 
 const MAX_SPARKS := 48
+## Visible lightning lines and floor spots are capped; the oldest fade first.
+## Each bolt is three polylines re-jagged every frame, so a piercing spark
+## build otherwise piled up hundreds of them.
+const MAX_BOLTS := 40
+const MAX_SPOTS := 32
+const NEAR_SEARCH := 56.0
+## Frame budget for spark contacts. A spark touches an enemy over several
+## frames, so contacts beyond the budget simply land a frame later instead of
+## a dash ring in a crowd running the whole on-hit pipeline in one frame.
+const SPARK_HITS_PER_FRAME := 20
 const BOLT_SECONDS := 0.16
 const ARC_SECONDS := 0.2
 const SPARK_SPEED := 300.0
@@ -33,7 +43,7 @@ const GLOW := Color(0.72, 0.52, 1.0)
 const WARNING := Color(0.86, 0.68, 1.0)
 const SPARK_GLOW := Color(0.62, 0.74, 1.0)
 const SPARK_CORE := Color(1.0, 1.0, 1.0)
-const SPARK_TWIGS := 5
+const SPARK_TWIGS := 3
 const SPARK_TWIG_LENGTH := Vector2(9.0, 22.0)
 const SPARK_STREAK := 30.0
 
@@ -170,7 +180,7 @@ func _advance_orbs(delta: float) -> void:
 			var target := _nearest(orb.at, conductor.orb_zap_range * orb.scale, {})
 			if target != null:
 				_hit(target, weapon, orb.damage * conductor.orb_zap_share, false, orb.at.direction_to(target.global_position))
-				bolts.append({"points": PackedVector2Array([orb.at, target.global_position]), "life": 0.1, "duration": 0.1, "width": 0.8})
+				add_bolt(PackedVector2Array([orb.at, target.global_position]), 0.1, 0.8)
 		if orb.life <= 0.0:
 			orbs.remove_at(index)
 			_pop_orb(orb)
@@ -219,15 +229,15 @@ func chain(origin: Vector2, first: Enemy, damage: float, jumps: int, weapon: Wea
 			value *= 1.0 - falloff
 		current = next
 	if galv != null and hit_list.size() > 1: galv.on_chain_end(hit_list[hit_list.size() - 1], damage)
-	bolts.append({"points": points, "life": seconds, "duration": seconds, "width": 1.0})
+	add_bolt(points, seconds, 1.0)
 	queue_redraw()
 	return hit_list
 
 
-func _hit(enemy: Enemy, weapon: WeaponInstance, damage: float, primary: bool, direction: Vector2) -> float:
+func _hit(enemy: Enemy, weapon: WeaponInstance, damage: float, primary: bool, direction: Vector2, procs: bool = true) -> float:
 	if weapon == null or not is_instance_valid(enemy) or enemy.health <= 0.0: return 0.0
 	var at := enemy.global_position
-	var dealt := WeaponAttackShapes.hit(enemy, weapon.data, weapon.tier, damage, false, player.items, direction, weapon.affixes, 1.0 if primary else 0.5, true, weapon.instance_uid)
+	var dealt := WeaponAttackShapes.hit(enemy, weapon.data, weapon.tier, damage, false, player.items, direction, weapon.affixes, 1.0 if primary else 0.5, true, weapon.instance_uid, procs)
 	var conductor := weapon.data.conductor
 	if dealt > 0.0 and enemy.health <= 0.0 and conductor != null:
 		# Goldelektrode: lightning kills create coins (not just pull them in).
@@ -236,12 +246,26 @@ func _hit(enemy: Enemy, weapon: WeaponInstance, damage: float, primary: bool, di
 	return dealt
 
 
+func add_bolt(points: PackedVector2Array, seconds: float, width: float) -> void:
+	bolts.append({"points": points, "life": seconds, "duration": seconds, "width": width})
+	if bolts.size() > MAX_BOLTS: bolts.pop_front()
+
+
 ## Sparks, orbs and strikes outlive a weapon that was sold or fused meanwhile.
 func _live(weapon: Variant) -> WeaponInstance:
 	return weapon as WeaponInstance if is_instance_valid(weapon) else null
 
 
 func _nearest(at: Vector2, radius: float, excluded: Dictionary) -> Enemy:
+	# Direct cell walk without building and sorting a candidate list: sparks
+	# home and jump many times per second. In a crowd the nearest enemy is
+	# close, so a small search first spares walking every cell of a wide one.
+	if is_instance_valid(player.enemy_index):
+		var index := player.enemy_index
+		if radius > NEAR_SEARCH:
+			var close := index.closest(at, NEAR_SEARCH, true, null, Vector2.INF, excluded)
+			if close != null: return close
+		return index.closest(at, radius, true, null, Vector2.INF, excluded)
 	var best: Enemy
 	var best_distance := INF
 	for enemy in player.nearby_enemies(at, radius):
@@ -257,9 +281,12 @@ func _nearest(at: Vector2, radius: float, excluded: Dictionary) -> Enemy:
 ## The enemy with the most health in reach (Apex-Lokator).
 func strongest(at: Vector2, radius: float) -> Enemy:
 	var best: Enemy
-	for enemy in player.nearby_enemies(at, radius):
-		if enemy == null or enemy.health <= 0.0 or not enemy.is_targetable(): continue
-		if best == null or enemy.health > best.health: best = enemy
+	var index := player.enemy_index
+	var nearby := index.in_circle(at, radius, true, false) if is_instance_valid(index) else player.nearby_enemies(at, radius)
+	for enemy in nearby:
+		# Indexed circles normally sort by spawn order. Only ties need it here.
+		if best == null or enemy.health > best.health or (enemy.health == best.health and is_instance_valid(index) and enemy.spatial_order < best.spatial_order):
+			best = enemy
 	return best
 
 
@@ -304,11 +331,14 @@ func _advance_sparks(delta: float) -> void:
 	var pierce := galv != null and galv.sparks_pierce()
 	var homing := galv != null and galv.sparks_home()
 	var bounds := player.arena.inner_rect(DentiArena.PLAYER_MARGIN) if player.arena != null else Rect2(-1e6, -1e6, 2e6, 2e6)
+	var hit_budget := SPARK_HITS_PER_FRAME
 	for index in range(sparks.size() - 1, -1, -1):
 		var spark: Dictionary = sparks[index]
 		spark.life -= delta
 		if spark.life <= 0.0:
-			if galv != null and galv.leaves_spots(): spots.append({"at": spark.at, "life": SPOT_SECONDS * galv.spot_factor(), "tick": 0.0, "damage": spark.damage * SPOT_SHARE})
+			if galv != null and galv.leaves_spots():
+				spots.append({"at": spark.at, "life": SPOT_SECONDS * galv.spot_factor(), "tick": 0.0, "damage": spark.damage * SPOT_SHARE})
+				if spots.size() > MAX_SPOTS: spots.pop_front()
 			sparks.remove_at(index)
 			continue
 		spark.turn -= delta
@@ -326,15 +356,17 @@ func _advance_sparks(delta: float) -> void:
 			next = next.clamp(bounds.position, bounds.end)
 		spark.trail = [spark.trail[1], spark.at]
 		spark.at = next
-		for enemy in player.nearby_enemies(spark.at, SPARK_HIT_RADIUS):
-			if enemy == null or enemy.health <= 0.0 or not enemy.is_targetable() or spark.hit.has(enemy.get_instance_id()): continue
-			spark.hit[enemy.get_instance_id()] = true
-			_spark_hit(spark, enemy, galv, pierce)
+		var touched := _nearest(spark.at, SPARK_HIT_RADIUS, spark.hit) if hit_budget > 0 else null
+		if touched != null:
+			hit_budget -= 1
+			spark.hit[touched.get_instance_id()] = true
+			_spark_hit(spark, touched, galv, pierce)
 			if not pierce:
 				spark.life = 0.0
-			break
-		if spark.life <= 0.0 and index < sparks.size() and sparks[index] == spark:
+		if spark.life <= 0.0 and index < sparks.size() and is_same(sparks[index], spark):
 			sparks.remove_at(index)
+	# Split sparks were appended meanwhile; trim after the pass so no index shifts under it.
+	if sparks.size() > MAX_SPARKS: sparks = sparks.slice(sparks.size() - MAX_SPARKS)
 
 
 func _spark_hit(spark: Dictionary, enemy: Enemy, galv: GalvanistSkills, pierce: bool) -> void:
@@ -345,19 +377,27 @@ func _spark_hit(spark: Dictionary, enemy: Enemy, galv: GalvanistSkills, pierce: 
 		enemy.take_damage(player.stats.scale_damage(damage), null, false, spark.proc if spark.proc != &"" else &"class_galvanist_spark")
 	else:
 		_hit(enemy, weapon, damage, false, spark.heading)
-		# Strom springt immer: a Galvanist spark jumps on once.
+		# Strom springt immer: a Galvanist spark jumps on once. Same result as
+		# chain() with zero jumps, without its bookkeeping: piercing sparks do
+		# this hundreds of times per second. The jump has proc coefficient 0:
+		# it deals damage but triggers no on-hit effects, or procs multiply.
 		if galv != null and enemy.health > 0.0:
-			var next := _nearest(enemy.global_position, galv.jump_range(weapon.data.conductor), {enemy.get_instance_id(): true})
-			if next != null: chain(enemy.global_position, next, damage * 0.5, 0, weapon)
+			var from := enemy.global_position
+			var next := _nearest(from, galv.jump_range(weapon.data.conductor), {enemy.get_instance_id(): true})
+			if next != null:
+				var to := next.global_position
+				_hit(next, weapon, damage * 0.5, true, from.direction_to(to), false)
+				add_bolt(PackedVector2Array([from, to]), BOLT_SECONDS, 1.0)
 	killed = enemy.health <= 0.0
 	if galv != null:
 		galv.on_spark_hit(spark.charge, killed)
 		if galv.sparks_split() and not spark.split:
+			# Teilung splits a spark once, also when Gewitterboden lets it pierce on.
+			spark.split = true
 			for side in [-1, 1]:
 				sparks.append({"at": spark.at, "base": spark.heading.rotated(side * 0.8), "heading": spark.heading.rotated(side * 0.8),
 					"turn": SPARK_TURN_SECONDS.x, "life": 0.6, "damage": damage * 0.5, "weapon": weapon, "charge": 0.0,
 					"trail": [spark.at, spark.at], "hit": spark.hit.duplicate(), "split": true, "proc": spark.proc})
-	while sparks.size() > MAX_SPARKS: sparks.pop_front()
 
 
 func _advance_spots(delta: float) -> void:
@@ -394,7 +434,7 @@ func _land_strike(strike: Dictionary) -> void:
 		var primary: bool = is_instance_valid(strike.target) and enemy == strike.target
 		struck[enemy.get_instance_id()] = true
 		_hit(enemy, weapon, strike.damage * (1.0 if primary else conductor.strike_splash), primary, Vector2.DOWN)
-	bolts.append({"points": PackedVector2Array([at + Vector2(0, -STRIKE_HEIGHT), at]), "life": 0.24, "duration": 0.24, "width": 1.8})
+	add_bolt(PackedVector2Array([at + Vector2(0, -STRIKE_HEIGHT), at]), 0.24, 1.8)
 	for chain_index in int(strike.chains):
 		var next := _nearest(at, galvanist().jump_range(conductor) if galvanist() != null else conductor.jump_range, struck)
 		if next == null: break
@@ -402,55 +442,150 @@ func _land_strike(strike: Dictionary) -> void:
 	queue_redraw()
 
 
+## Everything is drawn in a few batched commands: line segments share one
+## draw_multiline_colors per layer and width, circles are one textured disc
+## each (consecutive rects with one texture batch into a single draw call).
+## Separate polylines/circles cost one draw call each: about 300 per frame.
 func _draw() -> void:
-	for bolt in bolts:
-		var alpha: float = clampf(bolt.life / bolt.duration, 0.0, 1.0)
-		var points := _jagged(bolt.points)
-		draw_polyline(points, Color(SPARK_GLOW, 0.5 * alpha), 10.0 * bolt.width, true)
-		draw_polyline(points, Color(GLOW, 0.6 * alpha), 5.0 * bolt.width, true)
-		draw_polyline(points, Color(SPARK_CORE, alpha), 2.6 * bolt.width, true)
+	var discs: Array = []
+	if not bolts.is_empty(): _draw_bolts()
+	var rings := _Lines.new()
+	var thin := _Lines.new()
+	var strike_rings := _Lines.new()
 	for pulse in pulses:
 		var fade: float = clampf(pulse.life / PULSE_SECONDS, 0.0, 1.0)
-		draw_arc(pulse.at, pulse.radius * (1.1 - 0.3 * fade), 0.0, TAU, 40, Color(GLOW, 0.6 * fade), 4.0, true)
-		draw_arc(pulse.at, pulse.radius * (1.0 - 0.3 * fade), 0.0, TAU, 40, Color(CORE, 0.7 * fade), 1.5, true)
-	for orb in orbs:
-		var r: float = ORB_RADIUS * orb.scale
-		draw_circle(orb.at, r * 1.8, Color(GLOW, 0.3))
-		draw_circle(orb.at, r, Color(CORE, 0.9))
-		for spoke in 3:
-			var tip: Vector2 = orb.at + Vector2.from_angle(randf() * TAU) * r * randf_range(1.4, 2.2)
-			draw_line(orb.at, tip, Color(CORE, 0.8), 1.5, true)
+		rings.ring(pulse.at, pulse.radius * (1.1 - 0.3 * fade), 40, Color(GLOW, 0.6 * fade))
+		thin.ring(pulse.at, pulse.radius * (1.0 - 0.3 * fade), 40, Color(CORE, 0.7 * fade))
 	for strike in strikes:
 		var progress: float = 1.0 - strike.remaining / maxf(strike.warning, 0.001)
 		var radius: float = _live(strike.weapon).data.conductor.strike_radius if _live(strike.weapon) != null else 60.0
-		draw_arc(strike.at, radius * lerpf(1.6, 1.0, progress), 0.0, TAU, 32, Color(WARNING, 0.35 + 0.5 * progress), 3.0, true)
-		draw_circle(strike.at, 6.0 + 6.0 * progress, Color(CORE, 0.5 + 0.5 * progress))
+		strike_rings.ring(strike.at, radius * lerpf(1.6, 1.0, progress), 32, Color(WARNING, 0.35 + 0.5 * progress))
+		discs.append([strike.at, 6.0 + 6.0 * progress, Color(CORE, 0.5 + 0.5 * progress)])
+	for orb in orbs:
+		var r: float = ORB_RADIUS * orb.scale
+		discs.append([orb.at, r * 1.8, Color(GLOW, 0.3)])
+		discs.append([orb.at, r, Color(CORE, 0.9)])
+		for spoke in 3:
+			var tip: Vector2 = orb.at + Vector2.from_angle(randf() * TAU) * r * randf_range(1.4, 2.2)
+			thin.line(orb.at, tip, Color(CORE, 0.8))
+	rings.draw(self, 4.0, true)
+	strike_rings.draw(self, 3.0, true)
+	_draw_discs(self, discs)
+	thin.draw(self, 1.5, true)
+
+
+## Bolts grouped by width: wide soft glow without antialiasing, thin core with.
+func _draw_bolts() -> void:
+	var groups: Dictionary[float, Array] = {}
+	for bolt in bolts:
+		var width: float = bolt.width
+		if not groups.has(width): groups[width] = [_Lines.new(), _Lines.new(), _Lines.new()]
+		var layers: Array = groups[width]
+		var alpha: float = clampf(bolt.life / bolt.duration, 0.0, 1.0)
+		var points := _jagged(bolt.points)
+		layers[0].path(points, Color(SPARK_GLOW, 0.5 * alpha))
+		layers[1].path(points, Color(GLOW, 0.6 * alpha))
+		layers[2].path(points, Color(SPARK_CORE, alpha))
+	for width in groups:
+		groups[width][0].draw(self, 10.0 * width, false)
+	for width in groups:
+		groups[width][1].draw(self, 5.0 * width, false)
+	for width in groups:
+		groups[width][2].draw(self, 2.6 * width, true)
 
 
 func _draw_floor() -> void:
+	var discs: Array = []
+	var arcs := _Lines.new()
 	for spot in spots:
 		var alpha: float = clampf(spot.life / SPOT_SECONDS, 0.0, 1.0)
-		floor_layer.draw_circle(spot.at, SPOT_RADIUS, Color(GLOW, 0.18 * alpha))
-		floor_layer.draw_arc(spot.at, SPOT_RADIUS * randf_range(0.6, 0.95), 0.0, TAU, 12, Color(CORE, 0.45 * alpha), 1.5)
+		discs.append([spot.at, SPOT_RADIUS, Color(GLOW, 0.18 * alpha)])
+		arcs.ring(spot.at, SPOT_RADIUS * randf_range(0.6, 0.95), 12, Color(CORE, 0.45 * alpha))
 	for spark in sparks:
-		_draw_spark(spark.at, spark.heading, clampf(spark.life / 0.25, 0.35, 1.0))
+		discs.append([spark.at, 13.0, Color(SPARK_GLOW, 0.22 * clampf(spark.life / 0.25, 0.35, 1.0))])
+	_draw_discs(floor_layer, discs)
+	arcs.draw(floor_layer, 1.5, false)
+	if not sparks.is_empty(): _draw_sparks()
 
 
-## One crackling floor spark: soft glow, a bright streak behind it and a few
-## jagged twigs that flicker every frame, readable among many enemies.
-func _draw_spark(at: Vector2, heading: Vector2, strength: float) -> void:
-	floor_layer.draw_circle(at, 13.0, Color(SPARK_GLOW, 0.22 * strength))
-	var tail := at - heading * SPARK_STREAK
-	floor_layer.draw_line(tail, at, Color(SPARK_GLOW, 0.55 * strength), 6.0, true)
-	floor_layer.draw_line(at.lerp(tail, 0.6), at, Color(SPARK_CORE, 0.9 * strength), 2.2, true)
-	for twig in SPARK_TWIGS:
-		var direction := Vector2.from_angle(randf() * TAU)
-		var length := randf_range(SPARK_TWIG_LENGTH.x, SPARK_TWIG_LENGTH.y)
-		var kink := at + direction * length * 0.5 + direction.orthogonal() * randf_range(-5.0, 5.0)
-		var points := PackedVector2Array([at, kink, at + direction * length])
-		floor_layer.draw_polyline(points, Color(SPARK_GLOW, 0.5 * strength), 3.5, true)
-		floor_layer.draw_polyline(points, Color(SPARK_CORE, 0.95 * strength), 1.4, true)
-	floor_layer.draw_circle(at, 4.5, Color(SPARK_CORE, strength))
+## Crackling floor sparks: a bright streak behind each and a few jagged twigs
+## that flicker every frame, readable among many enemies. All sparks share
+## four batched line commands and one disc batch instead of about ten each.
+func _draw_sparks() -> void:
+	var tail_glow := _Lines.new()
+	var tail_core := _Lines.new()
+	var twig_glow := _Lines.new()
+	var twig_core := _Lines.new()
+	var cores: Array = []
+	for spark in sparks:
+		var at: Vector2 = spark.at
+		var heading: Vector2 = spark.heading
+		var strength := clampf(spark.life / 0.25, 0.35, 1.0)
+		var tail := at - heading * SPARK_STREAK
+		tail_glow.line(tail, at, Color(SPARK_GLOW, 0.55 * strength))
+		tail_core.line(at.lerp(tail, 0.6), at, Color(SPARK_CORE, 0.9 * strength))
+		for twig in SPARK_TWIGS:
+			var direction := Vector2.from_angle(randf() * TAU)
+			var length := randf_range(SPARK_TWIG_LENGTH.x, SPARK_TWIG_LENGTH.y)
+			var kink := at + direction * length * 0.5 + direction.orthogonal() * randf_range(-5.0, 5.0)
+			twig_glow.line(at, kink, Color(SPARK_GLOW, 0.5 * strength))
+			twig_glow.line(kink, at + direction * length, Color(SPARK_GLOW, 0.5 * strength))
+			twig_core.line(at, kink, Color(SPARK_CORE, 0.95 * strength))
+			twig_core.line(kink, at + direction * length, Color(SPARK_CORE, 0.95 * strength))
+		cores.append([at, 4.5, Color(SPARK_CORE, strength)])
+	tail_glow.draw(floor_layer, 6.0, false)
+	twig_glow.draw(floor_layer, 3.5, false)
+	tail_core.draw(floor_layer, 2.2, true)
+	twig_core.draw(floor_layer, 1.4, true)
+	_draw_discs(floor_layer, cores)
+
+
+## [at, radius, color] entries as textured discs; one texture, so they batch.
+static func _draw_discs(canvas: CanvasItem, discs: Array) -> void:
+	if discs.is_empty(): return
+	var texture := _disc_texture()
+	for disc: Array in discs:
+		var radius: float = disc[1]
+		canvas.draw_texture_rect(texture, Rect2(disc[0] - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, disc[2])
+
+
+## White disc with a one-texel soft edge, scaled to any radius.
+static var _disc: ImageTexture
+static func _disc_texture() -> ImageTexture:
+	if _disc == null:
+		const SIZE := 64
+		var image := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		var center := Vector2(SIZE, SIZE) * 0.5
+		for y in SIZE:
+			for x in SIZE:
+				var edge := clampf(SIZE * 0.5 - Vector2(x + 0.5, y + 0.5).distance_to(center), 0.0, 1.0)
+				image.set_pixel(x, y, Color(1, 1, 1, edge))
+		_disc = ImageTexture.create_from_image(image)
+	return _disc
+
+
+## Segment list for one draw_multiline_colors call.
+class _Lines:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+
+	func line(from: Vector2, to: Vector2, color: Color) -> void:
+		points.append(from)
+		points.append(to)
+		colors.append(color)
+
+	func path(polyline: PackedVector2Array, color: Color) -> void:
+		for index in polyline.size() - 1: line(polyline[index], polyline[index + 1], color)
+
+	func ring(at: Vector2, radius: float, segments: int, color: Color) -> void:
+		var previous := at + Vector2(radius, 0.0)
+		for step in range(1, segments + 1):
+			var next := at + Vector2.from_angle(TAU * step / segments) * radius
+			line(previous, next, color)
+			previous = next
+
+	func draw(canvas: CanvasItem, width: float, antialiased: bool) -> void:
+		if not points.is_empty(): canvas.draw_multiline_colors(points, colors, width, antialiased)
 
 
 ## Crackling path: every segment gets fresh sideways offsets each frame.

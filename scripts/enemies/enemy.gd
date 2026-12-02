@@ -516,8 +516,10 @@ func overtime_defense_factor() -> float:
 
 ## Knockback, pulls and shoves: scaled by resistance and kept inside the arena walls.
 func apply_push(offset: Vector2) -> void:
-	global_position += offset * (1.0 - clampf(data.knockback_resistance, 0.0, 1.0))
-	confine_to_arena()
+	var destination := global_position + offset * (1.0 - clampf(data.knockback_resistance, 0.0, 1.0))
+	if target != null and target.arena != null:
+		destination = target.arena.clamp_enemy(destination, data.radius)
+	global_position = destination
 
 
 func confine_to_arena() -> void:
@@ -693,7 +695,7 @@ func has_bleeding() -> bool:
 	return bleed_stacks > 0 or affix_effects.pending.has("bleed")
 
 
-func take_damage(amount: float, weapon: WeaponData = null, critical: bool = false, proc_id: StringName = &"", additions: Array[Dictionary] = [], incoming_direction: Vector2 = Vector2.ZERO) -> float:
+func take_damage(amount: float, weapon: WeaponData = null, critical: bool = false, proc_id: StringName = &"", additions: Array[Dictionary] = [], incoming_direction: Vector2 = Vector2.ZERO, emit_hit: bool = true) -> float:
 	if health <= 0.0:
 		return 0.0
 	if not is_targetable():
@@ -778,7 +780,8 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 			chill_time = maxf(chill_time, WeaponAffixes.by_id(kind).slow_duration)
 			affix_effects.ice_power = maxf(affix_effects.ice_power, float(addition.damage))
 	_register_hit_reaction(applied, critical, amount <= 0 or proc_id != &"", incoming_direction)
-	if weapon != null:
+	# emit_hit = false: a derived hit (proc coefficient 0) that triggers no item/relic on-hit effects.
+	if weapon != null and emit_hit:
 		weapon_hit.emit(self, applied * normal_share, weapon, critical)
 	# A synchronous on-hit effect can kill this enemy in a nested damage call.
 	if death_resolved:

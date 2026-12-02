@@ -18,6 +18,7 @@ func _run() -> void:
 	game.wave.active = false
 	paused = true
 	var batch: ElementImpactBatch = game.element_impacts
+	_check_merge_selection(batch)
 	game.items.effect_context.cooldowns["enchantment_electric"] = 100.0
 	check(batch.get_index() < game.get_node("Enemies").get_index(), "stains cover enemy warnings")
 	check(batch.burst_layer.get_index() > game.get_node("Enemies").get_index() and batch.burst_layer.get_index() < game.get_node("EnemyProjectiles").get_index(), "bursts cover hostile projectiles or sit below enemy bodies")
@@ -102,5 +103,30 @@ func _enemy(at: Vector2) -> Enemy:
 	enemy.max_health = 10000
 	enemy.set_physics_process(false)
 	return enemy
+
+
+func _check_merge_selection(batch: ElementImpactBatch) -> void:
+	batch.clear()
+	# Both ice hits are close to zero but far enough apart to have distinct splats.
+	batch.emit_impact(&"ice", Vector2(18, 3), Vector2.UP, 20)
+	batch.emit_impact(&"ice", Vector2(-18, -3), Vector2.UP, 25)
+	batch.emit_impact(&"fire", Vector2.ZERO, Vector2.UP, 30)
+	batch.emit_impact(&"ice", Vector2.ZERO, Vector2.UP, 30, true)
+	batch.emit_impact(&"ice", Vector2.ZERO, Vector2.UP, 50)
+	check(batch.events.size() == 4 and batch.events[0].radius == 20 and batch.events[1].radius == 50,
+		"merge must choose the newest matching element and area across cell boundaries")
+	batch._physics_process(ElementImpactBatch.MERGE_SECONDS)
+	batch.emit_impact(&"ice", Vector2.ZERO, Vector2.UP, 60)
+	check(batch.events.size() == 4 and batch.events[1].radius == 60, "merge window closed at its inclusive endpoint")
+	batch._physics_process(0.001)
+	batch.emit_impact(&"ice", Vector2.ZERO, Vector2.UP, 70)
+	batch.emit_impact(&"ice", Vector2(ElementImpactBatch.MERGE_DISTANCE, 0), Vector2.UP, 80)
+	check(batch.events.size() == 6, "expired or exactly-on-radius impact merged")
+	batch.clear()
+	for i in ElementImpactBatch.MAX_EVENTS + 1:
+		batch.emit_impact(&"ice", Vector2(i * 80, 0), Vector2.UP, 20)
+	batch.emit_impact(&"ice", Vector2.ZERO, Vector2.UP, 40)
+	check(batch.events.back().at == Vector2.ZERO, "new impact merged with an evicted splat")
+	batch.clear()
 
 

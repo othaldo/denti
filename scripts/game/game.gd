@@ -853,10 +853,14 @@ func _show_item_feedback(message: String, at: Vector2, color: Color) -> void:
 
 func _show_damage_number(at: Vector2, amount: float, player_hit: bool = false) -> void:
 	# Cosmetic budget only; damage, loot and important feedback are never dropped.
-	if not player_hit and $DamageNumbers.get_child_count() >= _damage_number_limit():
+	var numbers: DamageNumberBatch = $DamageNumbers
+	if not player_hit and numbers.stack(at, amount):
 		return
-	var number: DamageNumber = $DamageNumbers.acquire(DAMAGE_NUMBER_SCENE)
+	if not player_hit and numbers.get_child_count() >= _damage_number_limit():
+		return
+	var number: DamageNumber = numbers.acquire(DAMAGE_NUMBER_SCENE)
 	number.show_amount(at, amount, player_hit)
+	if not player_hit: numbers.open_stack(number, at, amount)
 
 
 ## Spielertreffer und Itemmeldungen bleiben sichtbar; die Einstellung begrenzt

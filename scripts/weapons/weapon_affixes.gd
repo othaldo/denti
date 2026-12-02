@@ -17,11 +17,14 @@ const ALL: Array[WeaponAffixData] = [
 ]
 
 
+static var _by_id: Dictionary[StringName, WeaponAffixData] = {}
+
+
 static func by_id(id: StringName) -> WeaponAffixData:
-	for affix in ALL:
-		if affix.id == id:
-			return affix
-	return null
+	if _by_id.is_empty():
+		for affix in ALL:
+			_by_id[affix.id] = affix
+	return _by_id.get(id)
 
 
 static func element(values: Array[Dictionary]) -> StringName:
@@ -235,9 +238,11 @@ static func damage_for(value: float, data: WeaponData, stats: PlayerStats = null
 static func packets(values: Array[Dictionary], data: WeaponData, stats: PlayerStats, factor: float = 1.0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for affix in values:
-		if by_id(StringName(affix.id)).stat_key != &"" or by_id(StringName(affix.id)).effect_kind != "damage":
+		var definition := by_id(StringName(affix.id))
+		if definition.stat_key != &"" or definition.effect_kind != "damage":
 			continue
-		result.append({"id": str(affix.id), "damage": effect_damage(float(affix.damage), StringName(affix.id), data, stats) * factor})
+		var scaled := damage_for(float(affix.damage), data, stats)
+		result.append({"id": str(affix.id), "damage": scaled * definition.damage_factor * factor})
 	return result
 
 

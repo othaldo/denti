@@ -156,7 +156,7 @@ func on_dash_ended(start: Vector2, end: Vector2) -> void:
 		for enemy in player.enemies_on_segment(start, end, WAVE_RADIUS):
 			if enemy != null and enemy.health > 0.0 and enemy.is_targetable():
 				enemy.take_damage(player.stats.scale_damage(damage * 1.5), null, false, &"class_galvanist_discharge")
-		field.bolts.append({"points": PackedVector2Array([start, end]), "life": 0.3, "duration": 0.3, "width": 2.2})
+		field.add_bolt(PackedVector2Array([start, end]), 0.3, 2.2)
 	flash(end, DISCHARGE_RADIUS, CHARGE_COLOR)
 	charge = 0.0
 	full_time = 0.0

@@ -43,6 +43,9 @@ var unlock_all_button: Button
 var wave_button: Button
 var status: Label
 var stats: Dictionary = {}
+var talent_rows: VBoxContainer
+## Enchantment chosen per equipped weapon row, kept across refreshes.
+var enchant_choice: Dictionary = {}
 
 
 func _ready() -> void:
@@ -180,6 +183,13 @@ func _build_ui() -> void:
 		grid.add_child(label)
 		stats[field[0]] = _spin(grid, field[2], field[3], field[4], 0)
 	_button(stat_tab, "Übernehmen", _apply_stats)
+	var talent_tab := _tab(tabs, "Talente")
+	row = HBoxContainer.new()
+	talent_tab.add_child(row)
+	_button(row, "Alle max", func() -> void: _talent_result(controls.max_talents(), "Alle Talente ausgebaut"))
+	_button(row, "Zurücksetzen", func() -> void: _talent_result(controls.reset_talents(), "Talente zurückgesetzt"))
+	talent_rows = VBoxContainer.new()
+	talent_tab.add_child(talent_rows)
 	var relic_tab := _tab(tabs, "Relikte")
 	for relic in RelicCatalog.CATALOG:
 		row = HBoxContainer.new()
@@ -314,8 +324,10 @@ func refresh() -> void:
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		var spin := _spin(row, 1, 4, 1, equipped[index].tier)
-		spin.value_changed.connect(func(value: float) -> void: controls.set_weapon_tier(index, int(value)))
+		spin.value_changed.connect(func(value: float) -> void: controls.set_weapon_tier(index, int(value)); call_deferred("refresh"))
 		_button(row, "Entfernen", func() -> void: controls.remove_weapon(index); call_deferred("refresh"))
+		_enchant_row(equipped[index], index)
+	_refresh_talents()
 	for child in owned_rows.get_children():
 		child.free()
 	for item in BuildPresentation.item_entries(game.items):
@@ -329,6 +341,95 @@ func refresh() -> void:
 	_refresh_item_detail()
 	wave_button.disabled = equipped.is_empty()
 	wave_button.tooltip_text = "Waffe auswählen" if equipped.is_empty() else ""
+
+
+## Verzaubern and Aufsteigen for one equipped weapon, free and instant.
+func _enchant_row(weapon: WeaponInstance, index: int) -> void:
+	var row := HBoxContainer.new()
+	equipped_rows.add_child(row)
+	var current := _label(_enchant_summary(weapon))
+	current.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	current.add_theme_color_override("font_color", DentiUIStyle.MUTED)
+	current.clip_text = true
+	row.add_child(current)
+	var choice := OptionButton.new()
+	choice.fit_to_longest_item = false
+	choice.custom_minimum_size.x = 170
+	DentiUIStyle.style_button(choice, false, true)
+	var ids: Array[StringName] = []
+	for affix in WeaponAffixes.ALL:
+		if not affix.selectable and WeaponAffixes.find(weapon.affixes, affix.id) < 0: continue
+		ids.append(affix.id)
+		choice.add_item(affix.display_name)
+	var uid := weapon.instance_uid
+	var chosen: StringName = enchant_choice.get(uid, ids[0] if not ids.is_empty() else &"")
+	if ids.has(chosen): choice.select(ids.find(chosen))
+	choice.item_selected.connect(func(selected: int) -> void: enchant_choice[uid] = ids[selected])
+	row.add_child(choice)
+	var selected := func() -> StringName: return ids[choice.selected] if choice.selected >= 0 else &""
+	_button(row, "−", func() -> void: _enchant_result(controls.enchant_weapon(index, selected.call(), -1), uid, selected.call()))
+	_button(row, "+", func() -> void: _enchant_result(controls.enchant_weapon(index, selected.call(), 1), uid, selected.call()))
+	_button(row, "Max", func() -> void: _enchant_result(controls.enchant_weapon(index, selected.call(), WeaponUpgrades.LEVEL_LIMIT), uid, selected.call(), true))
+	_button(row, "Mk +", func() -> void: _enchant_result(controls.ascend_weapon(index), uid, &""))
+	_button(row, "Leeren", func() -> void: controls.clear_enchantments(index); status.text = "Verzauberungen entfernt"; refresh())
+
+
+func _enchant_summary(weapon: WeaponInstance) -> String:
+	var parts: Array[String] = []
+	var mk := WeaponAscension.level(weapon.data)
+	if mk > 0: parts.append("Mk +%d" % mk)
+	for entry in weapon.affixes:
+		var definition := WeaponAffixes.by_id(StringName(entry.id))
+		if definition != null: parts.append("%s %d/%d" % [definition.display_name, WeaponUpgrades.level(entry), WeaponUpgrades.max_level(weapon.data)])
+	return "    " + (" · ".join(parts) if not parts.is_empty() else "keine Verzauberung")
+
+
+func _enchant_result(reason: String, uid: String, id: StringName, to_max: bool = false) -> void:
+	if id != &"": enchant_choice[uid] = id
+	# "Max" stops at the cap; that reason is the expected end, not an error.
+	status.text = reason if not reason.is_empty() and not (to_max and reason.begins_with("Bereits")) else "Waffe aufgewertet"
+	refresh()
+
+
+func _refresh_talents() -> void:
+	for child in talent_rows.get_children():
+		child.free()
+	var tree := controls.talent_tree()
+	if tree == null:
+		talent_rows.add_child(_label("Klasse ohne Talente"))
+		return
+	var ranks: Dictionary = controls.game.talents.ranks
+	for branch in tree.branches.size():
+		var heading := _label("%s · %d" % [tree.branches[branch], tree.branch_points(ranks, branch)])
+		heading.add_theme_color_override("font_color", DentiUIStyle.GOLD)
+		talent_rows.add_child(heading)
+		for node in tree.nodes:
+			if node.branch != branch or node.is_attribute(): continue
+			var row := HBoxContainer.new()
+			talent_rows.add_child(row)
+			var icon := TextureRect.new()
+			icon.custom_minimum_size = Vector2(28, 28)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.texture = DentiUIIcons.talent(node.icon_index)
+			row.add_child(icon)
+			var rank := int(ranks.get(str(node.id), 0))
+			var name_label := _label("%s  %d/%d" % [node.display_name, rank, node.max_ranks])
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_label.tooltip_text = DentiAttributes.resolve_text(node.description)
+			name_label.mouse_filter = Control.MOUSE_FILTER_STOP
+			if rank == 0: name_label.add_theme_color_override("font_color", DentiUIStyle.MUTED)
+			row.add_child(name_label)
+			var id := node.id
+			var top := node.max_ranks
+			_button(row, "−", func() -> void: _talent_result(controls.set_talent_rank(id, rank - 1), ""))
+			_button(row, "+", func() -> void: _talent_result(controls.set_talent_rank(id, rank + 1), ""))
+			_button(row, "Max", func() -> void: _talent_result(controls.set_talent_rank(id, top), ""))
+
+
+func _talent_result(reason: String, done: String) -> void:
+	status.text = reason if not reason.is_empty() else done
+	refresh()
 
 
 func _refresh_weapon_button() -> void:

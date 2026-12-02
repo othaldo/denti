@@ -125,6 +125,17 @@ func _sparks() -> void:
 	check(target.health < target.max_health, "no spark reached an enemy right in front")
 	for index in 80: field.spawn_sparks(player.global_position, Vector2.RIGHT, 1, 1.0, weapon)
 	check(field.sparks.size() <= LightningField.MAX_SPARKS, "spark cap exceeded")
+	# Proc coefficient: the follow-up jump deals damage but fires no on-hit signal.
+	await _clear()
+	weapon = _weapon(&"ion_brush")
+	var first := _enemy(Vector2(200, 0))
+	var second := _enemy(Vector2(240, 0))
+	var procs: Array[Enemy] = []
+	for enemy in [first, second]: enemy.weapon_hit.connect(func(hit: Enemy, _amount: float, _data: WeaponData, _critical: bool) -> void: procs.append(hit))
+	field.spawn_sparks(first.global_position, Vector2.RIGHT, 1, 1.0, weapon)
+	field._spark_hit(field.sparks[-1], first, galv, false)
+	check(second.health < second.max_health, "spark did not jump on to the nearest enemy")
+	check(procs.size() == 1 and procs[0] == first, "spark jump triggered on-hit effects: %d" % procs.size())
 
 func _arc_and_strike() -> void:
 	await _clear()
@@ -140,6 +151,10 @@ func _arc_and_strike() -> void:
 	var weak := _enemy(Vector2(80, 0), 500.0)
 	var strong := _enemy(Vector2(260, 0), 9000.0)
 	var bystander := _enemy(Vector2(380, 0), 9000.0)
+	# Search cells in the opposite order from spawn order.
+	bystander.global_position = player.global_position - Vector2(220, 0)
+	check(field.strongest(player.global_position, 420) == strong, "equal-health targets changed spawn priority")
+	bystander.global_position = player.global_position + Vector2(380, 0)
 	field.fire(weapon, [weak], 50.0, false)
 	check(strong.health == strong.max_health, "strike landed before its warning")
 	field._advance_strikes(weapon.data.conductor.strike_warning + 0.01)

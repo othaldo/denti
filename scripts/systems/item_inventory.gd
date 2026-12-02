@@ -31,7 +31,7 @@ const KILL_STACK_CAP := 15.0
 @onready var relics: RelicInventory = get_node("../Relics")
 
 var inventory_data := ItemInventoryData.new()
-var effect_context := ItemEffectContext.new()
+var effect_context := ItemEffectContext.new(inventory_data)
 var owned: Dictionary:
 	get: return inventory_data.owned
 	set(value): inventory_data.owned = value
@@ -54,6 +54,7 @@ var sugar_rush_time: float = 0.0
 var sugar_crash_time: float = 0.0
 var dodge_guard_progress: int = 0
 var tally_kills: int = 0
+var _synergies: SynergyItems
 var first_hit_guarded: bool = false
 ## Optional meta-unlock filter `func(id: StringName) -> bool` for item offers.
 var item_available: Callable
@@ -63,7 +64,6 @@ var cached_pickup_range: float = Loot.MAGNET_DISTANCE
 func _ready() -> void:
 	effect_context.player = player
 	effect_context.relics = relics
-	effect_context.inventory_data = inventory_data
 	effect_context.feedback.connect(feedback.emit)
 	effect_context.enchantment_support.connect(enchantment_support.emit)
 	effect_context.line_requested.connect(_line)
@@ -367,8 +367,8 @@ func modify_damage(enemy: Enemy, weapon: WeaponData, base: float) -> float:
 	bonus += player.class_combat.damage_bonus(enemy, weapon)
 	bonus += player.module_damage_bonus(enemy, weapon)
 	bonus += relics.weapon_damage_bonus(enemy)
-	var synergies := get_node_or_null("../Synergies") as SynergyItems
-	if synergies != null: bonus += synergies.weapon_damage_bonus()
+	if not is_instance_valid(_synergies): _synergies = get_node_or_null(^"../Synergies") as SynergyItems
+	if _synergies != null: bonus += _synergies.weapon_damage_bonus()
 	if enemy.data.is_boss:
 		bonus += power(&"boss_bonus") * 100.0
 	if enemy.data.is_boss or enemy.data.is_elite:
@@ -547,12 +547,13 @@ func restore(saved: Dictionary) -> void:
 
 func _rebuild_powers() -> void:
 	inventory_data.rebuild_powers()
+	effect_context.refresh_powers()
 	cached_pickup_range = Loot.MAGNET_DISTANCE + power(&"magnet")
 	if is_instance_valid(player) and is_instance_valid(player.stats): player.stats.extra_dash_charges = roundi(power(&"dash_charge"))
 
 
 func power(effect_kind: StringName) -> float:
-	return float(powers.get(effect_kind, 0.0)) + float(effect_context.extra_powers.get(str(effect_kind), 0.0))
+	return float(effect_context.combat_powers.get(effect_kind, 0.0))
 
 
 func ready_proc(effect_kind: StringName, wait: float) -> bool:

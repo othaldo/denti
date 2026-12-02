@@ -80,10 +80,14 @@ static func by_family(weapons: Array[WeaponData]) -> Array[WeaponData]:
 	return result
 
 
+static var _by_id: Dictionary[StringName, WeaponData] = {}
+
+
 static func by_id(id: StringName) -> WeaponData:
-	for weapon in CLASS_WEAPONS:
-		if weapon.id == id: return weapon
-	for weapon in ALL:
-		if weapon.id == id:
-			return weapon
+	if _by_id.is_empty():
+		for weapon in ALL:
+			_by_id[weapon.id] = weapon
+		for weapon in CLASS_WEAPONS:
+			_by_id[weapon.id] = weapon
+	if _by_id.has(id): return _by_id[id]
 	return WeaponEvolutions.weapon_by_id(id)

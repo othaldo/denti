@@ -20,6 +20,11 @@ func _run() -> void:
 	menu.controls.add_item(&"fluoride_gel", 3)
 	menu.controls.add_item(&"conductive_varnish", 2)
 	menu.controls.set_coins(500)
+	menu.controls.set_class(&"galvanist")
+	menu.controls.add_weapon(&"ion_brush", 4)
+	menu.controls.enchant_weapon(menu.controls.game.player.loadout.equipped().size() - 1, &"leech", 3)
+	menu.controls.ascend_weapon(menu.controls.game.player.loadout.equipped().size() - 1)
+	print("talents: ", menu.controls.max_talents(), " ranks ", menu.controls.game.talents.ranks.size(), " level ", menu.controls.game.level)
 	menu.open_menu()
 	var tabs: TabContainer = menu.root_control.get_child(1).get_child(0).get_child(1)
 	for tab in tabs.get_tab_count():

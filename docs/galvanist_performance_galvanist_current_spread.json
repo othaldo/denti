@@ -1,0 +1,32 @@
+{
+	"adapter": "NVIDIA GeForce RTX 4070",
+	"label": "galvanist_current_spread",
+	"renderer": "gl_compatibility",
+	"samples": [
+		{
+			"damage_per_second": 1255.49485273537,
+			"draw_calls_mean": 170.260525218841,
+			"enemies": 160,
+			"frame_ms_max": 10.511,
+			"frame_ms_mean": 3.33627469779075,
+			"frame_ms_p95": 4.057,
+			"frames": 2399,
+			"peak": {
+				"bolts": 40,
+				"sparks": 48,
+				"spots": 0
+			},
+			"physics_ms_mean": 2.35216506877872,
+			"process_ms_mean": 5.49734180908695,
+			"scenario": "galvanist_spark_build"
+		},
+		{
+			"bolts": 33,
+			"orbs": 0,
+			"pulses": 0,
+			"scenario": "lightning_state_end",
+			"sparks": 48,
+			"spots": 0
+		}
+	]
+}

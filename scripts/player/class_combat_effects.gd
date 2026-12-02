@@ -34,7 +34,7 @@ func _eligible(weapon: WeaponData) -> bool:
 
 func damage_bonus(_enemy: Enemy, weapon: WeaponData) -> float:
 	var bonus := toolkit_bonus(weapon)
-	if _eligible(weapon) and opener_time > 0: bonus += rules().opener_bonus + power("opener_bonus")
+	if opener_time > 0 and _eligible(weapon): bonus += rules().opener_bonus + power("opener_bonus")
 	return bonus
 
 ## Good Old Molar's loadout talents, read from the equipped weapons:
@@ -64,7 +64,7 @@ func toolkit_bonus(weapon: WeaponData) -> float:
 	return bonus
 
 func after_hit(effects: ItemEffectContext, _enemy: Enemy, weapon: WeaponData, _tier: int, dealt: float) -> void:
-	if dealt <= 0 or not _eligible(weapon) or opener_time <= 0: return
+	if dealt <= 0 or opener_time <= 0 or not _eligible(weapon): return
 	opener_time = 0
 	effects.enchantment_support.emit(&"class_openers", 1)
 

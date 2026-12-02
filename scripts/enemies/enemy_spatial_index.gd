@@ -114,7 +114,7 @@ func _remove_from_cell(enemy: Enemy, cell: Vector2i) -> void:
 func _cell(at: Vector2) -> Vector2i:
 	return Vector2i(floori(at.x / CELL_SIZE), floori(at.y / CELL_SIZE))
 
-func in_circle(at: Vector2, radius: float, include_radius: bool = true) -> Array[Enemy]:
+func in_circle(at: Vector2, radius: float, include_radius: bool = true, ordered: bool = true) -> Array[Enemy]:
 	var padding := radius + (maximum_radius if include_radius else 0.0)
 	var bounds := global_transform.affine_inverse() * Rect2(at - Vector2.ONE * padding, Vector2.ONE * padding * 2.0)
 	var first := _cell(bounds.position)
@@ -126,12 +126,10 @@ func in_circle(at: Vector2, radius: float, include_radius: bool = true) -> Array
 			if not cells.has(cell):
 				continue
 			for enemy: Enemy in cells[cell]:
-				if not enemy.is_targetable():
-					continue
 				var reach := radius + (enemy.data.radius if include_radius else 0.0)
-				if at.distance_squared_to(enemy.global_position) <= reach * reach:
+				if at.distance_squared_to(enemy.global_position) <= reach * reach and enemy.is_targetable():
 					result.append(enemy)
-	_sort(result)
+	if ordered: _sort(result)
 	return result
 
 func along_segment(start: Vector2, end: Vector2, radius: float, ordered: bool = true, excluded_ids: Array[int] = []) -> Array[Enemy]:
@@ -157,7 +155,8 @@ func along_segment(start: Vector2, end: Vector2, radius: float, ordered: bool = 
 		_sort(result)
 	return result
 
-func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: Enemy = null, distance_origin: Vector2 = Vector2.INF) -> Enemy:
+## `excluded_ids` (instance id -> anything) skips several enemies at once.
+func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: Enemy = null, distance_origin: Vector2 = Vector2.INF, excluded_ids: Dictionary = {}) -> Enemy:
 	var padding := radius + (maximum_radius if include_radius else 0.0)
 	var bounds := Rect2(at - Vector2.ONE * padding, Vector2.ONE * padding * 2.0)
 	var local_bounds := global_transform.affine_inverse() * bounds
@@ -172,16 +171,15 @@ func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: 
 			if not cells.has(cell):
 				continue
 			for enemy: Enemy in cells[cell]:
-				if enemy == excluded or not enemy.is_targetable():
-					continue
 				var position_world := enemy.global_position
 				var reach := radius + (enemy.data.radius if include_radius else 0.0)
-				if at.distance_squared_to(position_world) > reach * reach:
-					continue
-				var distance := origin.distance_squared_to(position_world)
-				if distance < best or (distance == best and best_enemy != null and enemy.spatial_order < best_enemy.spatial_order):
-					best = distance
-					best_enemy = enemy
+				var range_squared := at.distance_squared_to(position_world)
+				if range_squared > reach * reach: continue
+				var distance := range_squared if distance_origin == Vector2.INF else origin.distance_squared_to(position_world)
+				if distance > best or (distance == best and best_enemy != null and enemy.spatial_order >= best_enemy.spatial_order): continue
+				if enemy == excluded or excluded_ids.has(enemy.get_instance_id()) or not enemy.is_targetable(): continue
+				best = distance
+				best_enemy = enemy
 	return best_enemy
 
 func _sort(enemies: Array[Enemy]) -> void:

@@ -254,7 +254,7 @@ func _tesla(enemy: Enemy, amount: float) -> void:
 	if target == null: return
 	var at := target.global_position
 	target.take_damage(minf(amount * TESLA_SHARE, TESLA_CAP), null, false, &"tesla_coil")
-	field.bolts.append({"points": PackedVector2Array([at + Vector2(0, -LightningField.STRIKE_HEIGHT), at]), "life": 0.24, "duration": 0.24, "width": 1.6})
+	field.add_bolt(PackedVector2Array([at + Vector2(0, -LightningField.STRIKE_HEIGHT), at]), 0.24, 1.6)
 
 
 func _brace(enemy: Enemy, amount: float, weapon: WeaponData) -> void:

@@ -64,6 +64,7 @@ var molar_skills: MolarSkills
 var assassin_skills: AssassinSkills
 ## Verb/skill modules of the other classes; each acts only for its own class.
 var skill_modules: Array[ClassSkillModule] = []
+var _modules_by_class: Dictionary[StringName, ClassSkillModule] = {}
 var dash_origin := Vector2.ZERO
 
 
@@ -107,6 +108,7 @@ func _ready() -> void:
 		module.player = self
 		add_child(module)
 		skill_modules.append(module)
+		_modules_by_class[module.class_id()] = module
 		dash.started.connect(module.on_dash_started)
 		stats.shield_blocked.connect(module.on_shield_blocked)
 	stats.changed.connect(dash.clamp_charge)
@@ -219,7 +221,8 @@ func reset_skill_modules() -> void:
 	for module in skill_modules: module.reset_wave()
 
 func notify_weapon_hit(enemy: Enemy, weapon: WeaponData, dealt: float) -> void:
-	for module in skill_modules: module.on_weapon_hit(enemy, weapon, dealt)
+	var module := skill_module(stats.class_data.id) if stats != null and stats.class_data != null else null
+	if module != null: module.on_weapon_hit(enemy, weapon, dealt)
 
 func notify_enemy_died(enemy: Enemy, _amount: float = 0.0) -> void:
 	for module in skill_modules: module.on_enemy_died(enemy)
@@ -238,9 +241,8 @@ func module_interval_factor(weapon: WeaponInstance) -> float:
 	return factor
 
 func module_damage_bonus(enemy: Enemy, weapon: WeaponData) -> float:
-	var total := 0.0
-	for module in skill_modules: total += module.damage_bonus(enemy, weapon)
-	return total
+	var module := skill_module(stats.class_data.id) if stats != null and stats.class_data != null else null
+	return module.damage_bonus(enemy, weapon) if module != null else 0.0
 
 func module_pickup_factor() -> float:
 	var factor := 1.0
@@ -248,9 +250,7 @@ func module_pickup_factor() -> float:
 	return factor
 
 func skill_module(id: StringName) -> ClassSkillModule:
-	for module in skill_modules:
-		if module.class_id() == id: return module
-	return null
+	return _modules_by_class.get(id)
 
 func save_skill_modules(enemy_indices: Dictionary = {}) -> Dictionary:
 	var result := {}

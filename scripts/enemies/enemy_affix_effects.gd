@@ -142,14 +142,8 @@ func draw_markers(enemy: Enemy) -> void:
 		enemy.draw_arc(Vector2.ZERO, enemy.data.radius + 3, -PI * 0.85, -PI * 0.15, 12, WeaponAffixes.by_id(&"poison").color, 2.5)
 	if depot.nerve_time > 0:
 		enemy.draw_line(Vector2(-5, enemy.data.radius + 3), Vector2(5, enemy.data.radius + 3), Color(0.7, 0.35, 1), 2.5)
-	var offset := 0
-	for definition in WeaponAffixes.ALL:
-		if enemy.data.affix_resistance(definition.id) > 0:
-			var center := Vector2(enemy.data.radius + 3, -enemy.data.radius + offset * 13)
-			var points := PackedVector2Array([center + Vector2(-5, -5), center + Vector2(5, -5), center + Vector2(5, 1), center + Vector2(0, 6), center + Vector2(-5, 1), center + Vector2(-5, -5)])
-			enemy.draw_colored_polygon(points, definition.color.darkened(0.3))
-			enemy.draw_polyline(points, definition.color, 1.5)
-			offset += 1
+	# No per-enemy resistance shields: they cluttered crowds and kept enemy
+	# sprites from batching (three draw calls per enemy).
 	var active_offset := 0
 	for definition in WeaponAffixes.ALL:
 		if pending.has(str(definition.id)):

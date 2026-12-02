@@ -9,7 +9,7 @@ const ALL: Array[ElementReactionData] = [
 
 
 static func after_hit(effects: ItemEffectContext, source: Enemy, weapon: WeaponData, affixes: Array[Dictionary]) -> void:
-	if source.health <= 0:
+	if source.health <= 0 or (affixes.is_empty() and weapon.wet_duration <= 0):
 		return
 	for reaction in ALL:
 		if float(effects.cooldowns.get(str(reaction.id), 0)) > 0:
@@ -17,8 +17,10 @@ static func after_hit(effects: ItemEffectContext, source: Enemy, weapon: WeaponD
 		var triggered := false
 		var prepared := true
 		for kind in reaction.elements:
-			triggered = triggered or WeaponAffixes.find(affixes, kind) >= 0 or (kind == &"wet" and weapon.wet_duration > 0)
-			prepared = prepared and _active(source, kind)
+			if not _active(source, kind):
+				prepared = false
+				break
+			triggered = triggered or (kind == &"wet" and weapon.wet_duration > 0) or WeaponAffixes.find(affixes, kind) >= 0
 		if not triggered or not prepared:
 			continue
 		# Use one accepted elemental hit, never accumulated DoT installments.

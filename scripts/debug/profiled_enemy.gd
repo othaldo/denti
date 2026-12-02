@@ -29,12 +29,12 @@ func _draw() -> void:
 	if measured:
 		diagnostics.record(&"drawing", started)
 
-func take_damage(amount: float, weapon: WeaponData = null, critical: bool = false, proc_id: StringName = &"", additions: Array[Dictionary] = [], incoming_direction: Vector2 = Vector2.ZERO) -> float:
+func take_damage(amount: float, weapon: WeaponData = null, critical: bool = false, proc_id: StringName = &"", additions: Array[Dictionary] = [], incoming_direction: Vector2 = Vector2.ZERO, emit_hit: bool = true) -> float:
 	if diagnostics.no_hits():
 		return 0.0
 	var measured := diagnostics.should_sample(Engine.is_in_physics_frame())
 	var started := Time.get_ticks_usec() if measured else 0
-	var dealt := super.take_damage(amount, weapon, critical, proc_id, additions, incoming_direction)
+	var dealt := super.take_damage(amount, weapon, critical, proc_id, additions, incoming_direction, emit_hit)
 	if measured:
 		diagnostics.record(&"hits", started)
 	return dealt

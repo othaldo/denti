@@ -12,6 +12,8 @@ const MAX_EVENTS := 96
 const MAX_BURSTS := 32
 const MERGE_SECONDS := 0.055
 const MERGE_DISTANCE := 22.0
+## Wider than the search diameter, so a hit looks in at most four cells.
+const CELL_SIZE := 64.0
 
 class BurstLayer extends Node2D:
 	var batch: ElementImpactBatch
@@ -21,6 +23,10 @@ class BurstLayer extends Node2D:
 var events: Array[Dictionary] = []
 var burst_layer: BurstLayer
 var serial := 0
+var _cells: Dictionary[Vector2i, Array] = {}
+## Per-hit lookups: the batch of the running arena and the profile per element.
+static var _found: ElementImpactBatch
+static var _profiles: Dictionary[StringName, ElementImpactProfile] = {}
 
 
 func _ready() -> void:
@@ -45,8 +51,12 @@ func _exit_tree() -> void:
 
 
 static func find(source: Node) -> ElementImpactBatch:
-	if source.get_parent() == null or source.get_parent().get_parent() == null: return null
-	return source.get_parent().get_parent().get_node_or_null("ElementImpacts") as ElementImpactBatch
+	var parent := source.get_parent()
+	var arena := parent.get_parent() if parent != null else null
+	if arena == null: return null
+	if is_instance_valid(_found) and _found.get_parent() == arena: return _found
+	_found = arena.get_node_or_null(^"ElementImpacts") as ElementImpactBatch
+	return _found
 
 
 static func emit_from(source: Node, element: StringName, at: Vector2, direction: Vector2, radius: float, area: bool = false) -> bool:
@@ -55,28 +65,57 @@ static func emit_from(source: Node, element: StringName, at: Vector2, direction:
 
 
 func emit_impact(element: StringName, at: Vector2, direction: Vector2, radius: float, area: bool = false) -> bool:
-	var profile: ElementImpactProfile
-	for candidate in PROFILES:
-		if candidate.element == element:
-			profile = candidate
-			break
+	if _profiles.is_empty():
+		for candidate in PROFILES: _profiles[candidate.element] = candidate
+	var profile: ElementImpactProfile = _profiles.get(element)
 	if profile == null or not at.is_finite() or not direction.is_finite() or not is_finite(radius): return false
 	radius = clampf(radius, 16.0, 240.0)
 	# Rapid fans, cones and bosses combine neighboring splashes without extending
 	# their life indefinitely. Damage always happens independently of this budget.
-	for index in range(events.size() - 1, -1, -1):
-		var event: Dictionary = events[index]
-		if float(event.age) > MERGE_SECONDS: break
-		if event.profile == profile and bool(event.area) == area and Vector2(event.at).distance_squared_to(at) < MERGE_DISTANCE * MERGE_DISTANCE:
-			event.radius = maxf(float(event.radius), radius)
-			return true
-	if events.size() >= MAX_EVENTS: events.remove_at(0)
+	var nearby := _merge_target(profile, at, area)
+	if not nearby.is_empty():
+		nearby.radius = maxf(float(nearby.radius), radius)
+		return true
+	if events.size() >= MAX_EVENTS: _remove_event(0)
 	serial += 1
-	events.append({"profile": profile, "at": at, "direction": direction.normalized() if not direction.is_zero_approx() else Vector2.RIGHT,
-		"radius": radius, "area": area, "age": 0.0, "phase": fmod(serial * 2.399963, TAU)})
+	var cell := Vector2i((at / CELL_SIZE).floor())
+	var event := {"profile": profile, "at": at, "direction": direction.normalized() if not direction.is_zero_approx() else Vector2.RIGHT,
+		"radius": radius, "area": area, "age": 0.0, "phase": fmod(serial * 2.399963, TAU), "serial": serial, "cell": cell}
+	events.append(event)
+	if not _cells.has(cell): _cells[cell] = []
+	_cells[cell].append(event)
 	set_physics_process(true)
 	_redraw()
 	return true
+
+
+func _merge_target(profile: ElementImpactProfile, at: Vector2, area: bool) -> Dictionary:
+	var margin := Vector2.ONE * MERGE_DISTANCE
+	var first := Vector2i(((at - margin) / CELL_SIZE).floor())
+	var last := Vector2i(((at + margin) / CELL_SIZE).floor())
+	var newest := -1
+	var best: Dictionary = {}
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var cell := Vector2i(x, y)
+			if not _cells.has(cell): continue
+			var bucket := _cells[cell]
+			for i in range(bucket.size() - 1, -1, -1):
+				var event: Dictionary = bucket[i]
+				if float(event.age) > MERGE_SECONDS or int(event.serial) <= newest: break
+				if event.profile == profile and bool(event.area) == area and at.distance_squared_to(event.at) < MERGE_DISTANCE * MERGE_DISTANCE:
+					newest = event.serial
+					best = event
+					break
+	return best
+
+
+func _remove_event(index: int) -> void:
+	var event := events[index]
+	var cell: Vector2i = event.cell
+	_cells[cell].erase(event)
+	if _cells[cell].is_empty(): _cells.erase(cell)
+	events.remove_at(index)
 
 
 func _physics_process(delta: float) -> void:
@@ -84,13 +123,14 @@ func _physics_process(delta: float) -> void:
 		var event: Dictionary = events[index]
 		event.age = float(event.age) + delta
 		var profile: ElementImpactProfile = event.profile
-		if float(event.age) >= maxf(profile.ground_duration, profile.burst_duration): events.remove_at(index)
+		if float(event.age) >= maxf(profile.ground_duration, profile.burst_duration): _remove_event(index)
 	set_physics_process(not events.is_empty())
 	_redraw()
 
 
 func clear() -> void:
 	events.clear()
+	_cells.clear()
 	set_physics_process(false)
 	_redraw()
 

@@ -197,10 +197,18 @@ func _group_d() -> void:
 	await _clear()
 	# Kompost: a lost summon may drop a mint leaf (certain with enough chance).
 	game.items.acquire(ItemCatalog.by_id(&"compost"))
+	var item_power: float = game.items.power(&"summon_mint")
 	game.items.effect_context.extra_powers = {"summon_mint": 1.0}
+	check(is_equal_approx(game.items.power(&"summon_mint"), item_power + 1.0), "talent and item powers did not stack")
+	var saved_items: Dictionary = game.items.save_data()
+	game.items.restore({})
+	check(is_equal_approx(game.items.effect_context.power(&"summon_mint"), 1.0), "removed item left stale on-hit power")
+	game.items.restore(saved_items)
+	check(is_equal_approx(game.items.effect_context.power(&"summon_mint"), item_power + 1.0), "restore lost stacked on-hit power")
 	synergies.on_summon_lost(game.player.global_position + Vector2(150, 0))
 	await process_frame
 	var dropped := loot.get_children().filter(func(drop: Node) -> bool: return drop is Loot and drop.kind == &"mint")
 	check(dropped.size() == 1, "Kompost dropped no mint leaf")
 	game.items.effect_context.extra_powers = {}
+	check(is_equal_approx(game.items.power(&"summon_mint"), item_power), "removed talent left stale on-hit power")
 	await _clear()

@@ -47,7 +47,8 @@ func _run() -> void:
 		return
 	cheats.add_weapon(&"toothpick_spear", 1)
 	menu.refresh()
-	var equipped_row: HBoxContainer = menu.equipped_rows.get_child(2)
+	# Row 0 is the root count; every weapon has its own row plus an enchant row.
+	var equipped_row: HBoxContainer = menu.equipped_rows.get_child(3)
 	var tier_input: SpinBox = equipped_row.get_child(1)
 	tier_input.value = 3
 	if game.player.loadout.equipped()[1].tier != 3:
@@ -58,6 +59,25 @@ func _run() -> void:
 	await process_frame
 	if game.player.loadout.equipped().size() != 1:
 		_fail("remove button did not update the loadout")
+		return
+	var enchanted: WeaponInstance = game.player.loadout.equipped()[0]
+	if not cheats.enchant_weapon(0, &"leech", 3).is_empty() or WeaponUpgrades.level(enchanted.affixes[WeaponAffixes.find(enchanted.affixes, &"leech")]) != 3:
+		_fail("enchanting did not add three ranks")
+		return
+	cheats.enchant_weapon(0, &"leech", -1)
+	if WeaponUpgrades.level(enchanted.affixes[WeaponAffixes.find(enchanted.affixes, &"leech")]) != 2 or not cheats.ascend_weapon(0).is_empty() or WeaponAscension.level(enchanted.data) != 1:
+		_fail("lowering an enchantment or ascending failed")
+		return
+	if not cheats.max_talents().is_empty() or game.talents.ranks.is_empty() or game.talents.spent > game.level - 1:
+		_fail("maxing talents left an invalid level")
+		return
+	game._save_run()
+	if game.session.load_run().is_empty():
+		_fail("a run with cheated talents and enchantments cannot be resumed")
+		return
+	cheats.clear_enchantments(0)
+	if not cheats.reset_talents().is_empty() or not game.talents.ranks.is_empty() or not enchanted.affixes.is_empty():
+		_fail("resetting talents or enchantments failed")
 		return
 	game.player.loadout.restore([{"id": "magic_toothbrush", "tier": 1}, {"id": "magic_toothbrush", "tier": 1}, {"id": "magic_toothbrush", "tier": 1}])
 	if cheats.add_weapon(&"magic_toothbrush", 1) or game.player.loadout.equipped()[0].tier != 1:

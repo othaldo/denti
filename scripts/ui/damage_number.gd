@@ -16,6 +16,8 @@ var render_line: TextLine
 var render_transform: Transform2D
 var render_alpha := 1.0
 var render_extent: Vector2
+## Enemy damage summed into this popup while it is young (DamageNumberBatch.stack).
+var stack_amount := 0.0
 
 
 func show_amount(at: Vector2, amount: float, player_hit: bool = false) -> void:

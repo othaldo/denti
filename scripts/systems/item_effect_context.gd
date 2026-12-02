@@ -13,11 +13,31 @@ var relics: RelicInventory
 var poison_build := PoisonBuildEffects.new()
 var inventory_data: ItemInventoryData
 var cooldowns: Dictionary = {}
-var extra_powers: Dictionary = {}
+var extra_powers: Dictionary = {}:
+	set(value):
+		extra_powers = value
+		refresh_powers()
+var combat_powers: Dictionary
+
+
+func _init(data: ItemInventoryData) -> void:
+	inventory_data = data
+	refresh_powers()
+
+
+## Items and talents change at build updates. Both hit paths read the same totals.
+func refresh_powers() -> void:
+	if extra_powers.is_empty():
+		combat_powers = inventory_data.powers
+		return
+	combat_powers = inventory_data.powers.duplicate()
+	for key in extra_powers:
+		var kind := StringName(key)
+		combat_powers[kind] = float(combat_powers.get(kind, 0.0)) + float(extra_powers[key])
 
 
 func power(kind: StringName) -> float:
-	return float(inventory_data.powers.get(kind, 0.0)) + float(extra_powers.get(str(kind), 0.0))
+	return float(combat_powers.get(kind, 0.0))
 
 
 func ready_proc(kind: StringName, wait: float) -> bool:
