@@ -388,9 +388,7 @@ func grant_shield(charges: int, cap: int = 5) -> void:
 
 func apply_upgrade(stat: StringName, amount: float) -> void:
 	if not _raw_values.has(str(stat)) or not is_finite(amount): return
-	var before_health := max_health
 	_raw_values[str(stat)] = _upgraded_raw(stat, amount)
-	# A capped max-HP purchase must not heal by its discarded raw contribution.
-	if stat == &"max_health": health = clampf(health + max_health - before_health, 1.0, max_health)
-	else: health = minf(health, max_health)
+	# More maximum health only lengthens the bar; it never heals.
+	health = minf(health, max_health)
 	changed.emit()

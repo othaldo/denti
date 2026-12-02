@@ -17,6 +17,7 @@ Lichtbogen, Einschlag, Statikfeld, Kugeln), `scripts/weapons/conductor_data.gd`
 - Die Ionenbürste schickt bei anderen Klassen zwei statt einem Funken, sonst wäre sie zu schwach.
 - Der Start-Leiter ist frei wählbar wie bei den übrigen Klassen, nicht fest der Pulpentester.
 - Funken, Kugeln und laufende Einschläge sind kurzlebig und werden nicht gespeichert; die Spannung schon.
+- Brausebatterie gedrosselt (03.12.2026): 17 statt 22 Grundschaden, Skalierung 0,85 statt 1,0. Im Hell-Run mit 4× Mk IV verdrängte sie alle anderen Leiter, weil der Galvanist in Bewegung nichts zahlt.
 
 Grundlage sind die [Klassen-Essenz](CLASS_ESSENCE.md) (Verb + Linse + Verzicht)
 und der [Talentbaum v3](TALENT_TREE_V3_PLAN.md) mit drei Ästen und je einem Skill

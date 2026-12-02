@@ -145,7 +145,7 @@ Gemeinsames Familienlimit: **12**.
 
 | Seltenheit | Item | Vollständiger Effekt | Basispreis |
 | --- | --- | --- | ---: |
-| Common | Fluoridgel | +15 Leben und Heilung. Zu Wellenbeginn +1 Schild. | 7 |
+| Common | Fluoridgel | +15 Leben. Zu Wellenbeginn +1 Schild. | 7 |
 | Uncommon | Fluoridmantel | +28 Leben, -3 % Bewegung. Wellenbeginn: +1 Schild. | 9 |
 | Rare | Fluoridpanzer | +30 Leben, -3 % Zahnflutsch. Wellenbeginn: +2 Schilde (gesamt max. 5). | 14 |
 | Legendary | Fluoridbastion | +35 Leben, -5 % Bewegung. Wellenbeginn: +2 Schilde (gesamt max. 5). | 22 |

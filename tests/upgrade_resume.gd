@@ -70,7 +70,8 @@ func _run() -> void:
 				if chosen.stat == &"crit_chance":
 					expected["crit_chance"] = minf(float(expected["crit_chance"]), 0.65)
 				elif chosen.stat == &"max_health":
-					expected["health"] = minf(float(before["health"]) + chosen.amount, float(expected["max_health"]))
+					# More maximum health never heals.
+					expected["health"] = float(before["health"])
 				choose_panel(game.choice_panel, 3)
 				_check_stats(game.player.stats.to_save_data(), expected, "fourth choice effect differs: " + label)
 				check(game.rewards.pending_levels == 0 and game.in_shop and game.shop_panel.visible, "fourth choice did not resolve before shop: " + label)

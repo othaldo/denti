@@ -89,9 +89,9 @@ func _test_stats() -> void:
 	check(stats.luck == 10 and stats.raw_stat(&"luck") == -20, "class minimum overwrote the raw penalty")
 	stats.health = 50
 	stats.apply_upgrade(&"max_health", 50)
-	check(stats.max_health == 120 and stats.health == 70, "capped HP purchase healed by the nominal amount")
+	check(stats.max_health == 120 and stats.health == 50, "capped HP purchase healed")
 	stats.apply_upgrade(&"max_health", 50)
-	check(stats.raw_stat(&"max_health") == 200 and stats.health == 70, "purchase at HP cap granted free healing")
+	check(stats.raw_stat(&"max_health") == 200 and stats.health == 50, "purchase at HP cap granted free healing")
 	stats.apply_upgrade(&"dash_recovery_bonus", 90)
 	check(stats.max_stamina() == 250 and not stats.upgrade_has_effect(&"dash_recovery_bonus", 90), "class stamina cap ignored")
 	var temporary := new_stats()

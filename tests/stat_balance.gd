@@ -41,6 +41,11 @@ func _test_scaling() -> void:
 			var option := upgrade.with_tier(tier)
 			check(option.stat == entry[1] and option.amount == entry[2][tier - 1], "level-up data uses old or oversized bonuses")
 			check(not option.effect_text().contains("Sekunde") and not option.effect_text().contains("s schneller"), "choice text uses old units")
+	stats.health = 40.0
+	stats.apply_upgrade(&"max_health", 35.0)
+	check(stats.max_health == 135.0 and stats.health == 40.0, "more maximum health healed Denti")
+	stats.apply_upgrade(&"max_health", -100.0)
+	check(stats.health == 35.0, "lost maximum health left current health above the maximum")
 	stats.free()
 
 
