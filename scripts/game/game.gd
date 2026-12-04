@@ -98,17 +98,20 @@ var story := StoryProgress.new()
 var story_controller := StoryRunController.new()
 var story_dialogue: StoryDialogue
 var story_travel: StoryTravel
+var hub: PostWaveHub
 
 
 func _enter_tree() -> void:
 	var run: Node = get_node("/root/GameSession")
 	if not run.resume_requested:
 		talents.enabled = run.pending_talent_run
+		rewards.hub_enabled = talents.enabled and run.pending_post_wave_hub
 		var profile := ClassCatalog.by_id(run.pending_start_class_id)
 		if profile != null and profile != ClassCatalog.DEFAULT and run.class_unlocked(profile.id):
 			get_node("Player/Stats").begin_class(profile)
 	run.pending_start_class_id = ClassCatalog.DEFAULT.id
 	run.pending_talent_run = false
+	run.pending_post_wave_hub = false
 	if run.test_scenario_id != &"":
 		var preset := TestArenaCatalog.by_id(run.test_scenario_id)
 		if preset != null and preset.diagnostic != TestArenaData.Diagnostic.NONE:
@@ -161,6 +164,13 @@ func _ready() -> void:
 	talent_panel.undo_requested.connect(_on_talent_undo)
 	talent_panel.completed.connect(_on_talents_completed)
 	talent_panel.cursor_changed.connect(_save_run)
+	hub = PostWaveHub.new()
+	hub.name = "PostWaveHub"
+	add_child(hub)
+	hub.next_requested.connect(_on_hub_next)
+	hub.shop_requested.connect(_on_hub_shop)
+	hub.talents_requested.connect(_on_hub_talents)
+	hub.enchant_requested.connect(_on_hub_enchant)
 	player.stats.shield_blocked.connect(items.on_shield_blocked)
 	player.stats.shield_blocked.connect(relics.on_shield_blocked)
 	player.dash.started.connect(relics.on_dash_started)
@@ -279,6 +289,8 @@ func _ready() -> void:
 func _on_root_capacity_changed() -> void:
 	if in_shop:
 		_update_shop_panel()
+	if hub != null and hub.visible:
+		hub.present(_hub_model())
 	if game_menu.visible and game_menu.page == &"stats":
 		game_menu._show_stats()
 	if starter_pending:
@@ -360,9 +372,10 @@ func _on_starter_chosen(weapon: WeaponData) -> void:
 
 func _start_combat_wave() -> void:
 	if mastery_notice != null: mastery_notice.hide()
+	if hub != null: hub.hide()
 	get_node("/root/SceneTransitions").present(&"combat", false)
 	run_flow.enter(RunFlow.Phase.COMBAT)
-	rewards.begin_wave()
+	rewards.begin_wave(coins)
 	player.dash.reset_wave()
 	player.class_combat.reset_wave()
 	player.dash_cut.reset_wave()
@@ -899,6 +912,7 @@ func _show_level_choice() -> void:
 	if talents.enabled:
 		talents.prepare(rewards.pending_levels, level - rewards.pending_levels + 1, player.stats.luck)
 		choice_panel.hide()
+		talent_panel.hub_mode = false
 		talent_panel.present(talents, player.stats, UPGRADES, rewards.pending_levels)
 		get_tree().paused = true
 		_save_run()
@@ -938,14 +952,17 @@ func _update_level_reroll() -> void:
 	var earned_level := level - maxi(rewards.pending_levels - 1, 0)
 	choice_panel.update_level_reroll(coins, EconomyRules.level_reroll_cost(earned_level, rewards.level_rerolls), earned_level)
 
+func _talents_open() -> bool:
+	return talent_panel.visible and rewards.step in [PostWaveRewards.Step.LEVELS, PostWaveRewards.Step.HUB]
+
 func _on_talent_requested(id: StringName, stat: StringName = &"") -> void:
-	if rewards.step != PostWaveRewards.Step.LEVELS or not talent_panel.visible: return
+	if not _talents_open(): return
 	if talents.plan_talent(id, player.stats, UPGRADES, rewards.pending_levels, stat):
 		talent_panel.refresh()
 		_save_run()
 
 func _on_talent_undo() -> void:
-	if rewards.step != PostWaveRewards.Step.LEVELS or not talent_panel.visible: return
+	if not _talents_open(): return
 	talents.undo()
 	talent_panel.refresh()
 	_save_run()
@@ -960,6 +977,19 @@ func _sync_talents() -> void:
 	items.effect_context.extra_powers = powers
 
 func _on_talents_completed() -> void:
+	if rewards.step == PostWaveRewards.Step.HUB and talent_panel.visible:
+		var tree := player.stats.class_data.talent_tree
+		var planned_points := talents.used(tree) if tree != null else 0
+		if planned_points > 0:
+			var picks := talents.actions.duplicate(true)
+			if not talents.commit(player.stats, UPGRADES, rewards.pending_levels, true): return
+			_journal(&"talents", {"levels": planned_points, "picks": picks, "hub": true})
+			_sync_talents()
+			rewards.spend_levels(planned_points)
+		talent_panel.hide()
+		talent_panel.hub_mode = false
+		_show_hub()
+		return
 	if rewards.step != PostWaveRewards.Step.LEVELS or not talent_panel.visible: return
 	var count := rewards.pending_levels
 	var planned := talents.actions.duplicate(true)
@@ -1034,22 +1064,27 @@ func _on_chest_resolved(keep: bool) -> void:
 	_advance_post_wave_rewards()
 
 
+## Enchanting opened as an optional menu (shop or post-wave hub), not as a queued step.
+func _enchanting_optional() -> bool:
+	return weapon_enchantment_panel.visible and (in_shop or rewards.step == PostWaveRewards.Step.HUB)
+
+
 func _on_weapon_upgrade_requested(uid: String, id: StringName) -> void:
-	if rewards.step != PostWaveRewards.Step.WEAPONS and not (in_shop and weapon_enchantment_panel.visible): return
+	if rewards.step != PostWaveRewards.Step.WEAPONS and not _enchanting_optional(): return
 	if rewards.weapon_upgrades.plan(player.loadout, uid, id):
 		weapon_enchantment_panel.refresh()
 		_save_run()
 
 
 func _on_weapon_upgrade_undo() -> void:
-	if rewards.step != PostWaveRewards.Step.WEAPONS and not (in_shop and weapon_enchantment_panel.visible): return
+	if rewards.step != PostWaveRewards.Step.WEAPONS and not _enchanting_optional(): return
 	rewards.weapon_upgrades.undo()
 	weapon_enchantment_panel.refresh()
 	_save_run()
 
 
 func _on_weapon_ascension_requested(uid: String) -> void:
-	if rewards.step != PostWaveRewards.Step.WEAPONS and not (in_shop and weapon_enchantment_panel.visible): return
+	if rewards.step != PostWaveRewards.Step.WEAPONS and not _enchanting_optional(): return
 	if rewards.weapon_upgrades.plan_ascension(player.loadout, uid, coins, wave.current_wave):
 		weapon_enchantment_panel.refresh()
 		_save_run()
@@ -1067,6 +1102,15 @@ func _on_weapon_upgrades_completed() -> void:
 		_update_shop_panel()
 		_save_run()
 		return
+	if rewards.step == PostWaveRewards.Step.HUB and weapon_enchantment_panel.visible:
+		if not rewards.weapon_upgrades.commit(player.loadout, coins, wave.current_wave): return
+		if not planned.is_empty():
+			_journal_enchantments(planned, gold, false)
+			coins -= gold
+			telemetry.record_shop_spending(&"mk_upgrade", gold)
+		weapon_enchantment_panel.hide()
+		_show_hub()
+		return
 	if not rewards.resolve_weapons(player.loadout, coins, wave.current_wave): return
 	_journal_enchantments(planned, gold, false)
 	coins -= gold
@@ -1075,7 +1119,7 @@ func _on_weapon_upgrades_completed() -> void:
 	_advance_post_wave_rewards()
 
 func _on_weapon_upgrades_cancelled() -> void:
-	if not weapon_enchantment_panel.visible or (not in_shop and rewards.step != PostWaveRewards.Step.WEAPONS): return
+	if not weapon_enchantment_panel.visible or (not in_shop and rewards.step not in [PostWaveRewards.Step.WEAPONS, PostWaveRewards.Step.HUB]): return
 	rewards.weapon_upgrades.actions.clear()
 	rewards.weapon_upgrades.cursor.clear()
 	_on_weapon_upgrades_completed()
@@ -1251,6 +1295,8 @@ func _advance_post_wave_rewards() -> void:
 			_show_story_line()
 		PostWaveRewards.Step.SHOP:
 			_open_shop()
+		PostWaveRewards.Step.HUB:
+			_show_hub()
 		PostWaveRewards.Step.END:
 			_finish_run()
 
@@ -1350,14 +1396,124 @@ func _on_endless_requested() -> void:
 
 func _open_shop() -> void:
 	get_node("/root/SceneTransitions").present(&"shop")
-	rewards.step = PostWaveRewards.Step.SHOP
+	# From the hub, the step stays HUB so "Fertig" returns there.
+	var hub_visit := rewards.step == PostWaveRewards.Step.HUB
+	if not hub_visit:
+		rewards.step = PostWaveRewards.Step.SHOP
 	in_shop = true
 	arena.set_boss_mood(false)
 	_sync_music()
-	shop.open_shop(wave.current_wave, player.stats.luck, player.loadout, items)
+	if not hub_visit or not rewards.shop_opened:
+		shop.open_shop(wave.current_wave, player.stats.luck, player.loadout, items)
+		rewards.shop_opened = true
+	elif shop.offers.size() != ShopController.OFFER_COUNT:
+		shop.complete_saved_offers(wave.current_wave, player.stats.luck, player.loadout, items)
 	_update_shop_panel()
 	get_tree().paused = true
 	_save_run()
+
+
+func _hub_model() -> Dictionary:
+	return {"wave": wave.current_wave, "coins": coins, "coins_gained": rewards.hub_coins_gained,
+		"levels": rewards.pending_levels, "levels_new": rewards.hub_new_levels,
+		"points": rewards.weapon_upgrades.remaining(), "points_new": rewards.hub_new_points,
+		"talents_available": talents.enabled and player.stats.class_data.talent_tree != null,
+		"can_continue": not player.loadout.equipped().is_empty(),
+		"origin": player.get_global_transform_with_canvas().origin,
+		"boss_preview": wave.upcoming_boss_waves(wave.current_wave + BonusBooklet.StampPage.COUNT),
+		"history": PostWaveHub.run_history(telemetry)}.merged(PostWaveHub.wave_report(telemetry, WaveController.is_boss_wave(wave.current_wave)))
+
+
+func _enchant_available() -> bool:
+	# Same rule as the shop's enchant button: open points or an ascendable Mk IV weapon.
+	return rewards.weapon_upgrades.points > 0 or player.loadout.equipped().any(func(weapon: WeaponInstance) -> bool: return weapon.tier >= WeaponLoadout.MAX_TIER)
+
+
+## Post-wave hub (docs/POST_WAVE_HUB_IMPLEMENTATION.md). Every return from shop,
+## talent tree or enchanting comes back here; only the first visit counts coins up.
+func _show_hub() -> void:
+	if hub == null or rewards.step != PostWaveRewards.Step.HUB or ended:
+		return
+	# Straight from the loot sweep (or a resume) the arena is already on screen:
+	# the hub appears over it without a tooth wipe. Full-screen menus still blend back.
+	var transitions := get_node("/root/SceneTransitions")
+	if run_flow.phase in [RunFlow.Phase.COMBAT, RunFlow.Phase.BOSS_OVERTIME, RunFlow.Phase.COLLECTING]:
+		transitions.mark(&"hub")
+	else:
+		transitions.present(&"hub")
+	run_flow.enter(RunFlow.Phase.HUB)
+	arena.set_boss_mood(false)
+	choice_panel.hide()
+	weapon_chest_panel.hide()
+	weapon_enchantment_panel.hide()
+	talent_panel.hide()
+	shop_panel.visible = false
+	var count_up := rewards.present_hub(coins)
+	hub.present(_hub_model(), count_up)
+	_sync_music()
+	get_tree().paused = true
+	_refresh_hud()
+	_save_run()
+
+
+func _hub_entry_allowed() -> bool:
+	return rewards.step == PostWaveRewards.Step.HUB and hub != null and hub.visible and not ended
+
+
+func _on_hub_shop() -> void:
+	if not _hub_entry_allowed(): return
+	hub.hide()
+	_open_shop()
+
+
+func _on_hub_talents() -> void:
+	if not _hub_entry_allowed() or not talents.enabled or player.stats.class_data.talent_tree == null: return
+	hub.hide()
+	get_node("/root/SceneTransitions").present(&"talents")
+	talents.prepare(rewards.pending_levels, level - rewards.pending_levels + 1, player.stats.luck)
+	talent_panel.hub_mode = true
+	talent_panel.present(talents, player.stats, UPGRADES, rewards.pending_levels)
+	get_tree().paused = true
+	_save_run()
+
+
+func _on_hub_enchant() -> void:
+	# Open for a look even without points; nothing is spent without a choice.
+	if not _hub_entry_allowed() or player.loadout.equipped().is_empty(): return
+	hub.hide()
+	get_node("/root/SceneTransitions").present(&"enchant")
+	weapon_enchantment_panel.show_upgrades(rewards.weapon_upgrades, player.loadout, player.stats, items, rewards.upgrade_income, coins, wave.current_wave)
+	get_tree().paused = true
+	_save_run()
+
+
+func _on_hub_next() -> void:
+	if not _hub_entry_allowed() or player.loadout.equipped().is_empty(): return
+	hub.hide()
+	rewards.leave_hub()
+	_launch_next_wave()
+
+
+## Resume inside the hub: the open sub-screen (shop, talent or enchant draft) returns.
+func restore_hub(shop_open: bool) -> void:
+	rewards.absorb_carry()
+	if shop_open:
+		rewards.shop_opened = true
+		get_node("/root/SceneTransitions").present(&"shop")
+		if shop.offers.size() != ShopController.OFFER_COUNT:
+			shop.complete_saved_offers(wave.current_wave, player.stats.luck, player.loadout, items)
+		in_shop = true
+		arena.set_boss_mood(false)
+		_update_shop_panel()
+		get_tree().paused = true
+		_sync_music()
+		if not rewards.weapon_upgrades.actions.is_empty(): _on_shop_enchant()
+		return
+	_show_hub()
+	if not talents.actions.is_empty():
+		_on_hub_talents()
+	elif not rewards.weapon_upgrades.actions.is_empty():
+		_on_hub_enchant()
 
 
 func _update_shop_panel() -> void:
@@ -1365,6 +1521,7 @@ func _update_shop_panel() -> void:
 	shop_panel.set_build_context(player)
 	var model := BuildPresentation.shop_view(player, shop, items, relics, wave.current_wave, coins)
 	model.upgrade_points = rewards.weapon_upgrades.remaining()
+	model.back_to_hub = rewards.step == PostWaveRewards.Step.HUB
 	shop_panel.present(model)
 	_refresh_hud()
 
@@ -1487,12 +1644,22 @@ func _on_shop_reserve(index: int) -> void:
 func _on_shop_continue() -> void:
 	if not in_shop or weapon_fusion_panel.visible or weapon_enchantment_panel.visible:
 		return
+	if rewards.step == PostWaveRewards.Step.HUB:
+		shop_panel.close_details()
+		shop_panel.visible = false
+		_show_hub()
+		return
 	if player.loadout.equipped().is_empty():
 		return
-	_journal(&"shop_leave", {"coins": coins, "left": RunJournal.offers(shop.offers), "weapons": _journal_weapons(),
-		"items": items.owned.duplicate()})
 	shop_panel.visible = false
 	in_shop = false
+	_launch_next_wave()
+
+
+## Shared end of the intermission: legacy shop "Welle starten" and hub "Nächste Welle".
+func _launch_next_wave() -> void:
+	_journal(&"shop_leave", {"coins": coins, "left": RunJournal.offers(shop.offers), "weapons": _journal_weapons(),
+		"items": items.owned.duplicate(), "hub": rewards.hub_enabled, "shop_opened": rewards.shop_opened})
 	boss_pending = false
 	_clear_arena(false)
 	player.global_position = arena.arena_size / 2.0
@@ -1629,6 +1796,9 @@ func debug_start_wave(number: int) -> void:
 	talent_panel.hide()
 	talents.actions.clear()
 	talents.tiers.clear()
+	if hub != null: hub.hide()
+	rewards.leave_hub()
+	run_flow.enter(RunFlow.Phase.COMBAT)
 	element_impacts.clear()
 	death_pops.clear()
 	wave.active = false
@@ -1671,7 +1841,7 @@ func debug_start_wave(number: int) -> void:
 	player.molar_skills.reset_wave()
 	player.assassin_skills.reset_wave()
 	player.reset_skill_modules()
-	rewards.begin_wave()
+	rewards.begin_wave(coins)
 	wave.current_wave = clampi(number, 1, WaveController.MAX_WAVES) - 1
 	wave.next_profile_id = &""
 	var profile_id := wave.prepare_next_wave_profile()
@@ -1735,7 +1905,7 @@ func _restore_run(saved: Dictionary) -> void:
 
 func _sync_music() -> void:
 	var chapter := StoryCatalog.chapter(story.chapter_index).id if story.enabled else &""
-	if run_flow.phase in [RunFlow.Phase.COLLECTING, RunFlow.Phase.REWARDS, RunFlow.Phase.SHOP]:
+	if run_flow.phase in [RunFlow.Phase.COLLECTING, RunFlow.Phase.REWARDS, RunFlow.Phase.SHOP, RunFlow.Phase.HUB]:
 		music.play_intermission()
 	elif story.dialogue_id == &"finale" or (ended and base_victory and not wave.endless_enabled):
 		music.play_cue(&"victory", story.dialogue_id == &"finale")

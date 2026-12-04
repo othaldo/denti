@@ -69,6 +69,12 @@ func present(key: StringName, block_input: bool = true) -> void:
 	_capture(block_input)
 
 
+## Records the current screen without a blend, e.g. an overlay inside the
+## arena that should not hide the field behind a tooth wipe.
+func mark(key: StringName) -> void:
+	screen_key = key
+
+
 func _can_capture() -> bool:
 	return enabled and _has_rendered and DisplayServer.get_name() != "headless" and DentiUIMotion.enabled(self)
 

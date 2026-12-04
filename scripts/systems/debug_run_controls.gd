@@ -275,5 +275,7 @@ func changed() -> void:
 		game.weapon_enchantment_panel.refresh()
 	if game.in_shop:
 		game._update_shop_panel()
+	if game.hub != null and game.hub.visible:
+		game.hub.present(game._hub_model())
 	game._refresh_hud()
 	game._save_run()

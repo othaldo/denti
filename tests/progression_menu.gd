@@ -168,8 +168,9 @@ func _run() -> void:
 		_fail("continue lost the level-up earned during combat")
 		return
 	game.wave._process(game.wave.remaining)
-	if not paused or not game.talent_panel.visible or game.choice_panel.visible or game.rewards.pending_levels != 1:
-		_fail("post-wave level-up choices did not open after loot collection")
+	# Menu runs end each wave in the optional post-wave hub, not in the talent tree.
+	if not paused or not game.hub.visible or game.talent_panel.visible or game.choice_panel.visible or game.rewards.pending_levels != 1:
+		_fail("post-wave hub did not open after loot collection")
 		return
 	game.game_menu._to_main_menu()
 	await process_frame
@@ -179,11 +180,16 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	game = current_scene
-	if not paused or game.rewards.pending_levels != 1 or not game.talent_panel.visible or game.choice_panel.visible:
-		_fail("continue lost a post-wave level-up choice")
+	if not paused or game.rewards.pending_levels != 1 or not game.hub.visible or game.choice_panel.visible:
+		_fail("continue lost the post-wave hub and its open level point")
 		return
+	game._on_hub_talents()
 	game._on_talent_requested(&"stand_a_health")
 	game._on_talents_completed()
+	if not paused or not game.hub.visible or game.rewards.pending_levels != 0:
+		_fail("talent point from the hub was not committed")
+		return
+	game._on_hub_shop()
 	if not paused or not game.shop_panel.visible:
 		_fail("shop did not open before saving")
 		return

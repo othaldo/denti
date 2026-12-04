@@ -31,6 +31,11 @@ static func restore(game, saved: Dictionary) -> void:
 	if game.story.enabled and game.story.dialogue_id != &"":
 		game._show_story_line()
 		return
+	if game.rewards.step == PostWaveRewards.Step.HUB:
+		# Gains were booked before the save; the hub only reopens without a count-up.
+		game.restore_hub(game.in_shop)
+		game._refresh_hud()
+		return
 	if game.rewards.step == PostWaveRewards.Step.LEVELS and upgrade_data.size() in [3, ChoicePanel.UPGRADE_COUNT]:
 		var options: Array[UpgradeData] = []
 		for value in upgrade_data:

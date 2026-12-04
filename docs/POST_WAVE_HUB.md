@@ -1,6 +1,6 @@
 # Wellenabschluss-Hub
 
-**Status:** Konzept, noch nicht umgesetzt. Ausgangspunkt: Denti 0.15.0.
+**Status:** Konzept; erster lokaler Stand für neue Talent-Runs, siehe [Feinkonzept](POST_WAVE_HUB_IMPLEMENTATION.md). Ausgangspunkt: Denti 0.15.0.
 
 ## Warum?
 

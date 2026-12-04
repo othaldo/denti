@@ -33,6 +33,9 @@ var points_badge: LevelPointsBadge
 var help_button: Button
 var help: RunSetupDetails
 var done_button: Button
+## Opened from the post-wave hub: "Fertig" keeps unspent points and may commit
+## only part of them; without a draft, Back returns to the hub.
+var hub_mode := false
 
 func _ready() -> void:
 	layer = 12
@@ -200,7 +203,8 @@ func refresh() -> void:
 		help_button.pressed.connect(func() -> void: help.present("Talentbaum", DentipediaData.topic_body("Klassen & Talentbaum"), help_button))
 	points_badge.count = count - state.used(tree)
 	undo_button.disabled = state.actions.is_empty()
-	done_button.disabled = count <= 0 or state.used(tree) != count
+	done_button.text = "Fertig" if hub_mode else "Übernehmen"
+	done_button.disabled = false if hub_mode else (count <= 0 or state.used(tree) != count)
 	var ranks := state.draft_ranks()
 	var branch_points: Array[int] = []
 	for branch in TalentNodeData.BRANCHES: branch_points.append(tree.branch_points(ranks, branch))
@@ -295,5 +299,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		undo_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_confirm") and not done_button.disabled:
+		completed.emit()
+		get_viewport().set_input_as_handled()
+	elif hub_mode and event.is_action_pressed("ui_cancel") and state.actions.is_empty() and not help.visible:
+		# Nothing planned: plain Back. A draft is only committed via "Fertig".
 		completed.emit()
 		get_viewport().set_input_as_handled()

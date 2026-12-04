@@ -84,6 +84,7 @@ var enchant_available := false
 var block_controller_accept := false
 var controller_focus: ShopControllerFocus
 var information_only := false
+var back_to_hub := false
 
 func _ready() -> void:
 	ShopLayout.build(self)
@@ -103,7 +104,7 @@ func _controller_shortcuts() -> Dictionary:
 	var result := {}
 	if not visible or expanded: return result
 	if not reroll_button.disabled: result[&"ui_reroll"] = "Würfeln · %s" % reroll_button.text
-	if not continue_button.disabled: result[&"ui_confirm"] = "Welle starten"
+	if not continue_button.disabled: result[&"ui_confirm"] = "Fertig" if back_to_hub else "Welle starten"
 	if controller_focus.area == ShopControllerFocus.Area.OFFERS: result[&"ui_previous"] = "Mein Build"
 	else: result[&"ui_next"] = "Angebote"
 	var focus := get_viewport().gui_get_focus_owner()
@@ -359,9 +360,11 @@ func present(model: ShopViewData) -> void:
 		reroll_button.tooltip_text = "Neu würfeln · %d Münzen\nAlle Angebote sind gemerkt. Gib zuerst eines frei." % reroll_cost
 	else:
 		reroll_button.tooltip_text = "Neu würfeln · %d Münzen\nGemerkte Angebote bleiben erhalten." % reroll_cost
-	continue_button.text = "Welle %d starten" % (wave_number + 1)
-	continue_button.tooltip_text = continue_button.text
-	continue_button.disabled = equipment.is_empty()
+	back_to_hub = model.back_to_hub
+	continue_button.text = "Fertig" if back_to_hub else "Welle %d starten" % (wave_number + 1)
+	continue_button.tooltip_text = "Zurück zur Übersicht" if back_to_hub else continue_button.text
+	# The hub keeps its own weapon gate; returning there is always possible.
+	continue_button.disabled = equipment.is_empty() and not back_to_hub
 	var points := model.upgrade_points
 	enchant_available = points > 0 or equipment.any(func(entry: Dictionary) -> bool: return int(entry.get("tier", 1)) >= WeaponLoadout.MAX_TIER)
 	enchant_button.text = "Verzaubern · %d" % points if points > 0 else "Verzaubern"
@@ -656,7 +659,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if expanded:
 			close_details()
 			get_viewport().set_input_as_handled()
-		elif event is InputEventJoypadButton: get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton:
+			# B returns to the post-wave hub; at the old queue's end it stays inert.
+			if back_to_hub: continue_requested.emit()
+			get_viewport().set_input_as_handled()
 		else:
 			pause_requested.emit()
 			get_viewport().set_input_as_handled()

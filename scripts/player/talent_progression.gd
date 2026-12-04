@@ -194,8 +194,13 @@ func _apply(action: Dictionary, stats: PlayerStats, upgrades: Array[UpgradeData]
 	for key in node.stat_changes: stats.apply_upgrade(StringName(key), float(node.stat_changes[key]))
 	return node.cost
 
-func commit(stats: PlayerStats, upgrades: Array[UpgradeData], count: int) -> bool:
-	if not enabled or count <= 0 or tiers.size() != count or used(stats.class_data.talent_tree) != count: return false
+## `partial` (post-wave hub) commits only the planned points; the remaining
+## pending points keep their already rolled grades for later.
+func commit(stats: PlayerStats, upgrades: Array[UpgradeData], count: int, partial: bool = false) -> bool:
+	if not enabled or count <= 0 or tiers.size() != count or stats.class_data.talent_tree == null: return false
+	var planned := used(stats.class_data.talent_tree)
+	if partial and (planned <= 0 or planned > count): return false
+	if not partial and planned != count: return false
 	# Validate the whole saved draft before mutating health, stats or ranks.
 	var simulation := TalentProgression.new()
 	simulation.enabled = true
@@ -209,9 +214,9 @@ func commit(stats: PlayerStats, upgrades: Array[UpgradeData], count: int) -> boo
 	for position in actions.size(): index += _apply(actions[position], stats, upgrades, index, position)
 	ranks = draft_ranks()
 	bound = draft_bound()
-	spent += count
+	spent += planned
 	actions.clear()
-	tiers.clear()
+	tiers.assign(tiers.slice(planned))
 	return true
 
 func powers(tree: TalentTreeData) -> Dictionary:

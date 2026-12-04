@@ -107,7 +107,12 @@ static func _valid_structure(value: Dictionary) -> bool:
 		if not (carry_value is int or carry_value is float) or float(carry_value) < 0: return false
 		var pending := int(pending_value)
 		if int(talent_state.spent) + pending + int(carry_value) > int(value.get("level", 1)) - 1: return false
-		if not talent_state.tiers.is_empty() and talent_state.tiers.size() != pending: return false
+		var hub_value: Variant = value.get("rewards", {}).get("hub_enabled", false)
+		if hub_value is bool and hub_value:
+			# Hub runs keep rolled grades for open points across waves; new levels
+			# are rolled only when the talent tree opens again.
+			if talent_state.tiers.size() > pending + int(carry_value): return false
+		elif not talent_state.tiers.is_empty() and talent_state.tiers.size() != pending: return false
 	if not ClassCombatEffects.valid(value.get("class_combat", {})): return false
 	for entry in value.get("weapons", []):
 		var weapon := WeaponCatalog.by_id(StringName(weapon_id(str(entry.get("id", "")))))

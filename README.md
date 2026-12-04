@@ -2,7 +2,7 @@
 
 Ein kleiner 2D-Arena-Survivor über einen göttlichen Backenzahn, der Plaque, Zucker und Karies den Kampf ansagt. Du steuerst Denti direkt; seine Waffen greifen automatisch an. Zwischen den Wellen entscheiden Levelpunkte, Verzauberungen, Relikte und Einkäufe, wie der nächste Kampf läuft.
 
-**Aktuelle Version: 0.15.0** (01.12.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
+**Aktuelle Version: 0.16.0** (04.12.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
 
 GitHub Actions testet und baut **Web und Windows**. Testpakete stehen bei den
 [Actions-Läufen](https://github.com/othaldo/denti/actions) zum Download bereit;
@@ -114,6 +114,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.16.0** – Wellenabschluss-Hub für neue Talent-Runs mit Bonusheft, Wellenberichten und Vorschau auf kommende Bosswellen.
 - **0.15.0** – Neue Klasse Galvanist mit acht Leitern als neuer Waffenart, sechs neue Relikte, Relikte neu würfeln, Nekromant-Zähne verbessert, Items attraktiver.
 - **0.14.0** – Schnelleres Spiel und knackigerer Einstieg, kleinere Arena, Gefolge in Bosswellen, aggressivere späte Bosse, Wachstumswaffen.
 - **0.13.0** – Neue Klasse Hüter mit Schilden; Schilde als neue Waffenart (sechs Stück, mit Betäubung und Blöße), für alle Klassen nach einem Hüter-Sieg; Gegnerwarnungen optional; flüssigere Telegraphen und Web-Musik.
@@ -148,7 +149,7 @@ Unter Windows mit dem Godot-Konsolenprogramm (Namen bei anderer Godot-Version an
 python tools/run_tests.py --godot Godot_v4.7.2-stable_win64_console.exe
 ```
 
-Der Runner benötigt Python 3.10+ (keine Zusatzpakete). Standardmäßig laufen 194 Tests für Spielfluss, Spielstände, Kampf, Balance, Shop und bedienbare UI. 21 zusätzliche Grafik-, Debug-, Waffenvergleichs- und Boss-Routenprüfungen sind mit `--suite extended` aufrufbar; `--suite all --timeout 300` führt beide Gruppen aus. Normale CI-Builds verwenden die Kernprüfung in drei parallelen Teilen (`--shard 1/3` usw.), Release-Tags die vollständige Suite. Bis zu vier Tests laufen parallel mit getrennten Godot-Benutzerdaten; `--jobs 1` läuft seriell, `--filter 'weapon_*'` wählt eine Teilmenge. Fehlercodes, `SCRIPT ERROR:`, Engine-`ERROR:`, Ressourcen-/Objektlecks und Zeitüberschreitungen lassen den Lauf fehlschlagen. Laufzeiten und Logs stehen unter `.godot/test_results.json` und `.godot/test_runs/`. [Auswahl, Befehle und Laufzeitvergleich](docs/TEST_RUNTIME.md).
+Der Runner benötigt Python 3.10+ (keine Zusatzpakete). Standardmäßig laufen 195 Tests für Spielfluss, Spielstände, Kampf, Balance, Shop und bedienbare UI. 21 zusätzliche Grafik-, Debug-, Waffenvergleichs- und Boss-Routenprüfungen sind mit `--suite extended` aufrufbar; `--suite all --timeout 300` führt beide Gruppen aus. Normale CI-Builds verwenden die Kernprüfung in drei parallelen Teilen (`--shard 1/3` usw.), Release-Tags die vollständige Suite. Bis zu vier Tests laufen parallel mit getrennten Godot-Benutzerdaten; `--jobs 1` läuft seriell, `--filter 'weapon_*'` wählt eine Teilmenge. Fehlercodes, `SCRIPT ERROR:`, Engine-`ERROR:`, Ressourcen-/Objektlecks und Zeitüberschreitungen lassen den Lauf fehlschlagen. Laufzeiten und Logs stehen unter `.godot/test_results.json` und `.godot/test_runs/`. [Auswahl, Befehle und Laufzeitvergleich](docs/TEST_RUNTIME.md).
 
 ### Debug-Werkzeuge
 

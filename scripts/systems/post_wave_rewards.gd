@@ -2,9 +2,22 @@ class_name PostWaveRewards
 extends RefCounted
 
 # Keep old numeric values stable because saved runs store this enum as an integer.
-enum Step { COMBAT, COLLECTING, LEVELS, CHESTS, SHOP, END, RELICS, STORY, WEAPONS }
+enum Step { COMBAT, COLLECTING, LEVELS, CHESTS, SHOP, END, RELICS, STORY, WEAPONS, HUB }
 
 var step: Step = Step.COMBAT
+## Post-wave hub (docs/POST_WAVE_HUB_IMPLEMENTATION.md): level and capsule points
+## stay optional and open; the queue ends in HUB instead of SHOP.
+var hub_enabled := false
+var wave_start_levels := 0
+var wave_start_points := 0
+var wave_start_coins := 0
+# Snapshotted once when the hub first opens; returning or resuming never recounts.
+var hub_presented := false
+var hub_coins_gained := 0
+var hub_new_levels := 0
+var hub_new_points := 0
+## The shop rolls on its first visit per hub; later visits keep its offers.
+var shop_opened := false
 var pending_levels: int = 0
 ## Level points refunded while the post-wave level step was already over
 ## (e.g. a save in the shop). They join the next wave's pending levels.
@@ -26,11 +39,19 @@ var weapons_resolved := false
 var upgrade_income := WeaponUpgradeIncome.new()
 
 
-func begin_wave() -> void:
+func begin_wave(coins: int = 0) -> void:
 	upgrade_income.begin_wave()
 	step = Step.COMBAT
 	pending_levels = carry_levels
 	carry_levels = 0
+	wave_start_levels = pending_levels
+	wave_start_points = weapon_upgrades.points
+	wave_start_coins = coins
+	hub_presented = false
+	hub_coins_gained = 0
+	hub_new_levels = 0
+	hub_new_points = 0
+	shop_opened = false
 	level_rerolls = 0
 	pending_chests.clear()
 	pending_relics.clear()
@@ -111,6 +132,40 @@ func continue_endless() -> void:
 	_advance()
 
 
+## Records this wave's gains on the first hub visit. Returns true only then, so
+## the coin count-up plays once and never after returning or resuming.
+func present_hub(coins: int) -> bool:
+	if step != Step.HUB or hub_presented:
+		return false
+	hub_presented = true
+	hub_coins_gained = maxi(coins - wave_start_coins, 0)
+	hub_new_levels = clampi(pending_levels - wave_start_levels, 0, pending_levels)
+	hub_new_points = clampi(weapon_upgrades.points - wave_start_points, 0, weapon_upgrades.points)
+	return true
+
+
+## Level points spent from the hub (partial talent commits).
+func spend_levels(count: int) -> void:
+	if step == Step.HUB:
+		pending_levels = maxi(pending_levels - maxi(count, 0), 0)
+
+
+## Refunds restored into carry_levels while the hub is open become visible now.
+func absorb_carry() -> void:
+	if step != Step.HUB:
+		return
+	pending_levels += carry_levels
+	carry_levels = 0
+
+
+## Unspent level points travel into the next wave; begin_wave() restores them.
+func leave_hub() -> void:
+	if step != Step.HUB:
+		return
+	carry_levels += pending_levels
+	pending_levels = 0
+
+
 func resolve_level() -> void:
 	if step != Step.LEVELS or pending_levels <= 0:
 		return
@@ -151,6 +206,9 @@ func choice_progress() -> Vector2i:
 
 
 func _remaining_choices() -> int:
+	if hub_enabled:
+		# Level and capsule points are optional hub entries, not queued choices.
+		return pending_chests.size() + (0 if pending_relics.is_empty() else 1)
 	return pending_levels + pending_chests.size() + (0 if pending_relics.is_empty() else 1) + (1 if not weapons_resolved and weapon_upgrades.points > 0 else 0)
 
 
@@ -174,12 +232,25 @@ func save_data() -> Dictionary:
 	return {"step": step, "pending_levels": pending_levels, "carry_levels": carry_levels, "level_rerolls": level_rerolls, "relic_rerolls": relic_rerolls, "pending_chests": pending_chests.duplicate(true),
 		"pending_relics": pending_relics.duplicate(), "chest_spawned": chest_spawned, "random_chests_spawned": random_chests_spawned, "treasure_spawned": treasure_spawned, "final_wave": final_wave, "pending_story": str(pending_story),
 		"choices_resolved": choices_resolved, "choices_total": choices_total,
-		"weapon_upgrades": weapon_upgrades.save_data(), "weapons_resolved": weapons_resolved, "upgrade_income": upgrade_income.save_data()}
+		"weapon_upgrades": weapon_upgrades.save_data(), "weapons_resolved": weapons_resolved, "upgrade_income": upgrade_income.save_data(),
+		"hub_enabled": hub_enabled, "wave_start_levels": wave_start_levels, "wave_start_points": wave_start_points, "wave_start_coins": wave_start_coins,
+		"hub_presented": hub_presented, "hub_coins_gained": hub_coins_gained, "hub_new_levels": hub_new_levels, "hub_new_points": hub_new_points, "shop_opened": shop_opened}
 
 
 func restore(saved: Dictionary) -> void:
 	upgrade_income.restore(saved.get("upgrade_income", {}))
-	step = clampi(int(saved.get("step", Step.COMBAT)), Step.COMBAT, Step.WEAPONS) as Step
+	hub_enabled = bool(saved.get("hub_enabled", false))
+	wave_start_levels = maxi(int(saved.get("wave_start_levels", 0)), 0)
+	wave_start_points = maxi(int(saved.get("wave_start_points", 0)), 0)
+	wave_start_coins = maxi(int(saved.get("wave_start_coins", 0)), 0)
+	hub_presented = bool(saved.get("hub_presented", false))
+	hub_coins_gained = maxi(int(saved.get("hub_coins_gained", 0)), 0)
+	hub_new_levels = maxi(int(saved.get("hub_new_levels", 0)), 0)
+	hub_new_points = maxi(int(saved.get("hub_new_points", 0)), 0)
+	shop_opened = bool(saved.get("shop_opened", false))
+	step = clampi(int(saved.get("step", Step.COMBAT)), Step.COMBAT, Step.HUB) as Step
+	if step == Step.HUB and not hub_enabled:
+		step = Step.SHOP
 	weapon_upgrades.restore(saved.get("weapon_upgrades", {}))
 	weapons_resolved = bool(saved.get("weapons_resolved", false))
 	pending_story = StringName(str(saved.get("pending_story", "")))
@@ -213,18 +284,23 @@ func restore(saved: Dictionary) -> void:
 	_update_choice_total()
 	if step == Step.LEVELS and pending_levels == 0 or step == Step.CHESTS and pending_chests.is_empty() or step == Step.RELICS and pending_relics.is_empty() or step == Step.STORY and pending_story == &"" or step == Step.WEAPONS and (weapons_resolved or weapon_upgrades.points == 0):
 		_advance()
+	elif hub_enabled and step in [Step.LEVELS, Step.WEAPONS, Step.SHOP]:
+		# These are optional hub entries; a hub run never waits in them.
+		_advance()
 
 
 func _advance() -> void:
-	if pending_levels > 0:
+	if pending_levels > 0 and not hub_enabled:
 		step = Step.LEVELS
 	elif not pending_chests.is_empty():
 		step = Step.CHESTS
-	elif not weapons_resolved and weapon_upgrades.points > 0:
+	elif not hub_enabled and not weapons_resolved and weapon_upgrades.points > 0:
 		step = Step.WEAPONS
 	elif not pending_relics.is_empty():
 		step = Step.RELICS
 	elif pending_story != &"":
 		step = Step.STORY
+	elif final_wave:
+		step = Step.END
 	else:
-		step = Step.END if final_wave else Step.SHOP
+		step = Step.HUB if hub_enabled else Step.SHOP

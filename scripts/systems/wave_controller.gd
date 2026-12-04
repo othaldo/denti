@@ -105,6 +105,15 @@ var boss_stream_elapsed := 0.0
 var boss_rewards := BossStageRewards.new()
 
 
+func upcoming_boss_waves(last_wave: int) -> Array[int]:
+	var result: Array[int] = []
+	var limit := last_wave if endless_enabled else mini(last_wave, MAX_WAVES)
+	for number in range(current_wave + 1, limit + 1):
+		if is_boss_wave(number):
+			result.append(number)
+	return result
+
+
 func plan_hordes() -> void:
 	horde_waves = [4, randi_range(7, 8), randi_range(11, 13), randi_range(16, 18)]
 

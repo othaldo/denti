@@ -2,6 +2,11 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## 0.16.0 — 04.12.2026
+
+- **Bonusheft für neue Talent-Runs:** Nach einer Welle zeigt das Heft die verdienten Stempel und den Wellenbericht. Blasse Kronen markieren die kommenden Bosswellen.
+- **Wellenabschluss in der Arena:** Shop, Talentbaum und Verzauberungen sind vom Hub aus erreichbar. Die nächste Welle lässt sich direkt starten. Offene Talent- und Verzauberungspunkte können mitgenommen werden.
+
 ## 0.15.0 — 01.12.2026
 
 - **Neue Klasse: Galvanist.** Laufen lädt seine Spannung, der Dash entlädt sie als Ring aus Funken, die über den Boden kriechen. Jeder Treffer seiner Waffen springt von Gegner zu Gegner, ganz ohne Wasser. Volle Spannung macht ihn schneller, doch wer sie zu lange hält, bekommt einen Kurzschluss ab. Talentbaum mit drei Ästen (Funkenkriecher, Kettenblitz, Spannung). Freigeschaltet durch einen Run ab Welle 15 mit einer Elektro-Verzauberung. [Details](docs/CLASS_GALVANIST.md).

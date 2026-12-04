@@ -104,7 +104,10 @@ func fire(weapon: WeaponInstance, targets: Array[Enemy], damage: float, critical
 	var galv := galvanist()
 	if conductor.health_cost > 0.0 and (galv == null or not player.is_moving):
 		# Brausebatterie: the Galvanist pays only while standing still.
+		# Labelled for telemetry only: a chosen price, not an enemy hit.
+		player.hit_source = &"self_cost"
 		player.stats.pay_health(conductor.health_cost)
+		player.hit_source = &"status"
 	match conductor.form:
 		ConductorData.Form.CHAIN:
 			var jumps := galv.chain_jumps(conductor, weapon.tier) if galv != null else conductor.other_jumps

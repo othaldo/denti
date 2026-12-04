@@ -899,6 +899,7 @@ func _launch_prepared_run(weapon: WeaponData) -> void:
 	session.pending_start_weapon_id = weapon.id
 	session.pending_start_class_id = setup.class_id
 	session.pending_talent_run = not setup.resume_pending
+	session.pending_post_wave_hub = not setup.resume_pending
 	var saved: Dictionary = session.load_run() if setup.resume_pending else {}
 	if not saved.is_empty() and bool(saved.get("starter_pending", false)):
 		saved["difficulty_id"] = str(setup.difficulty_id)

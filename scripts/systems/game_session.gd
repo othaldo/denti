@@ -19,6 +19,9 @@ var resume_requested: bool = false
 var pending_start_weapon_id: StringName = &""
 var pending_start_class_id: StringName = &"good_old_molar"
 var pending_talent_run := false
+## New talent runs from the menu end each wave in the optional post-wave hub
+## (docs/POST_WAVE_HUB_IMPLEMENTATION.md). Direct scene starts keep the old queue.
+var pending_post_wave_hub := false
 var setup_requested := false
 var selected_difficulty_id: StringName = &"normal"
 var selected_story_mode: bool = false

@@ -16,3 +16,5 @@ var collected: Array[Dictionary] = []
 var counts: Dictionary = {}
 var offer_dps: Array[float] = []
 var reserved: Array[bool] = []
+## Opened from the post-wave hub: the main action returns there instead of starting the wave.
+var back_to_hub: bool = false
