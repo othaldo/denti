@@ -38,6 +38,8 @@ const PLANT_HEALTH := 40.0
 const PLANT_HEALTH_PER_TIER := 12.0
 const PLANT_RADIUS := 16.0
 const CONTACT_INTERVAL := 0.5
+## Free herbs look for trampling enemies at this rate instead of every frame.
+const CONTACT_PROBE := 0.1
 const BOSS_TRAMPLE := 3.0
 ## New herbs land in a ring around Denti, preferring free spots.
 const SPREAD_MIN := 18.0
@@ -140,6 +142,14 @@ func staff_of(entry: Dictionary) -> WeaponInstance:
 		if weapon.instance_uid == str(entry.get("staff", "")): return weapon
 	return staff()
 
+## Staff uid -> staff for one frame; "" holds the staff that inherits orphans.
+func _staffs_by_uid() -> Dictionary:
+	var result := {}
+	for weapon in staffs():
+		if not result.has(""): result[""] = weapon
+		result[weapon.instance_uid] = weapon
+	return result
+
 func _tier(weapon: WeaponInstance) -> int:
 	return clampi(weapon.tier if weapon != null else 1, 1, WeaponLoadout.MAX_TIER)
 
@@ -237,7 +247,7 @@ func _add_plant(kind: int, at: Vector2, source: WeaponInstance = null, tip: Vect
 				plants.remove_at(index)
 				break
 	plants.append({"kind": kind, "at": at, "grow": GROW_SECONDS, "life": lifetime(kind, source), "health": plant_health(source),
-		"shot": randf_range(0.0, SHOT_INTERVAL), "contact": 0.0, "staff": uid, "tip": tip, "seed": randi() % 7})
+		"shot": randf_range(0.0, SHOT_INTERVAL), "contact": randf_range(0.0, CONTACT_PROBE), "staff": uid, "tip": tip, "seed": randi() % 7})
 	support(&"class_herb_plantings")
 
 func grown(plant_entry: Dictionary) -> bool:
@@ -281,6 +291,10 @@ func advance(delta: float) -> void:
 		_tick_numbing(delta)
 		_hold_snared(delta)
 		var soothing := 0
+		# Resolved once per frame: every herb needs its staff and the totem spots.
+		var owners := _staffs_by_uid()
+		var fallback: WeaponInstance = owners.get("", null)
+		var totems := _totem_spots()
 		for index in range(plants.size() - 1, -1, -1):
 			var entry := plants[index]
 			entry.grow = maxf(float(entry.grow) - delta, 0.0)
@@ -291,8 +305,8 @@ func advance(delta: float) -> void:
 				continue
 			if not grown(entry): continue
 			_contact(entry, delta)
-			var weapon := staff_of(entry)
-			if weapon != null and entry.kind in [Kind.SAGE, Kind.SHRUB]: _shoot(entry, weapon, delta)
+			var weapon: WeaponInstance = owners.get(str(entry.get("staff", "")), fallback)
+			if weapon != null and entry.kind in [Kind.SAGE, Kind.SHRUB]: _shoot(entry, weapon, delta, totems)
 			if power("herb_soothe") > 0.0 and entry.at.distance_squared_to(player.global_position) <= SOOTHE_RADIUS * SOOTHE_RADIUS: soothing += 1
 		var healed := 0.0
 		if soothing > 0: healed = player.stats.heal(SOOTHE_HEAL * mini(soothing, SOOTHE_CAP) * delta)
@@ -328,31 +342,40 @@ func _harvest() -> void:
 	if plants.is_empty() or not player.combat_active(): return
 	var index := player.get_parent().get_node_or_null("Loot") as LootSpatialIndex
 	if index == null: return
+	# One pass over the loot cells the garden covers instead of one query per
+	# herb: dense gardens overlap heavily, so each drop is tested only once.
+	var spots: Array[Vector2] = []
+	var cells := {}
 	for entry in plants:
 		if not grown(entry): continue
-		for drop in index.in_circle(entry.at, HARVEST_RADIUS):
-			if not drop.wave_collecting and drop.kind != &"chest": drop.begin_wave_collection()
+		spots.append(entry.at)
+		var first := index._cell(index.to_local(entry.at - Vector2.ONE * HARVEST_RADIUS))
+		var last := index._cell(index.to_local(entry.at + Vector2.ONE * HARVEST_RADIUS))
+		for y in range(first.y, last.y + 1):
+			for x in range(first.x, last.x + 1): cells[Vector2i(x, y)] = true
+	var radius_squared := HARVEST_RADIUS * HARVEST_RADIUS
+	for cell in cells:
+		for drop: Loot in index.cells.get(cell, []):
+			if drop.wave_collecting or drop.kind == &"chest" or drop.is_queued_for_deletion(): continue
+			var at := drop.global_position
+			for spot in spots:
+				if spot.distance_squared_to(at) <= radius_squared:
+					drop.begin_wave_collection()
+					break
 
 # --- Plants in combat -----------------------------------------------------------
 
-func _shoot(entry: Dictionary, weapon: WeaponInstance, delta: float) -> void:
-	var interval := (SHRUB_INTERVAL if entry.kind == Kind.SHRUB else SHOT_INTERVAL) * (TOTEM_SHOT_FACTOR if _in_aura(entry.at) else 1.0)
+func _shoot(entry: Dictionary, weapon: WeaponInstance, delta: float, totems: Array[Vector2]) -> void:
 	entry.shot = float(entry.shot) - delta
 	if entry.shot > 0.0: return
 	var reach := weapon.data.range_at_tier(weapon.tier)
-	var targets: Array[Enemy] = []
 	var shots := 1 if entry.kind == Kind.SAGE else SHRUB_SHOTS + roundi(power("shrub_seeds"))
-	# Focus fire: every herb shoots at the enemies closest to Denti, so threats
-	# die instead of many enemies being scratched, and loot falls near Denti.
-	var denti := player.global_position
-	for enemy in player.nearby_enemies(entry.at, reach):
-		if enemy.is_targetable(): targets.append(enemy)
-	targets.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(denti) < b.global_position.distance_squared_to(denti))
-	if targets.size() > shots: targets.resize(shots)
+	var targets := _focus_targets(entry.at, reach, shots)
 	if targets.is_empty():
 		entry.shot = 0.15
 		return
-	entry.shot = interval
+	var in_aura := _aura_among(totems, entry.at).is_finite()
+	entry.shot = (SHRUB_INTERVAL if entry.kind == Kind.SHRUB else SHOT_INTERVAL) * (TOTEM_SHOT_FACTOR if in_aura else 1.0)
 	var data := _shot_data(weapon.data)
 	var pool := player.get_parent().get_node_or_null("Projectiles") as PlayerProjectilePool
 	if pool == null: return
@@ -368,6 +391,27 @@ func _shoot(entry: Dictionary, weapon: WeaponInstance, delta: float) -> void:
 		projectile.launch(muzzle, muzzle.direction_to(target.global_position), damage, data, player.items, critical, weapon.tier, weapon.affixes, 1.0, weapon.instance_uid)
 	if power("herb_numb") > 0.0:
 		for target in targets: _numb_slow(target, NUMB_SECONDS)
+
+## Focus fire: every herb shoots at the enemies closest to Denti, so threats
+## die instead of many enemies being scratched, and loot falls near Denti.
+## Picks the few nearest directly instead of sorting every enemy in reach.
+func _focus_targets(at: Vector2, reach: float, count: int) -> Array[Enemy]:
+	var targets: Array[Enemy] = []
+	var denti := player.global_position
+	var index := player.enemy_index
+	if not is_instance_valid(index):
+		for enemy in player.nearby_enemies(at, reach):
+			if enemy.is_targetable(): targets.append(enemy)
+		targets.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(denti) < b.global_position.distance_squared_to(denti))
+		if targets.size() > count: targets.resize(count)
+		return targets
+	var taken := {}
+	for pick in count:
+		var enemy := index.closest(at, reach, true, null, denti, taken)
+		if enemy == null: break
+		targets.append(enemy)
+		taken[enemy.get_instance_id()] = true
+	return targets
 
 ## Dornen: a copy of the staff data with one more pierce.
 func _shot_data(source: WeaponData) -> WeaponData:
@@ -389,7 +433,9 @@ func _contact(entry: Dictionary, delta: float) -> void:
 		if not enemy.is_targetable(): continue
 		# Bosses trample herbs with heavy contact damage instead of instantly.
 		damage = maxf(damage, enemy.contact_damage * (BOSS_TRAMPLE if enemy.data.is_boss else 1.0))
-	if damage <= 0.0: return
+	if damage <= 0.0:
+		entry.contact = CONTACT_PROBE
+		return
 	entry.contact = CONTACT_INTERVAL
 	entry.health = maxf(float(entry.health) - damage, 0.0)
 
@@ -418,9 +464,19 @@ func _in_aura(at: Vector2) -> bool:
 	return _aura_source(at).is_finite()
 
 func _aura_source(at: Vector2) -> Vector2:
-	var radius := totem_radius()
+	return _aura_among(_totem_spots(), at)
+
+## Grown totems, collected once so a frame does not rescan the garden per herb.
+func _totem_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
 	for entry in plants:
-		if entry.kind == Kind.TOTEM and grown(entry) and entry.at.distance_squared_to(at) <= radius * radius: return entry.at
+		if entry.kind == Kind.TOTEM and grown(entry): spots.append(entry.at)
+	return spots
+
+func _aura_among(totems: Array[Vector2], at: Vector2) -> Vector2:
+	var radius := totem_radius()
+	for spot in totems:
+		if spot.distance_squared_to(at) <= radius * radius: return spot
 	return Vector2.INF
 
 func _tick_numbing(delta: float) -> void:
