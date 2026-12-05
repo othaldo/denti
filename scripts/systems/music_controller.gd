@@ -177,8 +177,26 @@ static func playback_type() -> AudioServer.PlaybackType:
 
 func _stream_for(cue: StringName) -> AudioStream:
 	if not _streams.has(cue):
-		_streams[cue] = load(CUES[cue]) as AudioStream
+		var stream := load(CUES[cue]) as AudioStream
+		_streams[cue] = stream
+		if OS.has_feature("web"):
+			_register_web_loop_start(stream)
 	return _streams[cue]
+
+
+## Godot's Web sample player restarts a looping sample at the offset play()
+## began from, so music resumed mid-track repeated its tail like a broken
+## record. tools/patch_web_audio.py makes the exported player loop natively
+## from the start registered here (keyed like the engine's sample id); the
+## engine itself only passes whole seconds on.
+static func _register_web_loop_start(stream: AudioStream) -> void:
+	JavaScriptBridge.eval("(globalThis.dentiSampleLoopStarts ??= {})['%d'] = %.6f;" % [stream.get_instance_id(), loop_start(stream)], true)
+
+
+## Where a looping track continues after its end.
+static func loop_start(stream: AudioStream) -> float:
+	var ogg := stream as AudioStreamOggVorbis
+	return ogg.loop_offset if ogg != null else 0.0
 
 
 ## Position in the track the deck plays, looping like the track does.
@@ -187,7 +205,12 @@ func playback_position(deck: AudioStreamPlayer) -> float:
 		return deck.get_playback_position()
 	var position: float = _deck_start_position[deck] + float(Time.get_ticks_usec() - _deck_start_usec[deck]) / 1000000.0
 	var length := deck.stream.get_length() if deck.stream != null else 0.0
-	return fposmod(position, length) if length > 0.0 else position
+	if length <= 0.0 or position < length:
+		return position
+	var begin := loop_start(deck.stream)
+	if begin >= length:
+		begin = 0.0
+	return begin + fposmod(position - length, length - begin)
 
 
 func _release(deck: AudioStreamPlayer) -> void:

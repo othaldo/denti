@@ -148,7 +148,9 @@ func _check_web_sample_clock(music: MusicController) -> void:
 	music._deck_start_position[deck] = length - 1.0
 	music._deck_start_usec[deck] = Time.get_ticks_usec() - 3000000
 	var position := music.playback_position(deck)
-	check(absf(position - 2.0) < 0.1, "sample clock does not loop with the track (%.2f)" % position)
+	var expected := MusicController.loop_start(deck.stream) + 2.0
+	check(MusicController.loop_start(deck.stream) > 0.0, "pillow lost its loop offset; the clock check needs one")
+	check(absf(position - expected) < 0.1, "sample clock does not continue at the loop offset (%.2f, expected %.2f)" % [position, expected])
 	music._deck_start_position.erase(deck)
 	music._deck_start_usec.erase(deck)
 	deck.free()

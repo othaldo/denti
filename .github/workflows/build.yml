@@ -118,6 +118,7 @@ jobs:
         run: |
           mkdir -p build/web build/windows
           godot --headless --verbose --path . --export-release Web build/web/index.html
+          python3 tools/patch_web_audio.py build/web/index.js
           godot --headless --verbose --path . --export-release Windows build/windows/Denti.exe
       - name: Package builds and update manifest
         run: python3 tools/release_build.py package

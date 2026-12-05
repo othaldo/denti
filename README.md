@@ -2,7 +2,7 @@
 
 Ein kleiner 2D-Arena-Survivor über einen göttlichen Backenzahn, der Plaque, Zucker und Karies den Kampf ansagt. Du steuerst Denti direkt; seine Waffen greifen automatisch an. Zwischen den Wellen entscheiden Levelpunkte, Verzauberungen, Relikte und Einkäufe, wie der nächste Kampf läuft.
 
-**Aktuelle Version: 0.16.0** (04.12.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
+**Aktuelle Version: 0.16.1** (05.12.2026). Alle Änderungen seit 0.1 stehen in der [Patchnote-Historie](CHANGELOG.md). Das Spiel ist ein **spielbarer Prototyp**; Balancing, Effekte und weitere Inhalte sind noch in Arbeit.
 
 GitHub Actions testet und baut **Web und Windows**. Testpakete stehen bei den
 [Actions-Läufen](https://github.com/othaldo/denti/actions) zum Download bereit;
@@ -114,6 +114,7 @@ Weitere Hintergründe: [Economy](docs/ECONOMY_BALANCE.md), [Tempo und Regenerati
 
 ## Versionen
 
+- **0.16.1** – Musik im Web-Build springt nicht mehr zurück.
 - **0.16.0** – Wellenabschluss-Hub für neue Talent-Runs mit Bonusheft, Wellenberichten und Vorschau auf kommende Bosswellen.
 - **0.15.0** – Neue Klasse Galvanist mit acht Leitern als neuer Waffenart, sechs neue Relikte, Relikte neu würfeln, Nekromant-Zähne verbessert, Items attraktiver.
 - **0.14.0** – Schnelleres Spiel und knackigerer Einstieg, kleinere Arena, Gefolge in Bosswellen, aggressivere späte Bosse, Wachstumswaffen.
