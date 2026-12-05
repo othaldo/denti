@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func capture(enemy: Enemy) -> Dictionary:
-	return {
+	var saved := {
 		"type": enemy.data.resource_path, "treasure_carrier": enemy.treasure_carrier, "chill_time": enemy.chill_time, "position": SnapshotValues.vector_data(enemy.position),
 		"sprite_flip_h": enemy.sprite.flip_h,
 		"spawn_base_speed": enemy.spawn_base_speed, "max_health": enemy.max_health,
@@ -40,6 +40,14 @@ static func capture(enemy: Enemy) -> Dictionary:
 		"caramel_enforcer": enemy.caramel_enforcer.save_data() if enemy.caramel_enforcer != null else {},
 		"acid_collector": enemy.acid_collector.save_data() if enemy.acid_collector != null else {},
 	}
+	if enemy.role != null:
+		saved["role"] = enemy.role.save_data()
+	if enemy.guard_aura_time > 0.0:
+		saved["guard_aura_time"] = enemy.guard_aura_time
+		saved["guard_aura_bonus"] = enemy.guard_aura_bonus
+	if enemy.rush_time > 0.0:
+		saved["rush"] = {"direction": SnapshotValues.vector_data(enemy.rush_direction), "speed_factor": enemy.rush_speed_factor, "time": enemy.rush_time}
+	return saved
 
 
 static func restore(enemy: Enemy, entry: Dictionary, boss_pending: bool = false) -> void:
@@ -111,4 +119,11 @@ static func restore(enemy: Enemy, entry: Dictionary, boss_pending: bool = false)
 	if enemy.imperial_vassal != null: enemy.imperial_vassal.restore(entry.get("imperial_vassal", {}))
 	if enemy.caramel_enforcer != null: enemy.caramel_enforcer.restore(entry.get("caramel_enforcer", {}))
 	if enemy.acid_collector != null: enemy.acid_collector.restore(entry.get("acid_collector", {}))
+	enemy.guard_aura_time = maxf(float(entry.get("guard_aura_time", 0.0)), 0.0)
+	enemy.guard_aura_bonus = clampf(float(entry.get("guard_aura_bonus", 0.0)), 0.0, EnemyGuard.MAX_REDUCTION) if enemy.guard_aura_time > 0.0 else 0.0
+	var rush: Dictionary = entry.get("rush", {})
+	enemy.rush_time = 0.0
+	enemy.begin_rush(SnapshotValues.read_vector(rush.get("direction", [0.0, 0.0])), float(rush.get("speed_factor", 1.0)), float(rush.get("time", 0.0)))
+	if enemy.role != null:
+		enemy.role.restore(enemy, entry.get("role", {}))
 	enemy.queue_redraw()

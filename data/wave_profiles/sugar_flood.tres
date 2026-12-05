@@ -1,11 +1,93 @@
-[gd_resource type="Resource" script_class="WaveProfileData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/sugar_cube.tres" id="e_cube"]
+[ext_resource type="Resource" path="res://data/enemies/sugar.tres" id="e_sugar"]
+[ext_resource type="Resource" path="res://data/enemies/sugar_crumb.tres" id="e_crumb"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"sugar_flood_0"
+formation = 0
+filler = ExtResource("e_cube")
+count_base = 1
+count_per_wave = 0.17
+count_max = 40
+start = Vector2(0.16, 0.22)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"sugar_flood_1"
+formation = 5
+filler = ExtResource("e_sugar")
+count_base = 1
+count_per_wave = 0.2
+count_max = 40
+start = Vector2(0.34, 0.4)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"sugar_flood_2"
+formation = 1
+filler = ExtResource("e_cube")
+count_base = 1
+count_per_wave = 0.2
+count_max = 40
+start = Vector2(0.6, 0.66)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"sugar_flood_3"
+formation = 3
+filler = ExtResource("e_crumb")
+count_base = 4
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.86, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
 
 [resource]
 script = ExtResource("1")
 id = &"sugar_flood"
 display_name = "Zuckerflut"
-description = "Zuckerstücke machen einen größeren Teil des Spawnmixes aus."
+description = "Zuckerwürfel zerplatzen zu Krümeln."
 first_wave = 6
-enemy_weight_multipliers = {"Plaque": 0.75, "Bakterium": 0.9, "Zuckerstück": 2.0, "Säurespucker": 0.85}
+last_wave = 20
+weight = 1
+enemy_weight_multipliers = {"Plaque": 0.75, "Bakterium": 0.9, "Zuckerstück": 2, "Säurespucker": 0.85}
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+extra_stream = Array[ExtResource("3")]([ExtResource("e_crumb")])
+extra_stream_weights = PackedFloat32Array(1)
+extra_stream_delay = 10
+stream_density = 1
+enemy_speed_factor = 1
+enemy_health_factor = 1

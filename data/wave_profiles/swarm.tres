@@ -1,11 +1,89 @@
-[gd_resource type="Resource" script_class="WaveProfileData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="e_plaque"]
+[ext_resource type="Resource" path="res://data/enemies/bacteria.tres" id="e_bacteria"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"swarm_0"
+formation = 0
+filler = ExtResource("e_plaque")
+count_base = 1.5
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.22, 0.3)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"swarm_1"
+formation = 1
+filler = ExtResource("e_plaque")
+count_base = 3.5
+count_per_wave = 1
+count_max = 40
+start = Vector2(0.6, 0.66)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"swarm_2"
+formation = 3
+filler = ExtResource("e_bacteria")
+count_base = 2
+count_per_wave = 0.5
+count_max = 40
+start = Vector2(0.32, 0.38)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 10
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"swarm_3"
+formation = 2
+filler = ExtResource("e_bacteria")
+count_base = 2
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.86, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 6
+max_wave = 9999
+rush_speed_factor = 2.2
 
 [resource]
 script = ExtResource("1")
 id = &"swarm"
 display_name = "Schwarm"
-description = "Mehr Plaque und Bakterien im normalen Spawnmix."
+description = "Plaque-Reihen und eine Zange; später ein Bakterienring."
 first_wave = 1
+last_wave = 20
+weight = 1
 enemy_weight_multipliers = {"Plaque": 1.8, "Bakterium": 1.45, "Zuckerstück": 0.8, "Säurespucker": 0.8}
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+stream_density = 1
+enemy_speed_factor = 1
+enemy_health_factor = 1

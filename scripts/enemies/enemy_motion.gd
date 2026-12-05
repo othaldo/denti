@@ -65,21 +65,21 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 	var player_at := Vector2.ZERO
 	for slot in enemies.size():
 		var enemy := enemies[slot]
-		if enemy == null or not enemy.simulation_enabled:
+		if enemy == null or not enemy.simulation_enabled or enemy.is_queued_for_deletion():
 			continue
 		if player == null and enemy.target != null:
 			player = enemy.target
 			player_at = player.global_position
 			retinue = NecrodentSkills.for_player(player)
 		var data := enemy.data
-		if not ordinary_space or enemy.target != player or player == null or enemy.loot_goblin != null or data.is_boss or data.is_elite or data.is_boss_objective or data.aura_radius > 0.0 or enemy.overtime_active or enemy.bleed_time > 0.0 or enemy.special_phase != Enemy.SpecialPhase.COOLDOWN or enemy.stun_time > 0.0:
+		if not ordinary_space or enemy.target != player or player == null or enemy.role != null or enemy.rush_time > 0.0 or enemy.loot_goblin != null or data.is_boss or data.is_elite or data.is_boss_objective or data.aura_radius > 0.0 or enemy.overtime_active or enemy.bleed_time > 0.0 or enemy.special_phase != Enemy.SpecialPhase.COOLDOWN or enemy.stun_time > 0.0:
 			enemy._physics_process(delta)
 			if player != null:
 				player_at = player.global_position
 			continue
 		if enemy.health <= 0.0 or player.stats.health <= 0.0:
 			# Status clocks still expire when movement/contact is disabled by death.
-			if enemy.chill_time > 0.0 or enemy.wet_time > 0.0 or enemy.exposure_time > 0.0 or enemy.haste_time > 0.0 or enemy.affix_effects.is_active():
+			if enemy.chill_time > 0.0 or enemy.wet_time > 0.0 or enemy.exposure_time > 0.0 or enemy.haste_time > 0.0 or enemy.guard_aura_time > 0.0 or enemy.affix_effects.is_active():
 				enemy._physics_process(delta)
 			continue
 		var before := positions[slot]
@@ -103,6 +103,8 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 		# Tick after attack admission so a warning-start step is handled exactly
 		# once by Enemy._physics_process. Expiry precedes this step's movement.
 		enemy.chill_time = maxf(enemy.chill_time - delta, 0.0)
+		if enemy.guard_aura_time > 0.0:
+			enemy._tick_guard_aura(delta)
 		if enemy.exposure_time > 0.0:
 			enemy.exposure_time = maxf(enemy.exposure_time - delta, 0.0)
 			if enemy.exposure_time <= 0.0:

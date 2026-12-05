@@ -98,9 +98,9 @@ Zehn Waffen öffnen sich über Zähler aus allen Runs (Kills, Bosse, Elites, Mü
 
 ## Inhalte
 
-- **20 Wellen:** Normale Wellen dauern 35–50 Sekunden und mischen Gegnergruppen, Themenhorden, Elite-Gruppen und Druckschübe. Wellenprofile (Schwarm, Kreuzfeuer, Ansturm, Zuckerflut) variieren die Gegnerverteilung.
+- **20 Wellen:** Normale Wellen dauern 35–50 Sekunden und mischen Gegnergruppen, Themenhorden, Elite-Gruppen und Druckschübe. Jede Welle würfelt eines von 13 **Wellenthemen** mit eigenen Ereignissen und Formationen: Ringe, Zangen, angekündigte Stampeden, Gruppen und Fadenpaare. Dazu kommen eine Atempause nach der Mitte und ein Schlussansturm. [Wellenthemen](docs/WAVE_THEMES.md).
 - **Bosswellen** in Welle 5, 10, 15 und 20 laufen ohne Timer und enden mit dem letzten Boss: Plaquula, Don Karamello, Korrodon, der Ätzkoloss und Karies-Imperator mit angekündigten Angriffen, Phasen und eigenen Minions. [Bossstages](docs/BOSS_STAGES.md).
-- **Sechs normale Gegnertypen** und zwei Eliten (Säurekrone, Jagdkeim) mit Schmelzschild. Säurespucker, Giftkeim und Zahnfleischbeißer bringen Projektile, Gift und Blutung ins Spiel. [Statuseffekte](docs/PLAYER_STATUS_EFFECTS.md).
+- **Dreizehn normale Gegnertypen**, darunter sieben Rollengegner: Kariesnest, Zuckerwürfel mit Krümeln, Zahnstein-Panzer, Kariesraupe, Brause-Blase und Zahnseide-Spanner. Dazu zwei Eliten (Säurekrone, Jagdkeim) mit Schmelzschild. Säurespucker, Giftkeim und Zahnfleischbeißer bringen Projektile, Gift und Blutung ins Spiel. [Statuseffekte](docs/PLAYER_STATUS_EFFECTS.md).
 - **Goldzahn-Gauner:** Ab Welle 8 kann ein Beutedieb lose Münzen stehlen und fliehen. [Regeln](docs/LOOT_GOBLIN.md).
 - **20 Waffen und sechs Evolutionen**, darunter Pflanzstab und Extraktionsstab der Bonusklassen. Jede Waffe hat sieben Formen (Normal und sechs Elemente) mit passenden Angriffen und Einschlägen. [Waffen](docs/waffen.md), [Evolutionen](docs/WEAPON_EVOLUTIONS.md), [Waffenformen](docs/WEAPON_SKINS.md).
 - **110 Shop-Items:** 17 Familien von Common bis Legendary, Spezialitems, 14 Synergie-Items für Gefolge, Dash, Element-Reaktionen und Minzblatt-Ernte sowie neun einmalige Mythics. Klassen-Items erscheinen nur, wenn sie zum Run passen. [Item-Übersicht](docs/items.md).

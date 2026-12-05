@@ -159,6 +159,7 @@ func sample_combat(config: Dictionary, movement: String, sample_seed: int, secon
 				"pack": game._spawn_pack(event.data, int(event.count))
 				"elite": game._spawn_elite(event.data)
 				"goblin": game._spawn_loot_goblin()
+				"event": game.wave_spawner.spawn_event(event.event, event.roster)
 			event_index += 1
 		paused = false
 		await process_frame

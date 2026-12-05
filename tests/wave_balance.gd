@@ -15,6 +15,7 @@ func _run() -> void:
 	var wave := WaveController.new()
 	wave.enemy_requested.connect(_count_spawn)
 	wave.horde_requested.connect(_count_horde)
+	wave.event_requested.connect(_count_event)
 	wave.pack_requested.connect(func(_data: EnemyData, count: int) -> void: spawn_count += count)
 	wave.start_next_wave()
 	for frame in ceili(wave.duration * 60.0):
@@ -29,7 +30,7 @@ func _run() -> void:
 	for frame in ceili(wave.duration * 60.0):
 		wave._process(1.0 / 60.0)
 	var middle_count := spawn_count
-	if early_count < 40 or middle_count < 125 or middle_count < early_count * 2 or early_bursts != 2 or burst_count < 3 or not burst_types.has("Säurespucker"):
+	if early_count < 40 or middle_count < 125 or middle_count < early_count * 2 or early_bursts != 2 or burst_count < 3 or burst_types.is_empty():
 		_fail("early and middle waves lack frequent mixed pressure: %d / %d enemies, %d / %d bursts" % [early_count, middle_count, early_bursts, burst_count])
 		return
 	spawn_count = 0
@@ -40,7 +41,7 @@ func _run() -> void:
 		wave._process(1.0 / 60.0)
 	var late_count := spawn_count
 	# Late density is trimmed (WAVE_DENSITY) but must still clearly exceed the middle waves.
-	if late_count < 200 or late_count < middle_count * 1.5 or burst_count != 4:
+	if late_count < 200 or late_count < middle_count * 1.5 or burst_count < 3:
 		_fail("late waves do not grow beyond middle-wave pressure: %d / %d" % [middle_count, late_count])
 		return
 	wave.current_profile_id = &""
@@ -160,10 +161,16 @@ func _count_spawn(_data: EnemyData) -> void:
 	spawn_count += 1
 
 
-func _count_horde(data: EnemyData, count: int) -> void:
+func _count_horde(_data: EnemyData, count: int) -> void:
 	spawn_count += count
+
+
+func _count_event(_event: WaveEventData, roster: Array[EnemyData]) -> void:
+	spawn_count += roster.size()
 	burst_count += 1
-	burst_types.append(data.display_name)
+	for member in roster:
+		if not burst_types.has(member.display_name):
+			burst_types.append(member.display_name)
 
 
 func _record_attack(kind: StringName) -> void:

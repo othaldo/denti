@@ -8,6 +8,8 @@ const RUN_SNAPSHOT: Script = preload("res://scripts/systems/run_snapshot.gd")
 const SPAWN_PADDING := 32.0
 const NEAR_SPAWN_LAST_WAVE := 4
 const MAX_ACTIVE_ENEMIES := 110
+## Loot chance of enemies a nest spawned (see _on_enemy_spawn_requested).
+const SUMMON_REWARD_FACTOR := 0.3
 const MAX_DAMAGE_NUMBERS := 120
 const MAX_ECONOMY_DAMAGE_NUMBERS := 40
 const MAX_FEW_DAMAGE_NUMBERS := 16
@@ -100,6 +102,7 @@ var story_controller := StoryRunController.new()
 var story_dialogue: StoryDialogue
 var story_travel: StoryTravel
 var hub: PostWaveHub
+var wave_spawner: WaveSpawner
 
 
 func _enter_tree() -> void:
@@ -154,6 +157,12 @@ func _ready() -> void:
 	wave.enemy_requested.connect(_spawn_enemy)
 	wave.boss_requested.connect(_spawn_enemy)
 	wave.horde_requested.connect(_spawn_horde)
+	wave_spawner = WaveSpawner.new()
+	wave_spawner.name = "WaveSpawner"
+	wave_spawner.game = self
+	add_child(wave_spawner)
+	move_child(wave_spawner, $Enemies.get_index())
+	wave.event_requested.connect(wave_spawner.spawn_event)
 	wave.pack_requested.connect(_spawn_pack)
 	wave.elite_requested.connect(_spawn_elite)
 	wave.loot_goblin_requested.connect(_spawn_loot_goblin)
@@ -393,6 +402,7 @@ func _start_combat_wave() -> void:
 	journal.add(&"wave_start", wave.current_wave + 1, telemetry.elapsed, {"profile": str(profile_id), "coins": coins, "level": level,
 		"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health)})
 	wave.start_next_wave()
+	hud.announce_wave_theme(wave.current_profile())
 	if not story.enabled:
 		arena.set_free_run_wave(wave.current_wave)
 	arena.set_boss_mood(WaveController.is_boss_wave(wave.current_wave))
@@ -552,16 +562,29 @@ func _spawn_elite(data: EnemyData) -> void:
 
 
 func _spawn_horde(data: EnemyData, count: int) -> void:
-	var edge := _spawn_edge()
-	var center := _spawn_position(edge)
-	var limit := MAX_ACTIVE_ENEMIES - maxi(wave.elite_reserved_slots(), 1) - wave.goblin_reserved_slots()
-	for index in count:
-		if $Enemies.get_child_count() >= limit:
-			telemetry.record_spawn_blocked(count - index)
-			break
-		var offset := (float(index) - float(count - 1) / 2.0) * (data.radius * 2.5)
-		var at := center + (Vector2(offset, 0.0) if edge % 2 == 0 else Vector2(0.0, offset))
-		_create_enemy(data, arena.clamp_inside(at, DentiArena.SPAWN_MARGIN))
+	wave_spawner.spawn_horde(data, count, wave.current_wave)
+
+
+## One member of a horde or theme event, within the slots left for elites and
+## the thief. Returns null when the enemy limit blocks it.
+func spawn_wave_enemy(data: EnemyData, at: Vector2, summoned: bool = false) -> Enemy:
+	var limit := MAX_ACTIVE_ENEMIES if data.is_elite else MAX_ACTIVE_ENEMIES - maxi(wave.elite_reserved_slots(), 1) - wave.goblin_reserved_slots()
+	if $Enemies.get_child_count() >= limit:
+		telemetry.record_spawn_blocked()
+		return null
+	return _create_enemy(data, arena.clamp_inside(at, DentiArena.SPAWN_MARGIN), false, -1.0, summoned)
+
+
+## Nests and splitting enemies add their own spawns; they share the wave limit.
+func _on_enemy_spawn_requested(data: EnemyData, at: Vector2, source: Enemy) -> void:
+	if ended or not (wave.active or boss_pending):
+		return
+	# A nest keeps spawning while it lives; its brood pays little, so the
+	# answer is to break the nest, not to farm it. Splitter crumbs pay normally.
+	var summoned := is_instance_valid(source) and source.data.spawner_data != null
+	var child := spawn_wave_enemy(data, at, summoned)
+	if child != null and is_instance_valid(source):
+		source.register_spawned_child(child)
 
 
 ## Centre of what the camera shows. The camera stops at the arena walls, so
@@ -576,7 +599,8 @@ func _view_center() -> Vector2:
 	return camera.get_screen_center_position()
 
 
-func _spawn_edge() -> int:
+## View edges with arena room behind them: 0 top, 1 right, 2 bottom, 3 left.
+func _open_spawn_edges() -> Array[int]:
 	var half_view := get_viewport_rect().size * 0.5
 	var lower := DentiArena.SPAWN_MARGIN
 	var center := _view_center()
@@ -589,10 +613,18 @@ func _spawn_edge() -> int:
 		edges.append(2)
 	if center.x - half_view.x - SPAWN_PADDING >= lower:
 		edges.append(3)
+	return edges
+
+
+func _spawn_edge() -> int:
+	var edges := _open_spawn_edges()
+	if edges.is_empty():
+		edges.assign([0, 1, 2, 3])
 	var edge: int = edges.pick_random()
 	if wave.current_wave >= 1 and wave.current_wave <= NEAR_SPAWN_LAST_WAVE:
 		# Prefer a shorter approach while allowing enemies to arrive from any open side.
-		var offset := player.global_position - center
+		var half_view := get_viewport_rect().size * 0.5
+		var offset := player.global_position - _view_center()
 		var gaps: Array[float] = [half_view.y + offset.y, half_view.x - offset.x, half_view.y - offset.y, half_view.x + offset.x]
 		var other: int = edges.pick_random()
 		if gaps[other] < gaps[edge]:
@@ -616,14 +648,19 @@ func _spawn_position(edge: int) -> Vector2:
 			return Vector2(center.x - half_view.x - SPAWN_PADDING, randf_range(maxf(lower.y, center.y - half_view.y), minf(upper.y, center.y + half_view.y)))
 
 
-func _create_enemy(data: EnemyData, at: Vector2, treasure: bool = false, saved_base_speed: float = -1.0) -> void:
+func _create_enemy(data: EnemyData, at: Vector2, treasure: bool = false, saved_base_speed: float = -1.0, summoned: bool = false) -> Enemy:
 	var enemy: Enemy = ENEMY_SCENE.instantiate()
 	CombatDiagnostics.instrument(enemy, "enemy", self)
 	enemy.position = at
 	enemy.configure(data, player, wave.current_wave, wave.difficulty_id, saved_base_speed)
+	_apply_theme_rules(enemy)
 	if treasure:
 		enemy.make_treasure_carrier()
-	enemy.defeated.connect(_on_enemy_defeated.bind(treasure))
+	enemy.spawn_requested.connect(_on_enemy_spawn_requested)
+	enemy.self_destructed.connect(_on_enemy_self_destructed)
+	if summoned:
+		enemy.set_meta(&"summoned", true)
+	enemy.defeated.connect(_on_enemy_defeated.bind(treasure, summoned))
 	enemy.affix_damaged.connect(_on_enemy_affix_damaged)
 	enemy.damaged.connect(_on_enemy_damaged)
 	enemy.damage_recorded.connect(telemetry.record_damage)
@@ -657,6 +694,27 @@ func _create_enemy(data: EnemyData, at: Vector2, treasure: bool = false, saved_b
 	telemetry.record_spawn(data.is_boss, data.is_elite)
 	if data.is_boss:
 		boss = enemy
+	return enemy
+
+
+## A fizz bubble popped on its own: no kill and no loot, only the bang.
+func _on_enemy_self_destructed(_enemy: Enemy) -> void:
+	sound.play_cue(&"boss_pulse")
+	telemetry.record_self_destruct()
+
+
+## A theme rule such as Zuckerrausch changes the ordinary enemies of its wave.
+## Applied on every creation, including resumed enemies, so saves stay exact.
+func _apply_theme_rules(enemy: Enemy) -> void:
+	var data := enemy.data
+	if data.is_boss or data.is_elite or data.is_boss_objective or data.loot_goblin_profile != null:
+		return
+	var profile := wave.current_profile()
+	if profile == null or not profile.has_rules():
+		return
+	enemy.move_speed *= profile.enemy_speed_factor
+	enemy.max_health = maxf(enemy.max_health * profile.enemy_health_factor, 1.0)
+	enemy.health = enemy.max_health
 
 
 ## Lifetime kill ranks: the kill counts for the last weapon that hit.
@@ -664,7 +722,7 @@ func _on_enemy_died_for_weapon_kills(enemy: Enemy, _amount: float) -> void:
 	if not ended and not enemy.data.is_boss_objective: meta_progress.record_weapon_kill(enemy.last_weapon_id)
 
 
-func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false) -> void:
+func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false, summoned: bool = false) -> void:
 	if data.is_boss and not ended:
 		weapon_mastery.record(session, &"boss", wave.difficulty_id, wave.current_wave)
 	telemetry.record_kill(data.is_boss, data.is_elite)
@@ -673,7 +731,8 @@ func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false) ->
 		synergies.on_kill(at, data)
 	if not data.is_boss:
 		sound.play_cue(&"down")
-	var reward_drop: bool = wave.active and (data.is_elite or randf() < WaveController.loot_chance(wave.current_wave) * DifficultyCatalog.by_id(wave.difficulty_id).reward_chance_multiplier * WaveController.mob_reward_factor(wave.current_wave))
+	var summon_factor := SUMMON_REWARD_FACTOR if summoned else 1.0
+	var reward_drop: bool = wave.active and (data.is_elite or randf() < WaveController.loot_chance(wave.current_wave) * DifficultyCatalog.by_id(wave.difficulty_id).reward_chance_multiplier * WaveController.mob_reward_factor(wave.current_wave) * summon_factor)
 	var bonus_coins := items.on_kill(at, data.is_boss, data.is_elite)
 	coins += bonus_coins
 	telemetry.record_loot(&"coin", bonus_coins, &"kill_item")
@@ -683,14 +742,14 @@ func _on_enemy_defeated(at: Vector2, data: EnemyData, treasure: bool = false) ->
 		call_deferred("_resolve_boss_wave")
 		return
 	if data.is_boss_objective: return
-	if wave.active and (treasure or rewards.can_drop_chest() and randf() < ChestRewards.drop_chance(player.stats.luck, data.is_elite) * (1.0 if data.is_elite else WaveController.mob_reward_factor(wave.current_wave))):
+	if wave.active and (treasure or not summoned and rewards.can_drop_chest() and randf() < ChestRewards.drop_chance(player.stats.luck, data.is_elite) * (1.0 if data.is_elite else WaveController.mob_reward_factor(wave.current_wave))):
 		var chest := WeaponUpgrades.capsule(wave.current_wave, treasure)
 		if not treasure:
 			rewards.mark_chest_spawned()
 		_spawn_loot(at, &"chest", int(chest["scrap_coins"]), WeaponAffixes.CHEST_ID, chest)
 	if reward_drop:
 		_spawn_loot(at + Vector2(-11.0, 0.0), &"xp", data.xp_drop)
-	if wave.active and data.coin_drop > 0 and randf() < EconomyRules.coin_chance(data, wave.current_wave, DifficultyCatalog.by_id(wave.difficulty_id).reward_chance_multiplier * WaveController.mob_reward_factor(wave.current_wave)):
+	if wave.active and data.coin_drop > 0 and randf() < EconomyRules.coin_chance(data, wave.current_wave, DifficultyCatalog.by_id(wave.difficulty_id).reward_chance_multiplier * WaveController.mob_reward_factor(wave.current_wave) * summon_factor):
 		_spawn_loot(at + Vector2(11.0, 0.0), &"coin", items.coin_drop_value(data.coin_drop))
 
 
@@ -1355,6 +1414,7 @@ func _on_graphics_changed() -> void:
 
 func _clear_combat(keep_boss: bool = false) -> void:
 	element_impacts.clear()
+	wave_spawner.clear()
 	death_pops.clear()
 	for enemy in $Enemies.get_children():
 		if keep_boss and (enemy.data.is_boss or enemy.data.is_boss_objective):
@@ -1880,6 +1940,7 @@ func debug_start_wave(number: int) -> void:
 	journal.add(&"wave_start", wave.current_wave + 1, telemetry.elapsed, {"profile": str(profile_id), "coins": coins, "level": level,
 		"hp": roundi(player.stats.health), "max_hp": roundi(player.stats.max_health)})
 	wave.start_next_wave()
+	hud.announce_wave_theme(wave.current_profile())
 	if not story.enabled:
 		arena.set_free_run_wave(wave.current_wave)
 	arena.set_boss_mood(WaveController.is_boss_wave(wave.current_wave))

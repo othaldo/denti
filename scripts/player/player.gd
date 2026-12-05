@@ -360,6 +360,8 @@ func play_attack_animation(aim: Vector2, kind: StringName = &"brush") -> void:
 
 
 func take_contact_hit(amount: float, inflicted_statuses: Array[Dictionary] = [], during_dash: bool = false, source: StringName = &"contact", attacker: Node2D = null) -> float:
+	if not during_dash and dash.in_contact_grace():
+		return 0.0
 	if during_dash or dash.active:
 		dash.contacted.emit()
 		# A zero multiplier means a true pass-through: no damage, no shield or dodge roll.

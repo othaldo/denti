@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/caries_worm.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kariesraupe"
+max_health = 47.52
+health_per_wave = 8.64
+late_health_acceleration = 0.432
+move_speed = 109.0
+speed_growth = Vector2(0.006, 0.004)
+contact_damage = 8.0
+radius = 16.0
+xp_drop = 2
+sprite = ExtResource("2")
+sprite_facing = 1
+growth_interval = 1.6
+growth_max_steps = 8
+growth_speed_per_step = 0.09
+growth_size_per_step = 0.08
+growth_contact_per_step = 0.12
+growth_resets_on_hit = true
+growth_shrink_cooldown = 0.5

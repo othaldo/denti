@@ -48,6 +48,38 @@ enum SpriteFacing { FRONT, RIGHT, LEFT }
 @export var caramel_profile: CaramelEncounterData
 @export var acid_king_profile: AcidKingData
 @export var crown_court_profile: CrownCourtData
+@export var spawner_data: EnemyData
+@export var spawner_interval: float = 3.2
+@export var spawner_batch: int = 2
+@export var spawner_cap: int = 6
+@export var spawner_warning_time: float = 0.6
+@export var spawner_radius: float = 60.0
+@export var split_data: EnemyData
+@export var split_count: int = 4
+@export var split_radius: float = 52.0
+@export var guard_aura_radius: float = 0.0
+@export_range(0.0, 0.75, 0.01) var guard_aura_reduction: float = 0.40
+@export var guard_aura_interval: float = 0.5
+@export var guard_aura_duration: float = 0.7
+@export var guard_standoff: float = 250.0
+@export var growth_interval: float = 0.0
+@export var growth_max_steps: int = 8
+@export var growth_speed_per_step: float = 0.09
+@export var growth_size_per_step: float = 0.08
+@export var growth_contact_per_step: float = 0.12
+@export var growth_resets_on_hit: bool = true
+@export var growth_shrink_cooldown: float = 0.5
+@export var fuse_range: float = 0.0
+@export var fuse_time: float = 0.85
+@export var fuse_radius: float = 95.0
+@export var tether_damage: float = 0.0
+@export var tether_max_length: float = 520.0
+@export var tether_orbit_radius: float = 205.0
+@export var tether_move_factor: float = 2.4
+@export var tether_rotation_degrees: float = 50.0
+@export var tether_sweep_offset: float = 115.0
+@export var tether_contact_radius: float = 20.0
+@export var tether_hit_cooldown: float = 0.6
 @export_group("Elite")
 @export var aura_radius: float = 0.0
 @export_range(0.0, 1.0, 0.01) var aura_move_bonus: float = 0.0

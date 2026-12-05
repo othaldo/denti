@@ -339,8 +339,47 @@ func _run() -> void:
 	game.items.acquire(ItemCatalog.by_id(&"mint_essence"))
 	game.items.acquire(ItemCatalog.by_id(&"sugar_2"))
 	check(player.stats.dash_recovery_bonus == 25, "shop items do not modify authoritative dash recovery")
+	_check_contact_grace()
 	session.clear_run()
 	game.free()
 	paused = false
 	if failures.is_empty(): print("Dash movement, gates, collision, hazards, input, pause and save compatibility passed")
 	finish_checks()
+
+
+## Assassin-style pass-through dash: contact stays harmless briefly after the dash.
+func _check_contact_grace() -> void:
+	check(PlayerDash.DEFAULT.contact_grace == 0.0, "the shared dash gained a contact grace")
+	var assassin: PlayerClassData = load("res://data/classes/assassin.tres")
+	check(assassin.valid() and assassin.dash_override.contact_grace > 0.0, "assassin lacks its contact grace")
+	var default_config := player.dash.config
+	player.dash.config = assassin.dash_override
+	var grace := player.dash.config.contact_grace
+	_reset()
+	player.dash.request(Vector2.RIGHT, true)
+	player._physics_process(player.dash.config.duration)
+	check(not player.dash.active and player.dash.in_contact_grace(), "dash end did not start the contact grace")
+	var waiting := _enemy(player.global_position + Vector2(10, 0))
+	waiting.try_contact_hit()
+	check(player.stats.health == 10000, "enemy contact right after the dash dealt damage")
+	player.take_hit(20)
+	check(player.stats.health == 9980, "contact grace blocked non-contact damage")
+	var restored := PlayerDash.new()
+	restored.stats = player.stats
+	restored.config = player.dash.config
+	restored.restore(JSON.parse_string(JSON.stringify(player.dash.save_data())))
+	check(is_equal_approx(restored.grace, player.dash.grace), "save lost the contact grace")
+	player.hurt_time = 0
+	player._physics_process(grace + 0.01)
+	check(not player.dash.in_contact_grace(), "contact grace did not expire")
+	_enemy(player.global_position + Vector2(10, 0)).try_contact_hit()
+	check(player.stats.health == 9970, "contact after the grace dealt no damage")
+	# Stopping early at a wall also grants the grace; a new wave clears it.
+	_reset()
+	player.global_position.x = player.arena.arena_size.x - DentiArena.PLAYER_MARGIN - 10
+	player.dash.request(Vector2.RIGHT, true)
+	player._physics_process(player.dash.config.duration)
+	check(player.dash.in_contact_grace(), "wall-stopped dash skipped the contact grace")
+	player.dash.reset_wave()
+	check(not player.dash.in_contact_grace(), "contact grace survived a new wave")
+	player.dash.config = default_config

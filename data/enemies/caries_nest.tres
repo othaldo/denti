@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/caries_nest.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kariesnest"
+max_health = 257.4
+health_per_wave = 46.8
+late_health_acceleration = 2.34
+knockback_resistance = 1.0
+move_speed = 0.0
+contact_damage = 4.0
+radius = 34.0
+xp_drop = 4
+coin_drop = 3
+sprite = ExtResource("2")
+allow_random_status_trait = false
+spawner_data = ExtResource("3")
+spawner_interval = 3.2
+spawner_batch = 2
+spawner_cap = 6
+spawner_warning_time = 0.6
+spawner_radius = 60.0

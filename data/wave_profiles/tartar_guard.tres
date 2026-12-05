@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/tartar_guard.tres" id="e_guard"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="e_plaque"]
+[ext_resource type="Resource" path="res://data/enemies/acid_spitter.tres" id="e_spitter"]
+[ext_resource type="Resource" path="res://data/enemies/bacteria.tres" id="e_bacteria"]
+[ext_resource type="Resource" path="res://data/enemies/sugar.tres" id="e_sugar"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"tartar_guard_0"
+formation = 0
+fixed = Array[ExtResource("3")]([ExtResource("e_guard")])
+fixed_counts = PackedInt32Array(1)
+filler = ExtResource("e_plaque")
+count_base = 4
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.16, 0.22)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"tartar_guard_1"
+formation = 0
+filler = ExtResource("e_spitter")
+count_base = 1.5
+count_per_wave = 0.25
+count_max = 40
+start = Vector2(0.36, 0.42)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"tartar_guard_2"
+formation = 1
+fixed = Array[ExtResource("3")]([ExtResource("e_guard")])
+fixed_counts = PackedInt32Array(2)
+filler = ExtResource("e_bacteria")
+count_base = 3
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.6, 0.66)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"tartar_guard_3"
+formation = 4
+fixed = Array[ExtResource("3")]([ExtResource("e_guard")])
+fixed_counts = PackedInt32Array(1)
+filler = ExtResource("e_sugar")
+count_base = 1
+count_per_wave = 0.15
+count_max = 40
+start = Vector2(0.86, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 12
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[resource]
+script = ExtResource("1")
+id = &"tartar_guard"
+display_name = "Zahnstein-Garde"
+description = "Panzer schützen ihre Gruppe. Panzer zuerst!"
+first_wave = 6
+last_wave = 20
+weight = 1
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+stream_density = 1
+enemy_speed_factor = 1
+enemy_health_factor = 1

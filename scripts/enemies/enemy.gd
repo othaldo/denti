@@ -17,6 +17,8 @@ signal boss_guarded(position: Vector2)
 signal elite_guarded(position: Vector2)
 @warning_ignore("unused_signal")
 signal reinforcements_requested(count: int)
+signal spawn_requested(data: EnemyData, at: Vector2, source: Enemy)
+signal self_destructed(enemy: Enemy)
 
 enum SpecialPhase { COOLDOWN, WARNING, ACTIVE }
 enum BossMove { CHARGE, PULSE }
@@ -129,6 +131,13 @@ var motion_slot: int = -1
 var simulation_enabled: bool = true
 var boss_objective_owner: Enemy
 var boss_objective_slot: int = -1
+var role: EnemyRole
+var body_scale := 1.0
+var guard_aura_time := 0.0
+var guard_aura_bonus := 0.0
+var rush_direction := Vector2.ZERO
+var rush_speed_factor := 1.0
+var rush_time := 0.0
 var warning_ray_direction := Vector2.INF
 var warning_ray_count := -1
 var warning_rays: Array[Vector2] = []
@@ -174,7 +183,53 @@ func configure(enemy_data: EnemyData, player: Player, wave_number: int = 1, diff
 		boss_damage_budget = max_health * data.boss_guard_burst_fraction
 	if data.is_elite:
 		elite_damage_budget = max_health * data.elite_guard_fraction
+	role = _create_role()
 	queue_redraw()
+
+
+func _create_role() -> EnemyRole:
+	if data.spawner_data != null and data.spawner_interval > 0.0:
+		return EnemySpawner.new(data.spawner_interval)
+	if data.split_data != null and data.split_count > 0:
+		return EnemySplitter.new()
+	if data.guard_aura_radius > 0.0:
+		return EnemyGuard.new()
+	if data.growth_interval > 0.0 and data.growth_max_steps > 0:
+		return EnemyGrowth.new()
+	if data.fuse_range > 0.0 and data.fuse_time > 0.0:
+		return EnemyFuse.new()
+	if data.tether_damage > 0.0 and data.tether_max_length > 0.0:
+		return EnemyTether.new()
+	return null
+
+
+func register_spawned_child(child: Enemy) -> void:
+	if role is EnemySpawner:
+		(role as EnemySpawner).register_child(child)
+
+
+func link_tether(partner: Enemy) -> void:
+	EnemyTether.link(self, partner)
+
+
+func begin_rush(direction: Vector2, speed_factor: float, duration: float) -> void:
+	if direction.is_zero_approx() or not direction.is_finite() or not is_finite(speed_factor) or not is_finite(duration) or speed_factor <= 0.0 or duration <= 0.0 or not is_targetable():
+		return
+	rush_direction = direction.normalized()
+	rush_speed_factor = speed_factor
+	rush_time = duration
+	if special_phase != SpecialPhase.COOLDOWN:
+		_reset_special()
+	queue_redraw()
+
+
+func _step_rush(delta: float) -> void:
+	var destination := global_position + rush_direction * move_speed * rush_speed_factor * minf(delta, rush_time)
+	global_position = destination
+	confine_to_arena()
+	rush_time = maxf(rush_time - delta, 0.0) if global_position.is_equal_approx(destination) else 0.0
+	if rush_time <= 0.0:
+		queue_redraw()
 
 
 func make_treasure_carrier() -> void:
@@ -266,6 +321,8 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if role is EnemyTether:
+		(role as EnemyTether).detach(self)
 	if is_instance_valid(spatial_index):
 		spatial_index.unregister(self)
 
@@ -306,8 +363,12 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	_tick_overtime(delta)
 	chill_time = maxf(chill_time - delta, 0.0)
+	if guard_aura_time > 0.0:
+		_tick_guard_aura(delta)
 	if stagger_time > 0.0:
 		stagger_time = maxf(stagger_time - delta, 0.0)
 		if stagger_time <= 0.0: queue_redraw()
@@ -332,12 +393,12 @@ func _physics_process(delta: float) -> void:
 		boss_damage_budget = minf(boss_damage_budget + max_health * delta / guard_seconds, max_health * data.boss_guard_burst_fraction)
 		if was_low_guard != (boss_damage_budget <= max_health * 0.01):
 			queue_redraw()
-		if boss_phase_timer > 0.0:
+		if boss_phase_timer > 0.0 and rush_time <= 0.0:
 			boss_phase_timer = maxf(boss_phase_timer - delta, 0.0)
 			if encounter == null and not boss_phase_burst_fired and boss_phase_timer <= data.boss_phase_duration * 0.5:
 				boss_phase_burst_fired = true
 				_fire_phase_burst()
-		if boss_radial_volleys_remaining > 0:
+		if boss_radial_volleys_remaining > 0 and rush_time <= 0.0:
 			boss_radial_volley_timer -= delta * overtime_attack_factor()
 			while boss_radial_volleys_remaining > 0 and boss_radial_volley_timer <= 0.0:
 				_fire_next_boss_radial_volley()
@@ -362,17 +423,19 @@ func _physics_process(delta: float) -> void:
 	if health <= 0.0:
 		return
 	if data.is_boss_objective: return
-	if target == null or target.stats.health <= 0.0:
+	if not is_instance_valid(target) or target.stats.health <= 0.0:
 		return
-	if loot_goblin != null:
+	var rushing := rush_time > 0.0
+	if loot_goblin != null and not rushing:
 		loot_goblin.advance(delta)
 		return
 	if stun_time > 0.0:
 		stun_time = maxf(stun_time - delta, 0.0)
-		contact_timer = maxf(contact_timer - delta, 0.0)
 		if stun_time <= 0.0: queue_redraw()
-		return
-	if data.aura_radius > 0.0:
+		if not rushing:
+			contact_timer = maxf(contact_timer - delta, 0.0)
+			return
+	if data.aura_radius > 0.0 and not rushing:
 		aura_timer -= delta
 		if aura_timer <= 0.0:
 			aura_timer = AURA_PULSE_INTERVAL
@@ -380,7 +443,12 @@ func _physics_process(delta: float) -> void:
 	var direction := global_position.direction_to(target.global_position) if active_special_attack == EnemyData.SpecialAttack.NONE or special_phase == SpecialPhase.COOLDOWN else special_direction
 	var before_move := global_position
 	contact_timer = maxf(contact_timer - delta, 0.0)
-	if active_special_attack == EnemyData.SpecialAttack.NONE:
+	if rushing:
+		_step_rush(delta)
+	elif role != null and role.step(self, delta):
+		if health <= 0.0:
+			return
+	elif active_special_attack == EnemyData.SpecialAttack.NONE:
 		var retinue := NecrodentSkills.for_player(target)
 		if retinue != null:
 			direction = global_position.direction_to(retinue.pursuit_destination(self, target.global_position))
@@ -395,7 +463,7 @@ func _physics_process(delta: float) -> void:
 		_update_sprite_facing(special_direction)
 	else:
 		_update_sprite_facing(movement)
-	var contact_radius := data.radius + 20.0
+	var contact_radius := hit_radius() + 20.0
 	if contact_timer <= 0.0:
 		# Reject distant sweeps before computing the exact closest point. Fast
 		# charges still test their whole traveled segment, including crossings.
@@ -403,17 +471,17 @@ func _physics_process(delta: float) -> void:
 		if player_at.x >= minf(before_move.x, global_position.x) - contact_radius and player_at.x <= maxf(before_move.x, global_position.x) + contact_radius and player_at.y >= minf(before_move.y, global_position.y) - contact_radius and player_at.y <= maxf(before_move.y, global_position.y) + contact_radius:
 			var closest := Geometry2D.get_closest_point_to_segment(player_at, before_move, global_position)
 			if closest.distance_squared_to(player_at) < contact_radius * contact_radius:
-				try_contact_hit()
+				try_contact_hit(false, rushing)
 
 
-func try_contact_hit(during_dash: bool = false) -> void:
+func try_contact_hit(during_dash: bool = false, during_rush: bool = false) -> void:
 	if data.is_boss_objective: return
-	if encounter != null and encounter.blocks_contact(): return
-	if loot_goblin != null: return
+	var rushing := during_rush or rush_time > 0.0
+	if not rushing and (loot_goblin != null or encounter != null and encounter.blocks_contact()): return
 	if contact_timer > 0.0 or health <= 0.0 or is_queued_for_deletion() or target == null:
 		return
 	var charging := special_phase == SpecialPhase.ACTIVE and (active_special_attack == EnemyData.SpecialAttack.DASH or active_special_attack == EnemyData.SpecialAttack.BOSS and boss_move == BossMove.CHARGE)
-	charging = charging or encounter != null and encounter.charging()
+	charging = not rushing and (charging or encounter != null and encounter.charging())
 	contact_timer = 0.8 / overtime_attack_factor()
 	target.take_contact_hit(attack_damage if charging else contact_damage, inflicted_statuses, during_dash, &"charge" if charging else &"contact", self)
 
@@ -520,13 +588,17 @@ func overtime_defense_factor() -> float:
 func apply_push(offset: Vector2) -> void:
 	var destination := global_position + offset * (1.0 - clampf(data.knockback_resistance, 0.0, 1.0))
 	if target != null and target.arena != null:
-		destination = target.arena.clamp_enemy(destination, data.radius)
+		destination = target.arena.clamp_enemy(destination, hit_radius())
 	global_position = destination
 
 
 func confine_to_arena() -> void:
 	if target == null or target.arena == null: return
-	global_position = target.arena.clamp_enemy(global_position, data.radius)
+	global_position = target.arena.clamp_enemy(global_position, hit_radius())
+
+
+func hit_radius() -> float:
+	return data.radius * body_scale
 
 
 func _movement_speed() -> float:
@@ -549,6 +621,22 @@ func apply_haste(bonus: float, duration: float) -> void:
 	haste_time = maxf(haste_time, duration)
 	haste_bonus = maxf(haste_bonus, bonus)
 	if not was_hasted:
+		queue_redraw()
+
+
+func apply_guard_aura(bonus: float, duration: float) -> void:
+	if not is_targetable() or bonus <= 0.0 or duration <= 0.0 or bonus < guard_aura_bonus:
+		return
+	if guard_aura_time <= 0.0:
+		queue_redraw()
+	guard_aura_time = duration if bonus > guard_aura_bonus else maxf(guard_aura_time, duration)
+	guard_aura_bonus = minf(bonus, EnemyGuard.MAX_REDUCTION)
+
+
+func _tick_guard_aura(delta: float) -> void:
+	guard_aura_time = maxf(guard_aura_time - delta, 0.0)
+	if guard_aura_time <= 0.0:
+		guard_aura_bonus = 0.0
 		queue_redraw()
 
 
@@ -732,7 +820,8 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 		return 0.0
 	additions = direct
 	if stagger_time > 0.0 and weapon != null: total *= 1.0 + STAGGER_BONUS
-	var applied := maxf(total * (1.0 - damage_reduction) / overtime_defense_factor(), 1.0 if amount > 0 else 0.0)
+	var reduction := minf(damage_reduction + guard_aura_bonus, EnemyGuard.MAX_REDUCTION) if guard_aura_time > 0.0 else damage_reduction
+	var applied := maxf(total * (1.0 - reduction) / overtime_defense_factor(), 1.0 if amount > 0 else 0.0)
 	var opening := encounter != null and encounter.opening_open()
 	if encounter != null: applied = encounter.modify_damage(applied, incoming_direction, proc_id, opening)
 	if boss_minion != null: applied = boss_minion.limit(applied)
@@ -761,6 +850,8 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 	var counted := minf(applied, health)
 	if weapon != null: last_weapon_id = weapon.id
 	health -= applied
+	if role != null and health > 0.0:
+		role.on_hit(self, weapon != null or proc_id == &"")
 	if boss_minion != null: boss_minion.spend(counted)
 	if opening: encounter.spend_opening(counted, proc_id)
 	if health > 0:
@@ -769,7 +860,7 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 		if not delayed.is_empty():
 			queue_redraw()
 	var normal_share := amount / total if not additions.is_empty() else 1.0
-	var hit_at := global_position + Vector2(0.0, -data.radius)
+	var hit_at := global_position + Vector2(0.0, -hit_radius())
 	# A converted hit folds its own element's direct packet into its number.
 	var shown_share := normal_share
 	if converted != &"":
@@ -846,8 +937,18 @@ func _finish_death(amount: float, delayed: Array[Dictionary]) -> void:
 		queue_redraw()
 	else:
 		EnemyDeathPops.emit_from(self)
+		if role != null:
+			role.on_death(self)
 		defeated.emit(global_position, data)
 		queue_free()
+
+
+func _self_destruct() -> void:
+	death_resolved = true
+	health = 0.0
+	remove_from_group("enemies")
+	EnemyDeathPops.emit_from(self)
+	queue_free()
 
 
 func _register_hit_reaction(applied: float, critical: bool, indirect: bool, incoming_direction: Vector2) -> void:
@@ -868,7 +969,7 @@ func _apply_hit_reaction(delta: float) -> void:
 			sprite.scale = sprite_base_scale
 		return
 	hit_reaction.advance(delta)
-	var recoil := hit_reaction.offset(data.radius)
+	var recoil := hit_reaction.offset(hit_radius())
 	# The bob above rewrites y every frame; x has no other owner.
 	sprite.position.x = recoil.x
 	sprite.position.y += recoil.y

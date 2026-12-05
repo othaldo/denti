@@ -46,8 +46,11 @@ func _run() -> void:
 	game.wave.active = false
 	game.wave.current_wave = 7
 	game.wave.start_next_wave()
-	if game.wave.burst_times.size() != 4 or game.wave.elite_counts != [2]:
-		_fail("Hard did not add a burst and earlier parallel elites")
+	var vanguard := false
+	for time: float in game.wave.burst_times:
+		vanguard = vanguard or time >= game.wave.duration * WaveController.VANGUARD_WINDOW.x - 0.01 and time <= game.wave.duration * WaveController.VANGUARD_WINDOW.y + 0.01
+	if WaveController.difficulty_extra_events(8, &"hard") != 1 or WaveController.difficulty_extra_events(8, &"normal") != 0 or not vanguard or game.wave.elite_counts != [2]:
+		_fail("Hard did not add a vanguard and earlier parallel elites")
 		return
 	if WaveController.elite_groups_for_wave(8) != [1] or WaveController.elite_groups_for_wave(8, &"easy") != [] or WaveController.elite_groups_for_wave(6, &"hell") != [3]:
 		_fail("difficulty elite progression is wrong")

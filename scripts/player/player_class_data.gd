@@ -54,6 +54,7 @@ func valid() -> bool:
 		# Zero is valid: a pass-through dash without contact damage.
 		if not is_finite(dash_override.contact_damage_multiplier) or dash_override.contact_damage_multiplier < 0.0: return false
 		if not is_finite(dash_override.recovery_delay) or dash_override.recovery_delay < 0.0 or not is_finite(dash_override.max_stamina_bonus) or dash_override.max_stamina_bonus < 0.0: return false
+		if not is_finite(dash_override.contact_grace) or dash_override.contact_grace < 0.0: return false
 		if dash_override.capacity < dash_override.cost: return false
 	return true
 

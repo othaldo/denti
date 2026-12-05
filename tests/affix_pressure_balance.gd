@@ -13,6 +13,7 @@ func _run() -> void:
 		wave.enemy_requested.connect(func(_data: EnemyData) -> void: counts.total += 1)
 		wave.horde_requested.connect(func(_data: EnemyData, count: int) -> void: counts.total += count)
 		wave.pack_requested.connect(func(_data: EnemyData, count: int) -> void: counts.total += count)
+		wave.event_requested.connect(func(_event: WaveEventData, roster: Array[EnemyData]) -> void: counts.total += roster.size())
 		wave.current_wave = int(sample[0]) - 1
 		wave.horde_waves.assign([4, 8, 12, 17])
 		wave.start_next_wave()

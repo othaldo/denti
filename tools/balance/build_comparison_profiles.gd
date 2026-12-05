@@ -92,6 +92,7 @@ static func spawn_plan(wave_number: int, sample_seed: int, difficulty_id: String
 	planner.pack_requested.connect(func(data: EnemyData, count: int): events.append({"frame": clock.frame, "kind": "pack", "data": data, "count": count}))
 	planner.elite_requested.connect(func(data: EnemyData): events.append({"frame": clock.frame, "kind": "elite", "data": data, "count": 1}))
 	planner.loot_goblin_requested.connect(func(): events.append({"frame": clock.frame, "kind": "goblin", "count": 1}))
+	planner.event_requested.connect(func(event: WaveEventData, roster: Array[EnemyData]): events.append({"frame": clock.frame, "kind": "event", "event": event, "roster": roster.duplicate(), "count": roster.size()}))
 	planner.start_next_wave()
 	# Frame zero includes the first normal spawn, as in the real wave controller.
 	while planner.active and not WaveController.is_boss_wave(wave_number):
@@ -99,7 +100,10 @@ static func spawn_plan(wave_number: int, sample_seed: int, difficulty_id: String
 		clock.frame += 1
 	var trace: Array = []
 	for event in events:
-		trace.append([event.frame, event.kind, event.data.resource_path if event.has("data") else "", event.count])
+		var source: String = event.data.resource_path if event.has("data") else ""
+		if event.kind == "event":
+			source = "%s:%s" % [event.event.id, ",".join(event.roster.map(func(member: EnemyData): return member.resource_path.get_file().get_basename()))]
+		trace.append([event.frame, event.kind, source, event.count])
 	var result := {"events": events, "trace": trace, "digest": JSON.stringify(trace).sha256_text(),
 		"profile": str(planner.current_profile_id), "duration": planner.duration,
 		"planner_state": {"horde_waves": planner.horde_waves.duplicate(), "current_profile": str(planner.current_profile_id), "next_profile": str(planner.next_profile_id)}}

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/sugar_cube.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/sugar_crumb.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Zuckerwürfel"
+max_health = 99.0
+health_per_wave = 18.0
+late_health_acceleration = 0.9
+damage_reduction = 0.06
+move_speed = 97.0
+speed_spread = 0.06
+speed_growth = Vector2(0.006, 0.004)
+contact_damage = 11.0
+radius = 25.0
+xp_drop = 2
+coin_drop = 1
+sprite = ExtResource("2")
+split_data = ExtResource("3")
+split_count = 4
+split_radius = 52.0

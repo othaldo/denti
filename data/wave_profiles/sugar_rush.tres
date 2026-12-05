@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/bacteria.tres" id="e_bacteria"]
+[ext_resource type="Resource" path="res://data/enemies/fizz_bubble.tres" id="e_fizz"]
+[ext_resource type="Resource" path="res://data/enemies/sugar_crumb.tres" id="e_crumb"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"sugar_rush_0"
+formation = 3
+filler = ExtResource("e_bacteria")
+count_base = 3
+count_per_wave = 0.5
+count_max = 40
+start = Vector2(0.2, 0.26)
+repeats = 2
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"sugar_rush_1"
+formation = 4
+filler = ExtResource("e_fizz")
+count_base = 2
+count_per_wave = 0.25
+count_max = 40
+start = Vector2(0.36, 0.42)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"sugar_rush_2"
+formation = 3
+filler = ExtResource("e_crumb")
+count_base = 5
+count_per_wave = 0.7
+count_max = 40
+start = Vector2(0.62, 0.66)
+repeats = 2
+repeat_interval = 4
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"sugar_rush_3"
+formation = 1
+filler = ExtResource("e_bacteria")
+count_base = 4
+count_per_wave = 0.7
+count_max = 40
+start = Vector2(0.87, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[resource]
+script = ExtResource("1")
+id = &"sugar_rush"
+display_name = "Zuckerrausch"
+description = "Alles ist schneller, hält aber weniger aus."
+first_wave = 10
+last_wave = 20
+weight = 1
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+extra_stream = Array[ExtResource("3")]([ExtResource("e_crumb")])
+extra_stream_weights = PackedFloat32Array(1.5)
+extra_stream_delay = 10
+stream_density = 1.08
+enemy_speed_factor = 1.2
+enemy_health_factor = 0.8

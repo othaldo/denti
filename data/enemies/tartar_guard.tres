@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/tartar_guard.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Zahnstein-Panzer"
+max_health = 118.8
+health_per_wave = 21.6
+late_health_acceleration = 1.08
+damage_reduction = 0.12
+knockback_resistance = 0.35
+move_speed = 93.0
+speed_growth = Vector2(0.006, 0.004)
+contact_damage = 11.0
+radius = 26.0
+xp_drop = 3
+coin_drop = 2
+sprite = ExtResource("2")
+guard_aura_radius = 210.0
+guard_aura_reduction = 0.4
+guard_aura_interval = 0.5
+guard_aura_duration = 0.7
+guard_standoff = 250.0

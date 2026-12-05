@@ -9,6 +9,7 @@ var bosses: Array[Enemy] = []
 var maximum_radius: float = 0.0
 var next_order: int = 0
 var shadow_batch := EnemyShadowBatch.new()
+var fuse_enemies: Array[Enemy] = []
 var had_attack_visuals := false
 var had_markers := false
 var motion := EnemyMotion.new()
@@ -27,6 +28,10 @@ func _process(delta: float) -> void:
 	shadow_batch.show_normal_warnings = session == null or bool(session.get(&"enemy_warnings"))
 	var has_attack_visuals := shadow_batch.update()
 	warning_density.update(delta, shadow_batch.attack_enemies, shadow_batch.warning_count)
+	for enemy in fuse_enemies:
+		if (enemy.role as EnemyFuse).warning_visible(enemy):
+			has_attack_visuals = true
+			break
 	var has_markers := not shadow_batch.markers.is_empty()
 	if has_attack_visuals or had_attack_visuals or has_markers or had_markers:
 		queue_redraw()
@@ -52,6 +57,10 @@ func _draw() -> void:
 		if enemy.special_phase != Enemy.SpecialPhase.COOLDOWN:
 			draw_set_transform_matrix(enemy.transform)
 			enemy.draw_attack_visuals(self, enemy.transform, WarningVisualDensity.NO_SCALES, false)
+	for enemy in fuse_enemies:
+		var fuse := enemy.role as EnemyFuse
+		if fuse.warning_visible(enemy):
+			fuse.draw_warning(enemy, self, enemy.transform, enemy.modulate * enemy.self_modulate)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	# Status markers of all enemies in two or three batched commands instead
 	# of breaking the sprite batch on every marked enemy.
@@ -63,7 +72,7 @@ func register(enemy: Enemy) -> void:
 		return
 	enemy.spatial_order = next_order
 	next_order += 1
-	maximum_radius = maxf(maximum_radius, enemy.data.radius)
+	maximum_radius = maxf(maximum_radius, enemy.hit_radius())
 	var cell := _cell(enemy.position)
 	membership[id] = cell
 	motion.register(enemy, cell)
@@ -71,6 +80,8 @@ func register(enemy: Enemy) -> void:
 		cells[cell] = []
 	cells[cell].append(enemy)
 	shadow_batch.enemies.append(enemy)
+	if enemy.role is EnemyFuse:
+		fuse_enemies.append(enemy)
 	enemy.markers_batched = true
 	enemy.queue_redraw()
 	warning_density.invalidate()
@@ -104,6 +115,8 @@ func unregister(enemy: Enemy) -> void:
 	bosses.erase(enemy)
 	shadow_batch.enemies.erase(enemy)
 	shadow_batch.attack_enemies.erase(enemy)
+	if enemy.role is EnemyFuse:
+		fuse_enemies.erase(enemy)
 	if enemy.markers_batched:
 		enemy.markers_batched = false
 		enemy.queue_redraw()
@@ -137,7 +150,7 @@ func in_circle(at: Vector2, radius: float, include_radius: bool = true, ordered:
 			if not cells.has(cell):
 				continue
 			for enemy: Enemy in cells[cell]:
-				var reach := radius + (enemy.data.radius if include_radius else 0.0)
+				var reach := radius + (enemy.hit_radius() if include_radius else 0.0)
 				if at.distance_squared_to(enemy.global_position) <= reach * reach and enemy.is_targetable():
 					result.append(enemy)
 	if ordered: _sort(result)
@@ -159,7 +172,7 @@ func along_segment(start: Vector2, end: Vector2, radius: float, ordered: bool = 
 					continue
 				var position_world := enemy.global_position
 				var closest_point := Geometry2D.get_closest_point_to_segment(position_world, start, end)
-				var reach := radius + enemy.data.radius
+				var reach := radius + enemy.hit_radius()
 				if closest_point.distance_squared_to(position_world) <= reach * reach:
 					result.append(enemy)
 	if ordered:
@@ -183,7 +196,7 @@ func closest(at: Vector2, radius: float, include_radius: bool = true, excluded: 
 				continue
 			for enemy: Enemy in cells[cell]:
 				var position_world := enemy.global_position
-				var reach := radius + (enemy.data.radius if include_radius else 0.0)
+				var reach := radius + (enemy.hit_radius() if include_radius else 0.0)
 				var range_squared := at.distance_squared_to(position_world)
 				if range_squared > reach * reach: continue
 				var distance := range_squared if distance_origin == Vector2.INF else origin.distance_squared_to(position_world)
@@ -203,7 +216,7 @@ static func circle(tree: SceneTree, index: EnemySpatialIndex, at: Vector2, radiu
 		return index.in_circle(at, radius, include_radius)
 	var result: Array[Enemy] = []
 	for enemy in _fallback(tree):
-		var reach := radius + (enemy.data.radius if include_radius else 0.0)
+		var reach := radius + (enemy.hit_radius() if include_radius else 0.0)
 		if at.distance_squared_to(enemy.global_position) <= reach * reach:
 			result.append(enemy)
 	return result
@@ -216,7 +229,7 @@ static func segment(tree: SceneTree, index: EnemySpatialIndex, start: Vector2, e
 		if excluded_ids.has(enemy.get_instance_id()):
 			continue
 		var closest_point := Geometry2D.get_closest_point_to_segment(enemy.global_position, start, end)
-		var reach := radius + enemy.data.radius
+		var reach := radius + enemy.hit_radius()
 		if closest_point.distance_squared_to(enemy.global_position) <= reach * reach:
 			result.append(enemy)
 	return result

@@ -8,7 +8,7 @@ static func draw(enemy: Enemy) -> void:
 	if own_markers and enemy.data != null and enemy.health > 0.0:
 		for index in enemy.inflicted_statuses.size():
 			var kind := int(enemy.inflicted_statuses[index]["kind"])
-			var at := Vector2((index - (enemy.inflicted_statuses.size() - 1) * 0.5) * 15.0, -enemy.data.radius - 7.0)
+			var at := Vector2((index - (enemy.inflicted_statuses.size() - 1) * 0.5) * 15.0, -enemy.hit_radius() - 7.0)
 			enemy.draw_circle(at, 5.0, DentiStatus.COLORS[kind])
 			if kind == DentiStatus.Type.BLEED:
 				enemy.draw_line(at + Vector2(-2, 2), at + Vector2(2, -2), Color.WHITE, 2.0)
@@ -66,6 +66,8 @@ static func draw(enemy: Enemy) -> void:
 			CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 18.0, -PI / 2.0, -PI / 2.0 + TAU * guard_ratio, 40, Color(0.43, 0.84, 0.94, 0.85), 4.0)
 	if enemy.spatial_index == null:
 		enemy.draw_attack_visuals(enemy)
+	if enemy.role != null and enemy.health > 0.0:
+		enemy.role.draw_overlay(enemy)
 	if enemy.pulse_flash_time > 0.0 and enemy.active_special_attack != EnemyData.SpecialAttack.DASH:
 		WarningEffects.circle(enemy, Vector2.ZERO, enemy.data.attack_radius, 1, Color(1.0, 0.72, 0.27, enemy.pulse_flash_time / Enemy.PULSE_FLASH_DURATION), Transform2D.IDENTITY, WarningEffects.BATCH.Phase.ACTIVE)
 	if own_markers: _draw_status_rings(enemy)
@@ -85,22 +87,25 @@ static func draw(enemy: Enemy) -> void:
 ## Status rings drawn by an enemy itself (not registered in a spatial index).
 static func _draw_status_rings(enemy: Enemy) -> void:
 	enemy.affix_effects.draw_markers(enemy)
+	var radius := enemy.hit_radius()
 	if enemy.bleed_stacks > 0:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 4.0, 0.0, TAU, 24, Color(0.78, 0.25, 0.48, 0.85), 2.5 + enemy.bleed_stacks)
+		CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 4.0, 0.0, TAU, 24, Color(0.78, 0.25, 0.48, 0.85), 2.5 + enemy.bleed_stacks)
 	if enemy.wet_time > 0.0:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 8.0, 0.0, TAU, 24, Color(0.36, 0.86, 1.0, 0.88), 3.0)
+		CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 8.0, 0.0, TAU, 24, Color(0.36, 0.86, 1.0, 0.88), 3.0)
 	if enemy.exposure_time > 0.0:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 6.0, 0.0, TAU, 24, Color(0.65, 1.0, 0.70, 0.8), 2.0)
+		CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 6.0, 0.0, TAU, 24, Color(0.65, 1.0, 0.70, 0.8), 2.0)
+	if enemy.guard_aura_time > 0.0:
+		CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 3.0, 0.0, TAU, 24, EnemyGuard.SHIELD_COLOR, 3.0)
 	if enemy.stun_time > 0.0 or enemy.stagger_time > 0.0:
 		# Shield bash: three dizzy dots above a stunned enemy; a gold ring marks a boss's Blöße.
 		if enemy.stun_time > 0.0:
-			var crown := Vector2(0.0, -enemy.data.radius - 10.0)
+			var crown := Vector2(0.0, -radius - 10.0)
 			for dot in 3:
 				CombatDrawCache.arc(enemy, crown + Vector2(10.0 * float(dot - 1), 0.0), 3.0, 0.0, TAU, 8, Color(1.0, 0.85, 0.35, 0.95), 3.0)
 		else:
-			CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 10.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.3, 0.9), 3.0)
+			CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 10.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.3, 0.9), 3.0)
 	if enemy.haste_time > 0.0:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 8.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.73, 0.9), 3.0)
+		CombatDrawCache.arc(enemy, Vector2.ZERO, radius + 8.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.73, 0.9), 3.0)
 
 
 ## The status markers of one enemy, collected into the spatial index's shared
@@ -109,7 +114,7 @@ static func collect_markers(enemy: Enemy, batch: CanvasShapeBatch) -> void:
 	if enemy.data == null: return
 	var at := enemy.position
 	var tint := enemy.modulate * enemy.self_modulate
-	var radius := enemy.data.radius
+	var radius := enemy.hit_radius()
 	if enemy.health > 0.0:
 		for index in enemy.inflicted_statuses.size():
 			var kind := int(enemy.inflicted_statuses[index]["kind"])
@@ -135,6 +140,10 @@ static func collect_markers(enemy: Enemy, batch: CanvasShapeBatch) -> void:
 		batch.ring(at, radius + 10.0, 39, Color(1.0, 0.8, 0.3, 0.9) * tint, 3.0)
 	if enemy.haste_time > 0.0:
 		batch.ring(at, radius + 8.0, 23, Color(1.0, 0.46, 0.73, 0.9) * tint, 3.0)
+	if enemy.guard_aura_time > 0.0 and enemy.health > 0.0:
+		batch.ring(at, radius + 3.0, 23, EnemyGuard.SHIELD_COLOR * tint, 3.0)
+	if enemy.role is EnemyTether and enemy.health > 0.0:
+		(enemy.role as EnemyTether).collect_thread(enemy, batch)
 
 
 static func warning_rays(enemy: Enemy, mode: int, count: int) -> Array[Vector2]:
@@ -222,7 +231,11 @@ static func draw_attack_visuals(enemy: Enemy, canvas: CanvasItem, base: Transfor
 			var orb_color := Color(1.0, 0.43, 0.25, 0.88)
 			AttackEffects.warning_ring(canvas, Vector2.ZERO, enemy.data.radius + 8.0, warning_progress, orb_color * visual_tint, base)
 		else:
-			AttackEffects.danger(canvas, Vector2.ZERO, enemy.data.attack_radius, Color(1.0, 0.34, 0.29, 0.8 + warning_progress * 0.2) * visual_tint, warning_progress, base)
-			AttackEffects.warning_ring(canvas, Vector2.ZERO, enemy.data.attack_radius - 8.0, warning_progress, Color(1.0, 0.72, 0.27) * visual_tint, base)
+			draw_pulse_warning(canvas, enemy.data.attack_radius, warning_progress, visual_tint, base)
 	elif enemy.special_phase == Enemy.SpecialPhase.ACTIVE and (enemy.active_special_attack == EnemyData.SpecialAttack.DASH or enemy.active_special_attack == EnemyData.SpecialAttack.BOSS and enemy.boss_move == Enemy.BossMove.CHARGE):
 		AttackEffects.strip(canvas, AttackEffects.Shape.TRAIL, enemy.boss_dash_origin - enemy.global_position if enemy.data.is_boss else -enemy.special_direction * enemy.data.radius, Vector2.ZERO, 32.0 if enemy.data.is_boss else 16.0, Color(1.0, 0.72, 0.27, 0.7) * visual_tint, enemy.animation_time, base)
+
+
+static func draw_pulse_warning(canvas: CanvasItem, radius: float, progress: float, tint: Color, base: Transform2D) -> void:
+	AttackEffects.danger(canvas, Vector2.ZERO, radius, Color(1.0, 0.34, 0.29, 0.8 + progress * 0.2) * tint, progress, base)
+	AttackEffects.warning_ring(canvas, Vector2.ZERO, radius - 8.0, progress, Color(1.0, 0.72, 0.27) * tint, base)

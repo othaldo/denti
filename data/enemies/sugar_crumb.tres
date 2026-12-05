@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/sugar_crumb.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Zuckerkrümel"
+max_health = 11.88
+health_per_wave = 2.16
+late_health_acceleration = 0.108
+move_speed = 260.0
+speed_spread = 0.10
+speed_growth = Vector2(0.006, 0.004)
+contact_damage = 3.0
+radius = 10.0
+xp_drop = 1
+coin_drop_chance = 0.25
+sprite = ExtResource("2")
+allow_random_status_trait = false

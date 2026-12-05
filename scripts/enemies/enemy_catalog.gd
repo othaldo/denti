@@ -20,8 +20,20 @@ const CAVITY_COUNT: EnemyData = preload("res://data/enemies/cavity_count.tres")
 const CAVITY_PRINCE: EnemyData = preload("res://data/enemies/cavity_prince.tres")
 const CAVITY_KING: EnemyData = preload("res://data/enemies/cavity_king.tres")
 const CAVITY_EMPEROR: EnemyData = preload("res://data/enemies/cavity_emperor.tres")
+const CARIES_NEST: EnemyData = preload("res://data/enemies/caries_nest.tres")
+const SUGAR_CUBE: EnemyData = preload("res://data/enemies/sugar_cube.tres")
+const SUGAR_CRUMB: EnemyData = preload("res://data/enemies/sugar_crumb.tres")
+const TARTAR_GUARD: EnemyData = preload("res://data/enemies/tartar_guard.tres")
+const CARIES_WORM: EnemyData = preload("res://data/enemies/caries_worm.tres")
+const FIZZ_BUBBLE: EnemyData = preload("res://data/enemies/fizz_bubble.tres")
+const FLOSS_SPOOL: EnemyData = preload("res://data/enemies/floss_spool.tres")
 
-const ALL: Array[EnemyData] = [PLAQUE, BACTERIA, SUGAR, ACID_SPITTER, POISON_GERM, GUM_BITER, ACID_CROWN, HUNT_GERM, CAVITY_COUNT, CAVITY_PRINCE, CAVITY_KING, CAVITY_EMPEROR, LOOT_GOBLIN, CARAMEL_HEART, CARAMEL_ENFORCER, ACID_COLLECTOR, IMPERIAL_LANCER, IMPERIAL_KEEPER, IMPERIAL_JUSTICIAR]
+const ALL: Array[EnemyData] = [
+	PLAQUE, BACTERIA, SUGAR, ACID_SPITTER, POISON_GERM, GUM_BITER, ACID_CROWN, HUNT_GERM,
+	CAVITY_COUNT, CAVITY_PRINCE, CAVITY_KING, CAVITY_EMPEROR, LOOT_GOBLIN, CARAMEL_HEART,
+	CARAMEL_ENFORCER, ACID_COLLECTOR, IMPERIAL_LANCER, IMPERIAL_KEEPER, IMPERIAL_JUSTICIAR,
+	CARIES_NEST, SUGAR_CUBE, SUGAR_CRUMB, TARTAR_GUARD, CARIES_WORM, FIZZ_BUBBLE, FLOSS_SPOOL,
+]
 
 
 static func by_path(path: String) -> EnemyData:

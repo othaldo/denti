@@ -1,5 +1,8 @@
 extends "res://tools/benchmark_bot_comparison.gd"
 
+## Wave spawns consume this seed; it must still give the pilot a paid reroll by wave 2.
+const FIXTURE_SEED := 24680
+
 var inspect_intermission := false
 var enchantment_drafts: Array[Dictionary] = []
 var final_flow_fixture := false
@@ -42,7 +45,7 @@ func _pilot(skill_id: String, policy: String = "simple") -> void:
 	skill = skill_id
 	build_policy = policy
 	pilot = BRAIN.new()
-	pilot.configure(skill, "kite", 13579)
+	pilot.configure(skill, "kite", FIXTURE_SEED)
 	observation = OBSERVATION.new()
 	previous_wave = -1
 
@@ -56,7 +59,7 @@ func _run() -> void:
 	var metrics: Array[Dictionary] = []
 	for policy in ["simple", "synergy", "synergy"]:
 		_pilot("regular", policy)
-		results.append(await sample_run("turbo_drill", &"normal", "kite", 13579, 2))
+		results.append(await sample_run("turbo_drill", &"normal", "kite", FIXTURE_SEED, 2))
 		metrics.append(pilot.metrics())
 	var first := results[1]
 	check(first.waves.size() == 2 and first.outcome == "wave_complete", "bot failed its two-wave integration fixture")
@@ -70,7 +73,7 @@ func _run() -> void:
 	# These frames must expose choices without improving income or combat inputs.
 	inspect_intermission = true
 	_pilot("regular", "synergy")
-	var watched := await sample_run("turbo_drill", &"normal", "kite", 13579, 2)
+	var watched := await sample_run("turbo_drill", &"normal", "kite", FIXTURE_SEED, 2)
 	for index in watched.waves.size():
 		for key in ["start", "after_rewards", "after_shop"]:
 			if first.waves[index].has(key): check(_earned_state(watched.waves[index][key]) == _earned_state(first.waves[index][key]), "intermission reading frames changed earned state: " + key)
@@ -172,7 +175,7 @@ func _earned_state(value: Dictionary) -> Dictionary:
 
 func _projectile_trial(skill_id: String) -> Dictionary:
 	_pilot(skill_id)
-	var game = make_run("turbo_drill", &"normal", 13579)
+	var game = make_run("turbo_drill", &"normal", FIXTURE_SEED)
 	game._start_combat_wave()
 	paused = true
 	game.player.position = game.player.arena.arena_size * 0.5

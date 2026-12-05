@@ -9,7 +9,10 @@ static func capture(game) -> Dictionary:
 		if enemy.is_queued_for_deletion() or enemy.death_resolved and not enemy.data.is_boss:
 			continue
 		enemy_indices[enemy.get_instance_id()] = enemies_data.size()
-		enemies_data.append(enemy.save_state())
+		var state := enemy.save_state()
+		if enemy.has_meta(&"summoned"):
+			state["summoned"] = true
+		enemies_data.append(state)
 	for enemy: Enemy in game.get_node("Enemies").get_children():
 		if enemy_indices.has(enemy.get_instance_id()) and enemy.data.is_boss_objective:
 			enemies_data[enemy_indices[enemy.get_instance_id()]]["boss_objective_owner"] = enemy_indices.get(enemy.boss_objective_owner.get_instance_id(), -1) if is_instance_valid(enemy.boss_objective_owner) else -1
@@ -58,6 +61,7 @@ static func capture(game) -> Dictionary:
 		"story": game.story.save_data(),
 		"arena_seed": game.arena.layout_seed,
 		"enemies": enemies_data, "loot": loot_data, "acid": acid_data,
+		"wave_spawner": game.wave_spawner.save_data(),
 		"shop": game.in_shop,
 		"collecting_wave_loot": game.collecting_wave_loot,
 		"upgrades": game.save_reward_choices(), "boss_pending": game.boss_pending,
@@ -139,7 +143,7 @@ static func restore(game, saved: Dictionary) -> void:
 		if enemy_data == null:
 			continue
 		var saved_base_speed := float(entry.get("spawn_base_speed", enemy_data.move_speed))
-		game._create_enemy(enemy_data, SnapshotValues.read_vector(entry.get("position", [0.0, 0.0])), bool(entry.get("treasure_carrier", false)), saved_base_speed)
+		game._create_enemy(enemy_data, SnapshotValues.read_vector(entry.get("position", [0.0, 0.0])), bool(entry.get("treasure_carrier", false)), saved_base_speed, bool(entry.get("summoned", false)))
 		var enemy: Enemy = game.get_node("Enemies").get_child(-1)
 		enemy.restore_state(entry, bool(saved.get("boss_pending", false)))
 	var loaded_enemies: Array[Node] = game.get_node("Enemies").get_children()
@@ -165,6 +169,8 @@ static func restore(game, saved: Dictionary) -> void:
 				owner.crown_court_encounter.retinue.bind(enemy)
 				continue
 		enemy.queue_free()
+	EnemyTether.relink(game.get_node("Enemies").get_children())
+	game.wave_spawner.restore(saved.get("wave_spawner", {}))
 	var runtime: Array = saved.get("weapon_runtime", [])
 	var weapons := player.loadout.equipped()
 	var restored_enemies: Array[Node] = game.get_node("Enemies").get_children()

@@ -65,6 +65,7 @@ func make_run(build: String, difficulty: StringName, sample_seed: int):
 	game.wave.pack_requested.disconnect(game._spawn_pack)
 	game.wave.elite_requested.disconnect(game._spawn_elite)
 	game.wave.loot_goblin_requested.disconnect(game._spawn_loot_goblin)
+	game.wave.event_requested.disconnect(game.wave_spawner.spawn_event)
 	game.player.loadout.restore([{"id": build, "tier": 1, "uid": "earned_starter"}])
 	game.player.stats.dodge_rng.seed = sample_seed
 	return game
@@ -119,6 +120,7 @@ func sample_run(build: String, difficulty: StringName, movement: String, sample_
 					"pack": game._spawn_pack(event.data, int(event.count))
 					"elite": game._spawn_elite(event.data)
 					"goblin": game._spawn_loot_goblin()
+					"event": game.wave_spawner.spawn_event(event.event, event.roster)
 				event_index += 1
 			paused = false
 			await process_frame

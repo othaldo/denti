@@ -46,6 +46,8 @@ var wave_started_at: float = 0.0
 var wave_history: Array[Dictionary] = []
 var wave_spawns: int = 0
 var wave_spawns_blocked: int = 0
+## Enemies that removed themselves (a popped fizz bubble), not kills.
+var wave_self_destructs: int = 0
 var wave_kills: int = 0
 var wave_elites_spawned: int = 0
 var wave_elites_killed: int = 0
@@ -105,6 +107,7 @@ func begin_wave(number: int, profile_id: StringName = &"", build: Dictionary = {
 	wave_started_at = elapsed
 	wave_spawns = 0
 	wave_spawns_blocked = 0
+	wave_self_destructs = 0
 	wave_kills = 0
 	wave_elites_spawned = 0
 	wave_elites_killed = 0
@@ -166,6 +169,10 @@ func record_spawn(is_boss: bool, is_elite: bool = false) -> void:
 
 func record_spawn_blocked(count: int = 1) -> void:
 	wave_spawns_blocked += count
+
+
+func record_self_destruct() -> void:
+	wave_self_destructs += 1
 
 
 func record_damage(amount: float, weapon_id: StringName = &"", proc_id: StringName = &"") -> void:
@@ -365,7 +372,7 @@ func current_wave_summary() -> Dictionary:
 	return {
 		"wave": current_wave, "profile_id": str(current_profile_id), "combat_seconds": duration,
 		"endless_factor": EndlessRules.factor(current_wave),
-		"spawns": wave_spawns, "spawns_blocked": wave_spawns_blocked, "kills": wave_kills,
+		"spawns": wave_spawns, "spawns_blocked": wave_spawns_blocked, "self_destructs": wave_self_destructs, "kills": wave_kills,
 		"elites_spawned": wave_elites_spawned, "elites_killed": wave_elites_killed,
 		"peak_enemies_alive": wave_peak_enemies, "average_enemies_alive": wave_enemy_seconds / maxf(duration, 1.0),
 		"peak_enemy_projectiles": wave_peak_enemy_projectiles,
@@ -414,7 +421,7 @@ func save_data() -> Dictionary:
 		"other_damage": other_damage, "peak_dps": peak_dps,
 		"current_wave": current_wave, "current_profile_id": str(current_profile_id), "wave_started_at": wave_started_at,
 		"wave_history": wave_history.duplicate(true),
-		"wave_spawns": wave_spawns, "wave_spawns_blocked": wave_spawns_blocked,
+		"wave_spawns": wave_spawns, "wave_spawns_blocked": wave_spawns_blocked, "wave_self_destructs": wave_self_destructs,
 		"wave_kills": wave_kills, "wave_elites_spawned": wave_elites_spawned,
 		"wave_elites_killed": wave_elites_killed,
 		"wave_coins": wave_coins, "wave_xp": wave_xp,
@@ -479,6 +486,7 @@ func restore(saved: Dictionary, wave_number: int) -> void:
 	wave_history.assign(saved.get("wave_history", []))
 	wave_spawns = maxi(int(saved.get("wave_spawns", 0)), 0)
 	wave_spawns_blocked = maxi(int(saved.get("wave_spawns_blocked", 0)), 0)
+	wave_self_destructs = maxi(int(saved.get("wave_self_destructs", 0)), 0)
 	wave_kills = maxi(int(saved.get("wave_kills", 0)), 0)
 	wave_elites_spawned = maxi(int(saved.get("wave_elites_spawned", 0)), 0)
 	wave_elites_killed = maxi(int(saved.get("wave_elites_killed", 0)), 0)

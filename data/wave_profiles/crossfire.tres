@@ -1,11 +1,89 @@
-[gd_resource type="Resource" script_class="WaveProfileData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/acid_spitter.tres" id="e_spitter"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="e_plaque"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"crossfire_0"
+formation = 1
+filler = ExtResource("e_spitter")
+count_base = 1
+count_per_wave = 0.25
+count_max = 40
+start = Vector2(0.2, 0.28)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"crossfire_1"
+formation = 4
+filler = ExtResource("e_plaque")
+count_base = 3
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.34, 0.4)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"crossfire_2"
+formation = 0
+filler = ExtResource("e_spitter")
+count_base = 1.5
+count_per_wave = 0.3
+count_max = 40
+start = Vector2(0.62, 0.68)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"crossfire_3"
+formation = 2
+filler = ExtResource("e_plaque")
+count_base = 3
+count_per_wave = 0.8
+count_max = 40
+start = Vector2(0.86, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 8
+max_wave = 9999
+rush_speed_factor = 2.2
 
 [resource]
 script = ExtResource("1")
 id = &"crossfire"
 display_name = "Kreuzfeuer"
-description = "Säurespucker tauchen häufiger im normalen Spawnmix auf."
+description = "Säurespucker von zwei Seiten."
 first_wave = 4
-enemy_weight_multipliers = {"Plaque": 0.75, "Bakterium": 0.9, "Zuckerstück": 0.9, "Säurespucker": 2.0}
+last_wave = 20
+weight = 1
+enemy_weight_multipliers = {"Plaque": 0.75, "Bakterium": 0.9, "Zuckerstück": 0.9, "Säurespucker": 2}
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+stream_density = 1
+enemy_speed_factor = 1
+enemy_health_factor = 1

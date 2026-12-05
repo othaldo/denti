@@ -41,6 +41,7 @@ var boss_bar: ProgressBar
 var fps_refresh_time: float = 0.0
 var _pause_button: Button
 var dash_indicator: DashButton
+var theme_banner: HUDThemeBanner
 var _dash_touch_button: DashButton
 
 
@@ -59,6 +60,9 @@ func _ready() -> void:
 	_build_progression()
 	_build_economy()
 	_build_bosses()
+	theme_banner = HUDThemeBanner.new()
+	theme_banner.name = "ThemeBanner"
+	$Root.add_child(theme_banner)
 	retinue_display = HUDRetinue.new()
 	retinue_display.name = "Retinue"
 	$Root.add_child(retinue_display)
@@ -203,6 +207,10 @@ func _layout() -> void:
 		return
 	dash_indicator.visible = _dash_touch_button == null or not _dash_touch_button.get_parent().visible
 	HUDLayout.apply(self, $Root.size, _pause_button, _dash_touch_button)
+
+
+func announce_wave_theme(profile: WaveProfileData) -> void:
+	theme_banner.announce(profile)
 
 
 func update_dash() -> void:

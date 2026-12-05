@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/packed/fizz_bubble.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Brause-Blase"
+max_health = 23.76
+health_per_wave = 4.32
+late_health_acceleration = 0.216
+move_speed = 211.0
+speed_spread = 0.08
+speed_growth = Vector2(0.006, 0.004)
+contact_damage = 4.0
+radius = 16.0
+sprite = ExtResource("2")
+fuse_range = 95.0
+fuse_time = 0.85
+fuse_radius = 95.0
+attack_damage = 16.0

@@ -89,11 +89,12 @@ func _run() -> void:
 	game.wave.current_wave = 11
 	game.wave.start_next_wave()
 	var late_times: Array[float] = game.wave.burst_times
-	if late_times.size() != 4 or late_times[1] < game.wave.duration * 0.40 or late_times[1] > game.wave.duration * 0.47 or late_times[2] < game.wave.duration * 0.58 or late_times[2] > game.wave.duration * 0.67 or game.wave._burst_count(2) < 7:
-		_fail("late wave is missing its additional ranged-pressure burst")
+	if late_times.size() < 3 or late_times[-1] > game.wave.duration * WaveController.EVENT_LAST_FRACTION or WaveController.event_budget(12) <= WaveController.event_budget(8) + 3.0:
+		_fail("late wave is missing its additional theme pressure")
 		return
 	game.wave.current_wave = 18
 	game.wave.start_next_wave()
+	var late_event_count: int = game.wave.burst_times.size()
 	game.wave.remaining = 49.0
 	game.wave.spawn_cooldown = 100.0
 	game._save_run()
@@ -103,7 +104,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	game = current_scene
-	if not is_equal_approx(game.wave.duration, 50.0) or absf(game.wave.remaining - 49.0) > 0.2 or game.wave.burst_times.size() != 4:
+	if not is_equal_approx(game.wave.duration, 50.0) or absf(game.wave.remaining - 49.0) > 0.2 or game.wave.burst_times.size() != late_event_count:
 		_fail("save/resume shortened a 50-second wave")
 		return
 	session.clear_run()

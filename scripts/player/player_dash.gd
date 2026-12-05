@@ -14,6 +14,8 @@ var charge: float = 100.0
 var cooldown: float = 0.0
 var recovery: float = 0.0
 var remaining: float = 0.0
+## Contact grace left after the last dash ended.
+var grace: float = 0.0
 var direction := Vector2.DOWN
 var last_direction := Vector2.DOWN
 ## Talent reduction of the per-dash cost; never below half the class cost.
@@ -27,6 +29,9 @@ var active: bool:
 
 func distance() -> float:
 	return config.distance + maxf(distance_bonus, 0.0)
+
+func in_contact_grace() -> bool:
+	return not active and grace > 0.0
 
 func cost() -> float:
 	if free_dashes: return 0.0
@@ -53,11 +58,13 @@ func reset_wave() -> void:
 	cooldown = 0.0
 	recovery = 0.0
 	remaining = 0.0
+	grace = 0.0
 
 func finish() -> void:
 	if active:
 		remaining = 0.0
 		recovery = config.recovery_delay
+		grace = config.contact_grace
 
 # Returns the time occupied by motion. Recovery can consume the rest of a
 # long frame, but never overlaps the actual dash or its recovery delay.
@@ -65,6 +72,7 @@ func advance(player: Player, delta: float) -> void:
 	var time := maxf(delta, 0.0)
 	if time <= 0.0: return
 	cooldown = maxf(cooldown - time, 0.0)
+	if not active: grace = maxf(grace - time, 0.0)
 	if active:
 		var used := minf(time, remaining)
 		var before := player.global_position
@@ -76,6 +84,8 @@ func advance(player: Player, delta: float) -> void:
 		time -= used
 		if stopped:
 			finish()
+		elif not active:
+			grace = config.contact_grace
 		if active:
 			return
 	var delay := minf(recovery, time)
@@ -88,7 +98,7 @@ func clamp_charge() -> void:
 	charge = clampf(charge, 0.0, capacity)
 
 func save_data() -> Dictionary:
-	return {"charge": charge, "cooldown": cooldown, "recovery": recovery, "remaining": remaining,
+	return {"charge": charge, "cooldown": cooldown, "recovery": recovery, "remaining": remaining, "grace": grace,
 		"direction": SnapshotValues.vector_data(direction), "last_direction": SnapshotValues.vector_data(last_direction)}
 
 func restore(saved: Dictionary) -> void:
@@ -96,6 +106,7 @@ func restore(saved: Dictionary) -> void:
 	cooldown = clampf(float(saved.get("cooldown", 0.0)), 0.0, config.cooldown)
 	recovery = clampf(float(saved.get("recovery", 0.0)), 0.0, config.recovery_delay)
 	remaining = clampf(float(saved.get("remaining", 0.0)), 0.0, config.duration)
+	grace = clampf(float(saved.get("grace", 0.0)), 0.0, config.contact_grace)
 	direction = SnapshotValues.read_vector(saved.get("direction", [0.0, 1.0])).normalized()
 	last_direction = SnapshotValues.read_vector(saved.get("last_direction", [0.0, 1.0])).normalized()
 	if direction.is_zero_approx(): direction = Vector2.DOWN

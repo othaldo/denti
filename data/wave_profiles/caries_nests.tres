@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="WaveProfileData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/wave_profile_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/wave_event_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/caries_nest.tres" id="e_nest"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="e_plaque"]
+
+[sub_resource type="Resource" id="Event_0"]
+script = ExtResource("2")
+id = &"caries_nests_0"
+formation = 5
+fixed = Array[ExtResource("3")]([ExtResource("e_nest")])
+fixed_counts = PackedInt32Array(2)
+start = Vector2(0.06, 0.12)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"caries_nests_1"
+formation = 0
+filler = ExtResource("e_plaque")
+count_base = 3
+count_per_wave = 0.6
+count_max = 40
+start = Vector2(0.3, 0.38)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"caries_nests_2"
+formation = 5
+fixed = Array[ExtResource("3")]([ExtResource("e_nest")])
+fixed_counts = PackedInt32Array(1)
+start = Vector2(0.6, 0.65)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 10
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"caries_nests_3"
+formation = 2
+filler = ExtResource("e_plaque")
+count_base = 4
+count_per_wave = 0.7
+count_max = 40
+start = Vector2(0.86, 0.9)
+repeats = 1
+repeat_interval = 5
+interval_step = 0
+chance = 1
+min_wave = 1
+max_wave = 9999
+rush_speed_factor = 2.2
+
+[resource]
+script = ExtResource("1")
+id = &"caries_nests"
+display_name = "Kariesnester"
+description = "Nester spucken Plaque, bis sie zerstört sind."
+first_wave = 3
+last_wave = 20
+weight = 1
+enemy_weight_multipliers = {"Plaque": 0.8}
+events = Array[ExtResource("2")]([SubResource("Event_0"), SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3")])
+stream_density = 1
+enemy_speed_factor = 1
+enemy_health_factor = 1

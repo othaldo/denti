@@ -7,6 +7,8 @@ signal horde_requested(data: EnemyData, count: int)
 ## A small group of stream enemies arriving together from one side.
 signal pack_requested(data: EnemyData, count: int)
 signal elite_requested(data: EnemyData)
+## A scripted theme event: the roster arrives together in the event's formation.
+signal event_requested(event: WaveEventData, roster: Array[EnemyData])
 signal wave_finished(wave_number: int)
 signal loot_goblin_requested
 
@@ -21,6 +23,11 @@ const ELITE_SECOND_END_FRACTION := 0.69
 const ELITE_THIRD_START_FRACTION := 0.78
 const ELITE_THIRD_END_FRACTION := 0.84
 const MOB_SPAWN_INTERVAL_FACTOR := 0.84
+# Theme events fire no later than this wave fraction.
+const EVENT_LAST_FRACTION := 0.93
+const VANGUARD_WINDOW := Vector2(0.12, 0.18)
+# Bounds of the per-wave filler scale, so authored group sizes stay recognizable.
+const EVENT_SCALE_RANGE := Vector2(0.4, 2.5)
 # Normal-wave density per wave 1-20: livelier openings, fewer trailing hordes late.
 # Boss waves keep 1.0. Loot chances divide by it, so gold/XP per wave stay put.
 # Opening waves are short; the stream is compressed so they keep their enemy count.
@@ -90,8 +97,13 @@ var active: bool = false
 var current_wave: int = 0
 var horde_waves: Array[int] = []
 var horde_spawned: bool = false
+## Fire times of the theme's scheduled events (repeats flattened, sorted).
 var burst_times: Array[float] = []
+## Index into the theme's events for every entry of burst_times.
+var burst_events: Array[int] = []
 var burst_index: int = 0
+## Filler multiplier of this wave's theme events (see _event_scale).
+var event_scale: float = 1.0
 var elite_times: Array[float] = []
 var elite_counts: Array[int] = []
 var elite_index: int = 0
@@ -275,7 +287,8 @@ func start_next_wave() -> void:
 	if horde_waves.is_empty():
 		plan_hordes()
 	current_wave += 1
-	current_profile_id = &"" if is_boss_wave(current_wave) else (prepare_next_wave_profile() if next_profile_id == &"" else next_profile_id)
+	# The prepared theme belongs to this wave; without one, roll for this wave.
+	current_profile_id = &"" if is_boss_wave(current_wave) else (_roll_profile(current_wave, current_profile_id) if next_profile_id == &"" else next_profile_id)
 	next_profile_id = _roll_profile(current_wave + 1, current_profile_id)
 	duration = duration_for_wave(current_wave)
 	remaining = duration
@@ -320,7 +333,9 @@ func _process(delta: float) -> void:
 	while burst_index < burst_times.size() and elapsed >= burst_times[burst_index]:
 		var index := burst_index
 		burst_index += 1
-		horde_requested.emit(_burst_data(index), _burst_count(index))
+		var event := scheduled_event(index)
+		if event != null:
+			event_requested.emit(event, event_roster(event))
 	spawn_cooldown -= delta
 	if spawn_cooldown <= 0.0:
 		var pack_size := 1 if is_boss_wave(current_wave) else randi_range(STREAM_PACK_SIZE.x, STREAM_PACK_SIZE.y)
@@ -331,23 +346,71 @@ func _process(delta: float) -> void:
 		var pace := stream_pace(current_wave)
 		var spawn_floor := BOSS_WAVE_SPAWN_INTERVAL_MIN if is_boss_wave(current_wave) else SPAWN_INTERVAL_MIN
 		var density_factor := BOSS_SPAWN_INTERVAL_FACTOR if is_boss_wave(current_wave) else MOB_SPAWN_INTERVAL_FACTOR
-		spawn_cooldown = pack_size / pace * density_factor * maxf(SPAWN_INTERVAL_START - elapsed * pace * SPAWN_INTERVAL_ACCELERATION - (current_wave - 1) * SPAWN_INTERVAL_WAVE_STEP, spawn_floor) * DifficultyCatalog.by_id(difficulty_id).spawn_interval_multiplier / (EndlessRules.density_factor(current_wave) * wave_density(current_wave))
+		spawn_cooldown = pack_size / pace * density_factor * maxf(SPAWN_INTERVAL_START - elapsed * pace * SPAWN_INTERVAL_ACCELERATION - (current_wave - 1) * SPAWN_INTERVAL_WAVE_STEP, spawn_floor) * DifficultyCatalog.by_id(difficulty_id).spawn_interval_multiplier / (EndlessRules.density_factor(current_wave) * wave_density(current_wave) * stream_rhythm(elapsed / maxf(duration, 1.0)))
 
 
 func plan_bursts() -> void:
 	burst_times.clear()
+	burst_events.clear()
 	burst_index = 0
+	event_scale = 1.0
 	if is_boss_wave(current_wave): return
-	var difficulty := DifficultyCatalog.by_id(difficulty_id)
-	if difficulty.extra_burst_first_wave > 0 and current_wave >= difficulty.extra_burst_first_wave:
-		burst_times.append(randf_range(duration * 0.12, duration * 0.18))
-	burst_times.append(randf_range(duration * 0.22, duration * 0.31))
-	if current_wave >= 12 and not is_boss_wave(current_wave):
-		burst_times.append(randf_range(duration * 0.40, duration * 0.47))
-	burst_times.append(randf_range(duration * 0.58, duration * 0.67))
-	if current_wave >= 6:
-		burst_times.append(randf_range(duration * 0.82, duration * 0.89))
-	burst_index = 0
+	var profile := current_profile()
+	if profile == null: return
+	var schedule: Array[Vector2] = []
+	var vanguard := -1
+	for event_index in profile.events.size():
+		var event := profile.events[event_index]
+		if event == null or not event.applies_to(current_wave) or randf() >= event.chance:
+			continue
+		if vanguard < 0 and event.filler != null:
+			vanguard = event_index
+		var first := randf_range(event.start.x, event.start.y) * duration
+		for offset in event.repeat_offsets():
+			# Nothing new arrives in the last moments; the finale rush owns them.
+			if first + offset <= duration * EVENT_LAST_FRACTION:
+				schedule.append(Vector2(first + offset, event_index))
+	# Harder grades send the theme's first group once more as an early vanguard.
+	if difficulty_extra_events(current_wave, difficulty_id) > 0 and vanguard >= 0:
+		schedule.append(Vector2(randf_range(VANGUARD_WINDOW.x, VANGUARD_WINDOW.y) * duration, vanguard))
+	schedule.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for entry in schedule:
+		burst_times.append(entry.x)
+		burst_events.append(int(entry.y))
+	event_scale = _event_scale(profile)
+
+
+## Extra theme events a difficulty adds to a wave (the vanguard).
+static func difficulty_extra_events(wave_number: int, selected_difficulty_id: StringName) -> int:
+	var difficulty := DifficultyCatalog.by_id(selected_difficulty_id)
+	return 1 if difficulty.extra_burst_first_wave > 0 and wave_number >= difficulty.extra_burst_first_wave and not is_boss_wave(wave_number) else 0
+
+
+## Unscaled enemy budget of all theme events in a wave. It equals the former
+## fixed bursts (two packs, ranged packs from wave 6 and 12, a difficulty
+## vanguard), so every theme spends the same amount and loot stays put.
+static func event_budget(wave_number: int, selected_difficulty_id: StringName = &"normal") -> float:
+	var baseline := EndlessRules.baseline_wave(wave_number)
+	var opening := 2.0 if baseline == 1 else 0.0
+	var budget := float(4 + baseline / 2) - opening + float(5 + baseline) - opening
+	var ranged_slots := (1 if baseline >= 6 else 0) + (1 if baseline >= 12 else 0) + difficulty_extra_events(wave_number, selected_difficulty_id)
+	return budget + ranged_slots * float(3 + baseline / 3)
+
+
+## Filler multiplier that makes this wave's scheduled events meet the budget.
+## Fixed members (nests, guards, ...) count with their XP worth and never scale.
+func _event_scale(profile: WaveProfileData) -> float:
+	var fixed_worth := 0.0
+	var filler_total := 0.0
+	for event_index in burst_events:
+		var event := profile.events[event_index]
+		for member in event.roster(0):
+			fixed_worth += maxf(float(member.xp_drop), 1.0)
+		filler_total += event.base_filler(current_wave)
+	if filler_total <= 0.0:
+		return 1.0
+	var budget := event_budget(current_wave, difficulty_id) * profile.event_budget
+	return clampf((budget - fixed_worth) / filler_total, EVENT_SCALE_RANGE.x, EVENT_SCALE_RANGE.y)
 
 
 func plan_elites() -> void:
@@ -363,31 +426,42 @@ func plan_elites() -> void:
 		elite_times.append(randf_range(duration * ELITE_THIRD_START_FRACTION, duration * ELITE_THIRD_END_FRACTION))
 
 
-func _burst_data(index: int) -> EnemyData:
-	match index:
-		0:
-			return BACTERIA if current_wave >= 7 else PLAQUE
-		1:
-			return SUGAR if current_wave >= 6 else (BACTERIA if current_wave >= 2 else PLAQUE)
-		_:
-			return ACID_SPITTER
+func current_profile() -> WaveProfileData:
+	if is_boss_wave(current_wave): return null
+	var profile := WaveProfileCatalog.by_id(current_profile_id)
+	return profile if profile != null else WaveProfileCatalog.fallback()
 
 
+func scheduled_event(index: int) -> WaveEventData:
+	var profile := current_profile()
+	if profile == null or index < 0 or index >= burst_events.size():
+		return null
+	var event_index := burst_events[index]
+	return profile.events[event_index] if event_index >= 0 and event_index < profile.events.size() else null
+
+
+## Number of enemies the scheduled event at `index` sends.
 func _burst_count(index: int) -> int:
-	var base_count: int
-	match index:
-		0:
-			base_count = 4 + current_wave / 2
-		1:
-			base_count = 5 + current_wave
-		_:
-			base_count = 2 + current_wave / 5 if is_boss_wave(current_wave) else 3 + current_wave / 3
-	var size_factor := 1.0 if is_boss_wave(current_wave) else MOB_BURST_SIZE_FACTOR
-	if index < 2:
-		size_factor *= wave_density(current_wave) # Ranged bursts keep their projectile pressure.
-	if current_wave == 1:
-		base_count -= 2 # Faster opening Plaque reaches the player sooner, so send smaller packs.
-	return clampi(roundi(float(base_count) * size_factor * DifficultyCatalog.by_id(difficulty_id).horde_size_multiplier), 1, 60)
+	var event := scheduled_event(index)
+	return event_roster(event).size() if event != null else 0
+
+
+func event_filler_count(event: WaveEventData) -> int:
+	var base := event.base_filler(current_wave) * event_scale
+	if base <= 0.0:
+		return 0
+	var scaled := base * MOB_BURST_SIZE_FACTOR * wave_density(current_wave) * DifficultyCatalog.by_id(difficulty_id).horde_size_multiplier
+	return clampi(roundi(scaled), 1, event.count_max)
+
+
+func event_roster(event: WaveEventData) -> Array[EnemyData]:
+	return event.roster(event_filler_count(event))
+
+
+## Stream rate of the wave rhythm times the theme's density.
+func stream_rhythm(progress: float) -> float:
+	var profile := current_profile()
+	return WaveRhythm.factor(progress) * (profile.stream_density if profile != null else 1.0)
 
 
 func _advance_boss_stream(delta: float) -> void:
@@ -441,8 +515,13 @@ func _choose_enemy() -> EnemyData:
 			if weight > 0.0:
 				choices.append(POISON_GERM if kind == DentiStatus.Type.POISON else GUM_BITER)
 				weights.append(weight)
-	var total_weight := 0.0
 	var profile := WaveProfileCatalog.by_id(current_profile_id)
+	if profile != null and not is_boss_wave(current_wave) and elapsed >= profile.extra_stream_delay:
+		for index in profile.extra_stream.size():
+			if profile.extra_stream[index] != null:
+				choices.append(profile.extra_stream[index])
+				weights.append(profile.extra_stream_weights[index] if index < profile.extra_stream_weights.size() else 1.0)
+	var total_weight := 0.0
 	for index in weights.size():
 		var adjusted := weights[index] * profile.multiplier_for(choices[index]) if profile != null else weights[index]
 		weights[index] = adjusted
@@ -476,7 +555,7 @@ func save_state() -> Dictionary:
 		"wave": current_wave, "duration": duration, "remaining": remaining,
 		"spawn_cooldown": spawn_cooldown, "active": active,
 		"horde_waves": horde_waves, "horde_spawned": horde_spawned,
-		"burst_times": burst_times, "burst_index": burst_index,
+		"burst_times": burst_times, "burst_events": burst_events, "burst_index": burst_index, "event_scale": event_scale,
 		"elite_times": elite_times.duplicate(), "elite_counts": elite_counts.duplicate(), "elite_index": elite_index,
 		"current_profile_id": str(current_profile_id), "next_profile_id": str(next_profile_id),
 		"goblin_checked": goblin_checked,
@@ -498,17 +577,23 @@ func restore_state(saved: Dictionary, story_enabled: bool = false) -> void:
 	spawn_cooldown = maxf(float(saved.get("spawn_cooldown", 0.0)), 0.0)
 	boss_stream_elapsed = maxf(float(saved.get("boss_stream_elapsed", 0.0)), 0.0)
 	active = bool(saved.get("active", true))
+	current_profile_id = StringName(str(saved.get("current_profile_id", "")))
+	next_profile_id = StringName(str(saved.get("next_profile_id", "")))
 	horde_waves.clear()
 	for value in saved.get("horde_waves", []):
 		horde_waves.append(int(value))
 	if horde_waves.is_empty():
 		plan_hordes()
 	horde_spawned = bool(saved.get("horde_spawned", false))
-	if saved.has("burst_times"):
+	if saved.has("burst_times") and saved.get("burst_events", []).size() == saved.get("burst_times", []).size():
 		burst_times.clear()
+		burst_events.clear()
 		for value in saved.get("burst_times", []):
 			burst_times.append(float(value))
+		for value in saved.get("burst_events", []):
+			burst_events.append(int(value))
 		burst_index = clampi(int(saved.get("burst_index", 0)), 0, burst_times.size())
+		event_scale = clampf(float(saved.get("event_scale", 1.0)), EVENT_SCALE_RANGE.x, EVENT_SCALE_RANGE.y)
 	else:
 		plan_bursts()
 		while burst_index < burst_times.size() and burst_times[burst_index] <= duration - remaining:
@@ -528,5 +613,4 @@ func restore_state(saved: Dictionary, story_enabled: bool = false) -> void:
 			elite_times.append(clampf(old_elite_time, 0.0, duration))
 			elite_counts.append(1)
 		elite_index = 1 if bool(saved.get("elite_spawned", false)) and not elite_times.is_empty() else 0
-	current_profile_id = StringName(str(saved.get("current_profile_id", "")))
-	next_profile_id = StringName(str(saved.get("next_profile_id", "")))
+

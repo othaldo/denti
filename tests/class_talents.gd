@@ -262,6 +262,7 @@ func _combat() -> void:
 	var no_status: Array[Dictionary] = []
 	_near(game.player.take_contact_hit(10, no_status, true), 0, "assassin took contact damage while dashing")
 	check(game.player.stats.health == health and game.player.stats.shield_charges == shields, "dash pass-through spent health or shields")
+	game.player.dash.grace = 0.0 # past the short post-dash contact grace
 	game.player.take_contact_hit(10, no_status, false)
 	check(game.player.stats.health < health, "assassin became immune to contact outside the dash")
 	# Boss phase guards also block trail damage.
