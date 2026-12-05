@@ -1,19 +1,20 @@
 # Schnellere Testausführung
 
-`tools/run_tests.py` startet standardmäßig die 193 Kernprüfungen mit bis zu vier parallelen Prozessen. Spielfluss, Save/Resume und Migration, Schaden/Status, Waffen und Synergien, Belohnungen, Shop/Economy, Schwierigkeitsskalierung und bedienbare UI bleiben Bestandteil jedes normalen CI-Builds. Kurze Ausweichtests und die Verhaltens-/Speichertests aller Bosse bleiben ebenfalls enthalten. Der Simulationsschritt bleibt `--fixed-fps 60`.
+`tools/run_tests.py` startet standardmäßig die 203 Kernprüfungen mit bis zu vier parallelen Prozessen, von denen jeder bis zu acht Tests nacheinander ausführt. Spielfluss, Save/Resume und Migration, Schaden/Status, Waffen und Synergien, Belohnungen, Shop/Economy, Schwierigkeitsskalierung und bedienbare UI bleiben Bestandteil jedes normalen CI-Builds. Kurze Ausweichtests und die Verhaltens-/Speichertests aller Bosse bleiben ebenfalls enthalten. Der Simulationsschritt bleibt `--fixed-fps 60`.
 
 ## Auswahl nach Zweck
 
 | Suite | Umfang | Einsatz |
 | --- | --- | --- |
-| `core` (Standard) | 178 Tests direkt unter `tests/` | Lokale Standardprüfung und Push-/PR-Builds |
-| `extended` | 21 Tests unter `tests/extended/` | Gezielte Grafik-, Diagnose- oder umfangreiche Balanceprüfung |
-| `all` | Beide Gruppen, 199 Tests | Release-Tags und manuell angeforderter vollständiger CI-Lauf |
+| `core` (Standard) | 203 Tests direkt unter `tests/` | Lokale Standardprüfung und Push-/PR-Builds |
+| `extended` | 24 Tests unter `tests/extended/` | Gezielte Grafik-, Diagnose- oder umfangreiche Balanceprüfung |
+| `all` | Beide Gruppen, 227 Tests | Release-Tags und manuell angeforderter vollständiger CI-Lauf |
 
 Im GitHub-Workflow kann beim manuellen Start `test_suite: all` gewählt werden. Release-Tags verwenden immer `all`. Neue Tests direkt unter `tests/` sind automatisch Teil der Kernprüfung; Hilfsskripte unter `tests/support/` werden nie als eigene Tests gestartet. Filter gelten nur innerhalb der ausgewählten Suite. Eine leere Auswahl oder doppelte Testnamen über beide Gruppen hinweg sind Fehler.
 
 Die zusätzlichen Prüfungen wurden nach ihrem tatsächlichen Inhalt ausgewählt:
 
+- `acid_collector_combat`, `caramel_enforcer_combat`, `imperial_retinue_combat`: Balance-Duelle mit realen Waffen und Bot-Piloten (Dezember 2026 verschoben). Sie messen, ob Builds Bossphasen brechen, und prüfen keine Spielregeln. Warnzeiten, Fluchtwege und Fortsetzen derselben Bosse bleiben in `royal_boss_pressure`, `acid_king_pressure`, `king_pressure_combat` und den Encounter-Tests im Kern.
 - `emperor_final_routes`, `king_assault_routes`: vollständige Angriffsfolgen samt auslaufenden Geschossen, vier Schwierigkeitsgrade, vier Ecken und drei Bildschirmformate. Diese umfassende Suchmatrix bleibt für Bossänderungen erhalten; Warnzeiten, Zielverfolgung, kürzere Ausweichprüfungen, komplette Mechaniken und kompatibles Fortsetzen bleiben im Kern.
 - `boss_pressure_probe`: identische Treffer-Schutzzeiten mit Messreserve, RNG-isolierte Mess-SFX und aktuelle Minion-/Aufgabenwarnungen.
 - `debug_cheat_menu`, `test_arenas`, `combat_diagnostics`, `run_telemetry`: Entwicklerzugänge, Vergleichsarenen, Messberichte und Diagnoseinstrumentierung. Die Integritätsprüfungen für normale Spielstände sowie wirtschaftliche und kampfrelevante Telemetrie in den Gameplay-Tests bleiben im Kern.
@@ -21,6 +22,19 @@ Die zusätzlichen Prüfungen wurden nach ihrem tatsächlichen Inhalt ausgewählt
 - `count_rig`, `weapon_art_layers`, `denti_expressions`: detaillierte Animations-, Mesh- und Darstellungskontrollen. Angriffsgeometrie, Projektilausrichtung, Waffenverhalten und Spielerstatus bleiben im Kern.
 
 Die Dateinamen allein waren kein Ausschlusskriterium: Beispielsweise prüft `atlas_item_batch` echte Item-Synergien und Fortsetzen; `arena_background` prüft Arena-Wände, Kamera und sichere Spawnpositionen. Auch `combat_performance` prüft echte Kollisions-/Zielabfragen und Lebenszyklen. Diese Tests bleiben regulär aktiv.
+
+## Mehrere Tests pro Prozess, 5. Dezember 2026
+
+Ein Godot-Prozess braucht mit diesem Projekt etwa 6 Sekunden bis zum ersten Testframe. Godot selbst startet ohne Autoloads in 0,12 Sekunden; die Zeit geht fast vollständig in das Laden und Kompilieren der rund 375 Skripte (53 000 Zeilen) samt vorgeladener Daten und Texturen, die `game_session.gd` und `game.gd` transitiv benötigen. Ein späteres Nachladen der Kataloge hätte daran wenig geändert: Fast jeder Test lädt `game.tscn` und damit denselben Skriptgraphen (gemessen 8 Sekunden). Bei 206 Einzelprozessen entfielen so rund 1 200 der knapp 2 000 Testsekunden auf wiederholtes Kompilieren.
+
+Der Runner bündelt deshalb bis zu acht Tests (`--batch`, Standard 8) nach Laufzeit ausgeglichen in einen Prozess. `tests/support/test_chain.gd` setzt nach jedem Test das Skript des SceneTree auf den nächsten Test. Kompilierte Skripte und geladene Ressourcen bleiben im Cache, sonst beginnt jeder Test wie in einem frischen Prozess:
+
+- neue Autoload-Instanzen, leeres `user://` (nur im vom Runner gesetzten Testordner `DENTI_TEST_USERDATA`; außerhalb verkettet und löscht nichts),
+- Fenstergröße und Skalierung wie beim Prozessstart, InputMap und Zeigeremulation aus den Projekteinstellungen, losgelassene Aktionen, `paused`/`time_scale` zurückgesetzt.
+
+Marker auf stdout (`DENTI_TEST_BEGIN`/`DENTI_TEST_END <code> <ms>`) ordnen Ausgabe, Fehler, Exit-Code und Laufzeit dem einzelnen Test zu; jeder Test behält sein eigenes Log. Was die Kette nicht sicher belegen kann, läuft automatisch noch einmal allein, und nur dieses Einzelergebnis zählt: ein in der Kette fehlgeschlagener Test (Ausgabe „alone after failing in its chain“), der beim Absturz oder Hänger laufende Test samt allen folgenden sowie alle Tests eines Prozesses, dessen Beenden Fehler oder Lecks meldet. Der Watchdog gilt weiterhin pro Test.
+
+Gemessen unter Windows/Godot 4.7.2 mit vier Prozessen: dieselben 206 Kerntests liefen einzeln in 498 Sekunden und verkettet in **180 Sekunden** (206/206 bestanden). Beim Einführen fielen Zustandsreste auf, die jetzt zurückgesetzt werden: Fenstergröße/Aspect (Layouttests), gerätegebundene InputMap-Einträge (Controllertests) und `Input.emulate_touch_from_mouse` (Dentipedia). Neue Tests, die anderen globalen Engine-Zustand ändern, sollten ihn selbst zurücksetzen oder ihn in `test_chain.gd` ergänzen; bis dahin fängt die Einzelwiederholung sie ab.
 
 ## Zusammengefasste und entfernte Einzelprüfungen
 
@@ -70,11 +84,11 @@ Die echten JSON-/Scene-Save/Resume-Fälle in `upgrade_resume` und die mehrstufig
 
 ## Isolation und Diagnose
 
-Jeder Test erhält ein frisches, eigenes Godot-Benutzerdatenverzeichnis unter `.godot/test_runs/<Lauf>/userdata/<Test>/`. Der Runner setzt dafür nur die Umgebung des Kindprozesses: `APPDATA` auf Windows, `XDG_DATA_HOME` auf Linux. Godot verwendet auf Windows [APPDATA als Datenpfad](https://github.com/godotengine/godot/blob/ed1daf0bf/platform/windows/os_windows.cpp); unter Linux gilt der [XDG-Datenpfad](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html). Die Elternumgebung und die normalen Spielstände/Einstellungen werden nicht verändert. Der Runner unterstützt Windows und Linux.
+Jeder Prozess erhält ein frisches, eigenes Godot-Benutzerdatenverzeichnis unter `.godot/test_runs/<Lauf>/userdata/<erster Test>+<weitere>/` (einzeln: `<Test>/`); verkettete Tests leeren es vor jedem weiteren Test. Der Runner setzt dafür nur die Umgebung des Kindprozesses: `APPDATA` auf Windows, `XDG_DATA_HOME` auf Linux. Godot verwendet auf Windows [APPDATA als Datenpfad](https://github.com/godotengine/godot/blob/ed1daf0bf/platform/windows/os_windows.cpp); unter Linux gilt der [XDG-Datenpfad](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html). Die Elternumgebung und die normalen Spielstände/Einstellungen werden nicht verändert. Der Runner unterstützt Windows und Linux.
 
-Assets müssen zuvor einmal importiert sein. Nach dem Verschieben von Testdateien einmal neu importieren. Während der Tests wird kein Editor-Import gestartet; alle Prozesse lesen denselben Import-Cache. Jeder Test behält eine eigene SceneTree-/Autoload-Instanz und einen festen Simulationsschritt.
+Assets müssen zuvor einmal importiert sein. Nach dem Verschieben von Testdateien einmal neu importieren. Während der Tests wird kein Editor-Import gestartet; alle Prozesse lesen denselben Import-Cache. Jeder Test bekommt eigene Autoload-Instanzen und einen festen Simulationsschritt; verkettete Tests teilen sich nur den SceneTree und den Skript-/Ressourcencache.
 
-Nicht-null Exit-Code, `SCRIPT ERROR:`, Engine-`ERROR:` auch bei Exit-Code null, Leak-Warnungen und ein Timeout von lokal standardmäßig 180 Sekunden (CI: 300 Sekunden) lassen den Testlauf fehlschlagen. Normale Warnungen, etwa bekannte Atlas-Rundungshinweise, bleiben sichtbar und werden nicht pauschal als Fehler gewertet. Beim Timeout wird der gestartete Prozess einschließlich seiner Kinder beendet. Die anderen Tests liefern weiterhin ihre Ergebnisse. Zwölf Python-Tests prüfen Parallel-Isolation, die Aufteilung für das CI, Exit-/Skript-/Engine-Fehler, Leak-Warnungen, Prozess-Timeouts, Filter sowie vollständige Suite-Auswahl, Unterverzeichnispfade und Berichte ohne versehentlich leere Auswahl.
+Nicht-null Exit-Code, `SCRIPT ERROR:`, Engine-`ERROR:` auch bei Exit-Code null, Leak-Warnungen und ein Timeout von lokal standardmäßig 180 Sekunden (CI: 300 Sekunden) lassen den Testlauf fehlschlagen. Normale Warnungen, etwa bekannte Atlas-Rundungshinweise, bleiben sichtbar und werden nicht pauschal als Fehler gewertet. Beim Timeout wird der gestartete Prozess einschließlich seiner Kinder beendet. Die anderen Tests liefern weiterhin ihre Ergebnisse. Achtzehn Python-Tests prüfen Parallel-Isolation, das Aufteilen verketteter Ausgaben, Einzelwiederholungen nach Ketten-, Absturz-, Hänger- und Beendigungsfehlern, die Aufteilung für das CI, Exit-/Skript-/Engine-Fehler, Leak-Warnungen, Prozess-Timeouts, Filter sowie vollständige Suite-Auswahl, Unterverzeichnispfade und Berichte ohne versehentlich leere Auswahl.
 
 Pro Test bleiben Ausgabe- und Engine-Logs erhalten. `.godot/test_results.json` enthält den letzten Lauf einschließlich Einzelzeiten; jeder Lauf erhält zusätzlich seine eigene `results.json`. Die zehn langsamsten Tests erscheinen im Terminal und in der GitHub-Jobzusammenfassung. CI lädt Logs und Zeiten auch bei einem fehlgeschlagenen Test je Teiljob als `godot-test-results-1` bis `-3` hoch (sieben Tage Aufbewahrung). Die längsten Tests werden zuerst gestartet: frische CI-Jobs verwenden die eingecheckte Zeitmessung, lokale Läufe bevorzugen ihre letzten Einzelzeiten. Dadurch warten am Ende weniger Prozesse ungenutzt auf einen langen Test.
 

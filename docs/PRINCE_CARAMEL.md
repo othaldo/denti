@@ -59,7 +59,7 @@ laufenden alten Kampfes aber keinen unangekündigten Leibwächter.
 `tests/caramel_enforcer.gd` prüft Einzel-/Doppelschläge, feste Warnungen,
 verlangsamte Fluchtwege gegen die Kombination mit Bomben/Fächern in allen vier
 Ecken, aktive Ritualphasen, begrenzte Verstärkungen, echtes Save/Resume und Aufräumen.
-`tests/caramel_enforcer_combat.gd` vergleicht vollständige Hell-Kämpfe mit realen
+`tests/extended/caramel_enforcer_combat.gd` vergleicht vollständige Hell-Kämpfe mit realen
 automatischen Nah-/Fernwaffen und Spielerphysik. Der Pilot bleibt am Don und
 reagiert nur auf Herzaufgaben. Mit 10000 diagnostischen HP misst er Druck,
 keine menschliche Überlebensbalance. Messwerte:

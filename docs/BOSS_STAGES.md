@@ -366,7 +366,7 @@ Bossgefahren. Sein stark erhöhtes Leben macht diese Messung nicht zur
 Hell-Rufabfolge, echte Aufladung/Regeneration, Priorität des Siegelhüters,
 Schadensbegrenzungen, Warnungen, Erfolg/Fehlschlag, tatsächliches Save/Resume
 mit Vasallenbesitzern, Pause, Legacy-Übergang und Stageabschluss.
-`tests/imperial_retinue_combat.gd` setzt reale automatische Nah-, Fern- und
+`tests/extended/imperial_retinue_combat.gd` setzt reale automatische Nah-, Fern- und
 Flächenwaffen sowie normale Spielerphysik ein. Der Pilot geht zuerst zum
 Siegelhüter und reagiert nicht auf Gefahren; sein erhöhtes Leben dient nur
 der Erreichbarkeitsprüfung. Die Messwerte stehen in

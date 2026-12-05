@@ -51,7 +51,7 @@ Kombinationsprüfung enthält Nahstampf in freier Arena und Fernstampf an allen
 vier Ecken mit 72 % Tempo, Richtungswechseln und ohne Dash oder Bossdurchquerung.
 Die älteren Hauptboss-Routentests isolieren weiterhin seine eigenen Warnungen.
 
-`tests/acid_collector_combat.gd` vergleicht vollständige Hell-Kämpfe mit realen
+`tests/extended/acid_collector_combat.gd` vergleicht vollständige Hell-Kämpfe mit realen
 automatischen Waffen und Spielerphysik. Der Pilot reagiert auf Schildstrahlen
 und alte Säurespuren sowie Schlackos angekündigte Klumpen. Auf Korrodons
 normalen Kampf reagiert er nicht. Seine 10000 diagnostischen

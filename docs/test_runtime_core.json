@@ -1,976 +1,824 @@
 {
-  "date": "2026-11-24",
+  "date": "2026-12-05",
   "platform": "Windows, Godot 4.7.2, headless, fixed delta 1/60 s",
   "suite": "core",
   "jobs": 4,
-  "seconds": 407.112,
-  "count": 193,
+  "seconds": 173.376,
+  "count": 203,
   "failed": 0,
   "results": [
     {
-      "test": "acid_collector",
-      "seconds": 7.611,
-      "passed": true
+      "test": "achievements",
+      "seconds": 1.074
     },
     {
-      "test": "acid_collector_combat",
-      "seconds": 23.629,
-      "passed": true
+      "test": "acid_collector",
+      "seconds": 13.703
     },
     {
       "test": "acid_king_difficulty",
-      "seconds": 9.379,
-      "passed": true
+      "seconds": 2.59
     },
     {
       "test": "acid_king_encounter",
-      "seconds": 7.526,
-      "passed": true
+      "seconds": 0.977
     },
     {
       "test": "acid_king_pressure",
-      "seconds": 37.293,
-      "passed": true
+      "seconds": 39.201
     },
     {
       "test": "affix_damage_over_time",
-      "seconds": 7.185,
-      "passed": true
+      "seconds": 0.725
     },
     {
       "test": "affix_layout_history",
-      "seconds": 10.526,
-      "passed": true
+      "seconds": 12.474
     },
     {
       "test": "affix_pressure_balance",
-      "seconds": 6.71,
-      "passed": true
+      "seconds": 0.264
     },
     {
       "test": "affix_progression",
-      "seconds": 7.308,
-      "passed": true
+      "seconds": 0.648
     },
     {
       "test": "amalgam_visibility",
-      "seconds": 7.253,
-      "passed": true
+      "seconds": 0.629
     },
     {
       "test": "arena_background",
-      "seconds": 7.119,
-      "passed": true
+      "seconds": 0.565
     },
     {
       "test": "arena_knockback_bounds",
-      "seconds": 6.312,
-      "passed": true
+      "seconds": 0.505
+    },
+    {
+      "test": "arena_themes",
+      "seconds": 1.076
     },
     {
       "test": "atlas_item_batch",
-      "seconds": 7.467,
-      "passed": true
+      "seconds": 1.059
     },
     {
       "test": "attribute_presentation",
-      "seconds": 7.643,
-      "passed": true
+      "seconds": 1.393
     },
     {
       "test": "balance_first_pass",
-      "seconds": 6.406,
-      "passed": true
+      "seconds": 0.643
     },
     {
       "test": "boss_aggression",
-      "seconds": 7.224,
-      "passed": true
+      "seconds": 0.534
+    },
+    {
+      "test": "boss_body_strike",
+      "seconds": 0.659
     },
     {
       "test": "boss_difficulty_pressure",
-      "seconds": 9.223,
-      "passed": true
+      "seconds": 2.944
     },
     {
       "test": "boss_encounter",
-      "seconds": 7.751,
-      "passed": true
+      "seconds": 1.314
     },
     {
       "test": "boss_inflammation",
-      "seconds": 7.029,
-      "passed": true
+      "seconds": 0.597
     },
     {
       "test": "boss_overtime",
-      "seconds": 7.511,
-      "passed": true
+      "seconds": 0.882
     },
     {
       "test": "boss_pressure",
-      "seconds": 7.734,
-      "passed": true
+      "seconds": 1.014
     },
     {
       "test": "boss_projectile_warmup",
-      "seconds": 7.041,
-      "passed": true
+      "seconds": 0.297
     },
     {
       "test": "boss_relics",
-      "seconds": 8.03,
-      "passed": true
+      "seconds": 1.682
     },
     {
       "test": "boss_stages",
-      "seconds": 6.676,
-      "passed": true
+      "seconds": 1.205
     },
     {
       "test": "bot_pilot",
-      "seconds": 7.027,
-      "passed": true
+      "seconds": 0.474
     },
     {
       "test": "build_comparison",
-      "seconds": 10.557,
-      "passed": true
+      "seconds": 12.31
     },
     {
       "test": "build_overview",
-      "seconds": 7.124,
-      "passed": true
+      "seconds": 0.998
     },
     {
       "test": "caramel_encounter",
-      "seconds": 7.324,
-      "passed": true
+      "seconds": 0.932
     },
     {
       "test": "caramel_enforcer",
-      "seconds": 9.757,
-      "passed": true
-    },
-    {
-      "test": "caramel_enforcer_combat",
-      "seconds": 15.472,
-      "passed": true
+      "seconds": 11.645
     },
     {
       "test": "caramel_overload_combat",
-      "seconds": 8.856,
-      "passed": true
+      "seconds": 3.42
     },
     {
       "test": "caramel_trials",
-      "seconds": 6.689,
-      "passed": true
+      "seconds": 1.049
     },
     {
       "test": "catalogs",
-      "seconds": 5.931,
-      "passed": true
+      "seconds": 0.319
     },
     {
       "test": "central_enemy_motion",
-      "seconds": 8.88,
-      "passed": true
+      "seconds": 2.405
     },
     {
       "test": "charge_warning",
-      "seconds": 7.039,
-      "passed": true
+      "seconds": 0.545
     },
     {
       "test": "chest_layout",
-      "seconds": 14.672,
-      "passed": true
+      "seconds": 16.792
     },
     {
       "test": "class_roster",
-      "seconds": 7.327,
-      "passed": true
+      "seconds": 1.543
     },
     {
       "test": "class_talents",
-      "seconds": 8.197,
-      "passed": true
+      "seconds": 11.316
     },
     {
       "test": "class_unlocks",
-      "seconds": 6.749,
-      "passed": true
+      "seconds": 0.552
     },
     {
       "test": "cloak_encounter",
-      "seconds": 7.435,
-      "passed": true
+      "seconds": 0.863
     },
     {
       "test": "combat_feedback",
-      "seconds": 7.412,
-      "passed": true
+      "seconds": 0.505
     },
     {
       "test": "combat_hud",
-      "seconds": 7.604,
-      "passed": true
+      "seconds": 1.222
     },
     {
       "test": "combat_performance",
-      "seconds": 7.368,
-      "passed": true
+      "seconds": 0.886
     },
     {
       "test": "controller_enchantments",
-      "seconds": 10.367,
-      "passed": true
+      "seconds": 12.823
     },
     {
       "test": "controller_input",
-      "seconds": 6.353,
-      "passed": true
+      "seconds": 0.316
     },
     {
       "test": "controller_menu_schema",
-      "seconds": 9.683,
-      "passed": true
+      "seconds": 3.767
     },
     {
       "test": "controller_navigation",
-      "seconds": 8.452,
-      "passed": true
+      "seconds": 2.911
     },
     {
       "test": "controller_prompt_layout",
-      "seconds": 9.498,
-      "passed": true
+      "seconds": 12.133
     },
     {
       "test": "controller_rewards",
-      "seconds": 7.223,
-      "passed": true
+      "seconds": 1.032
     },
     {
       "test": "controller_view_consistency",
-      "seconds": 15.433,
-      "passed": true
+      "seconds": 22.099
     },
     {
       "test": "crown_court_encounter",
-      "seconds": 8.834,
-      "passed": true
+      "seconds": 2.39
     },
     {
       "test": "crown_court_positioning",
-      "seconds": 7.686,
-      "passed": true
+      "seconds": 1.515
     },
     {
       "test": "crown_court_routes",
-      "seconds": 8.922,
-      "passed": true
+      "seconds": 1.624
     },
     {
       "test": "damage_defense_balance",
-      "seconds": 7.7,
-      "passed": true
+      "seconds": 1.19
     },
     {
       "test": "damage_number_batch",
-      "seconds": 6.755,
-      "passed": true
+      "seconds": 0.283
     },
     {
       "test": "debug_class_switch",
-      "seconds": 8.066,
-      "passed": true
+      "seconds": 11.158
+    },
+    {
+      "test": "denti_locomotion",
+      "seconds": 0.742
     },
     {
       "test": "dentipedia",
-      "seconds": 11.113,
-      "passed": true
+      "seconds": 13.229
     },
     {
       "test": "desktop_menu_input",
-      "seconds": 8.363,
-      "passed": true
+      "seconds": 2.071
     },
     {
       "test": "difficulty_levels",
-      "seconds": 7.543,
-      "passed": true
+      "seconds": 1.256
     },
     {
       "test": "dodge",
-      "seconds": 8.559,
-      "passed": true
+      "seconds": 2.533
     },
     {
       "test": "economy_items",
-      "seconds": 7.135,
-      "passed": true
+      "seconds": 0.764
     },
     {
       "test": "economy_pressure",
-      "seconds": 6.925,
-      "passed": true
+      "seconds": 0.254
     },
     {
       "test": "economy_shop",
-      "seconds": 7.815,
-      "passed": true
+      "seconds": 1.477
     },
     {
       "test": "element_impacts",
-      "seconds": 7.223,
-      "passed": true
+      "seconds": 0.756
     },
     {
       "test": "elite_aura",
-      "seconds": 7.252,
-      "passed": true
+      "seconds": 0.959
     },
     {
       "test": "elite_pressure",
-      "seconds": 7.692,
-      "passed": true
+      "seconds": 1.352
     },
     {
       "test": "emperor_final",
-      "seconds": 7.335,
-      "passed": true
+      "seconds": 1.107
     },
     {
       "test": "enchantment_synergies",
-      "seconds": 7.714,
-      "passed": true
+      "seconds": 1.162
     },
     {
       "test": "endless_flow",
-      "seconds": 8.249,
-      "passed": true
+      "seconds": 2.258
     },
     {
       "test": "endless_rules",
-      "seconds": 5.949,
-      "passed": true
+      "seconds": 0.246
     },
     {
       "test": "endless_ui",
-      "seconds": 6.95,
-      "passed": true
+      "seconds": 0.771
     },
     {
       "test": "enemy_attack_batch",
-      "seconds": 7.006,
-      "passed": true
+      "seconds": 0.574
     },
     {
       "test": "enemy_behaviors",
-      "seconds": 6.948,
-      "passed": true
+      "seconds": 0.547
     },
     {
       "test": "enemy_death_once",
-      "seconds": 6.975,
-      "passed": true
+      "seconds": 0.515
     },
     {
       "test": "enemy_facing",
-      "seconds": 7.219,
-      "passed": true
+      "seconds": 0.789
     },
     {
       "test": "enemy_impacts",
-      "seconds": 6.557,
-      "passed": true
+      "seconds": 0.644
     },
     {
       "test": "enemy_projectile_pool",
-      "seconds": 7.426,
-      "passed": true
+      "seconds": 0.898
     },
     {
       "test": "enemy_render_updates",
-      "seconds": 5.924,
-      "passed": true
+      "seconds": 0.245
     },
     {
       "test": "enemy_shadow_batch",
-      "seconds": 6.801,
-      "passed": true
+      "seconds": 0.248
     },
     {
       "test": "four_choice_layout",
-      "seconds": 12.234,
-      "passed": true
+      "seconds": 14.996
+    },
+    {
+      "test": "galvanist",
+      "seconds": 0.825
     },
     {
       "test": "graphics_settings",
-      "seconds": 6.74,
-      "passed": true
+      "seconds": 0.399
+    },
+    {
+      "test": "guardian",
+      "seconds": 0.664
     },
     {
       "test": "herb_druid",
-      "seconds": 6.691,
-      "passed": true
+      "seconds": 0.697
     },
     {
       "test": "hud_pending_levels",
-      "seconds": 6.678,
-      "passed": true
+      "seconds": 0.231
     },
     {
       "test": "imperial_retinue",
-      "seconds": 7.43,
-      "passed": true
-    },
-    {
-      "test": "imperial_retinue_combat",
-      "seconds": 10.419,
-      "passed": true
+      "seconds": 1.9
     },
     {
       "test": "interdental_brush",
-      "seconds": 7.14,
-      "passed": true
+      "seconds": 0.8
+    },
+    {
+      "test": "item_builds",
+      "seconds": 0.582
     },
     {
       "test": "item_families",
-      "seconds": 7.406,
-      "passed": true
+      "seconds": 0.983
     },
     {
       "test": "item_stacking",
-      "seconds": 7.012,
-      "passed": true
+      "seconds": 0.636
     },
     {
       "test": "item_synergies",
-      "seconds": 7.554,
-      "passed": true
+      "seconds": 0.943
     },
     {
       "test": "item_system",
-      "seconds": 7.427,
-      "passed": true
+      "seconds": 1.137
     },
     {
       "test": "king_acid_wake",
-      "seconds": 7.163,
-      "passed": true
+      "seconds": 0.819
     },
     {
       "test": "king_assault",
-      "seconds": 7.482,
-      "passed": true
+      "seconds": 1.242
     },
     {
       "test": "king_pressure_combat",
-      "seconds": 13.144,
-      "passed": true
+      "seconds": 17.462
     },
     {
       "test": "king_pressure_trial",
-      "seconds": 6.758,
-      "passed": true
+      "seconds": 1.132
     },
     {
       "test": "lane_warning_endpoints",
-      "seconds": 7.328,
-      "passed": true
+      "seconds": 0.587
     },
     {
       "test": "level_rerolls",
-      "seconds": 7.739,
-      "passed": true
+      "seconds": 1.275
     },
     {
       "test": "loot_goblin",
-      "seconds": 7.448,
-      "passed": true
+      "seconds": 0.931
     },
     {
       "test": "loot_goblin_motion",
-      "seconds": 7.341,
-      "passed": true
+      "seconds": 0.658
     },
     {
       "test": "loot_goblin_pressure",
-      "seconds": 7.371,
-      "passed": true
+      "seconds": 0.825
     },
     {
       "test": "loot_pressure",
-      "seconds": 7.053,
-      "passed": true
+      "seconds": 0.643
     },
     {
       "test": "loot_spatial_index",
-      "seconds": 7.346,
-      "passed": true
+      "seconds": 0.911
     },
     {
       "test": "menu_stage",
-      "seconds": 7.748,
-      "passed": true
+      "seconds": 1.26
     },
     {
       "test": "mob_curve",
-      "seconds": 7.023,
-      "passed": true
+      "seconds": 0.567
     },
     {
       "test": "mobile_controls",
-      "seconds": 7.17,
-      "passed": true
+      "seconds": 0.696
     },
     {
       "test": "mobile_shop_spacing",
-      "seconds": 8.143,
-      "passed": true
+      "seconds": 2.04
     },
     {
       "test": "music_flow",
-      "seconds": 7.734,
-      "passed": true
+      "seconds": 1.382
     },
     {
       "test": "necrodent",
-      "seconds": 8.538,
-      "passed": true
+      "seconds": 3.396
     },
     {
       "test": "nightclinic_ui",
-      "seconds": 12.675,
-      "passed": true
+      "seconds": 15.501
     },
     {
       "test": "options_menu",
-      "seconds": 7.545,
-      "passed": true
+      "seconds": 0.828
     },
     {
       "test": "painted_projectiles",
-      "seconds": 6.823,
-      "passed": true
+      "seconds": 0.301
     },
     {
       "test": "pillow_encounter",
-      "seconds": 7.738,
-      "passed": true
+      "seconds": 0.86
     },
     {
       "test": "player_classes",
-      "seconds": 7.103,
-      "passed": true
+      "seconds": 1.145
     },
     {
       "test": "player_damage_iframes",
-      "seconds": 7.028,
-      "passed": true
+      "seconds": 0.485
     },
     {
       "test": "player_dash",
-      "seconds": 7.23,
-      "passed": true
+      "seconds": 1.026
     },
     {
       "test": "player_death_cleanup",
-      "seconds": 7.053,
-      "passed": true
+      "seconds": 0.636
     },
     {
       "test": "player_projectile_pool",
-      "seconds": 7.703,
-      "passed": true
+      "seconds": 1.027
     },
     {
       "test": "player_status_effects",
-      "seconds": 7.466,
-      "passed": true
+      "seconds": 0.952
     },
     {
       "test": "poison_build",
-      "seconds": 7.222,
-      "passed": true
+      "seconds": 1.411
+    },
+    {
+      "test": "post_wave_hub",
+      "seconds": 1.524
     },
     {
       "test": "post_wave_rewards",
-      "seconds": 7.887,
-      "passed": true
+      "seconds": 1.216
     },
     {
       "test": "prince_attack_variants",
-      "seconds": 8.213,
-      "passed": true
+      "seconds": 1.652
     },
     {
       "test": "prince_bomb_frequency",
-      "seconds": 7.691,
-      "passed": true
+      "seconds": 1.304
     },
     {
       "test": "prince_bomb_routes",
-      "seconds": 8.112,
-      "passed": true
+      "seconds": 1.573
     },
     {
       "test": "progression_menu",
-      "seconds": 8.905,
-      "passed": true
+      "seconds": 2.825
     },
     {
       "test": "projectile_enchantment_skins",
-      "seconds": 7.502,
-      "passed": true
+      "seconds": 0.834
     },
     {
       "test": "projectile_rendering",
-      "seconds": 7.332,
-      "passed": true
+      "seconds": 0.762
     },
     {
       "test": "queued_level_rarity",
-      "seconds": 12.614,
-      "passed": true
+      "seconds": 17.635
     },
     {
       "test": "rarity_progression",
-      "seconds": 7.777,
-      "passed": true
+      "seconds": 1.44
     },
     {
       "test": "relic_synergies",
-      "seconds": 7.135,
-      "passed": true
+      "seconds": 0.84
+    },
+    {
+      "test": "report_consent",
+      "seconds": 0.409
     },
     {
       "test": "reward_choice_progress",
-      "seconds": 6.86,
-      "passed": true
+      "seconds": 0.267
     },
     {
       "test": "reward_hover",
-      "seconds": 6.614,
-      "passed": true
+      "seconds": 0.447
     },
     {
       "test": "reward_stage",
-      "seconds": 7.965,
-      "passed": true
+      "seconds": 1.486
     },
     {
       "test": "root_capacity",
-      "seconds": 9.276,
-      "passed": true
+      "seconds": 3.293
     },
     {
       "test": "royal_boss_pressure",
-      "seconds": 36.759,
-      "passed": true
+      "seconds": 44.811
+    },
+    {
+      "test": "run_journal",
+      "seconds": 1.043
     },
     {
       "test": "run_setup",
-      "seconds": 8.659,
-      "passed": true
+      "seconds": 11.179
     },
     {
       "test": "run_setup_ui",
-      "seconds": 7.146,
-      "passed": true
+      "seconds": 1.2
     },
     {
       "test": "run_storage",
-      "seconds": 6.571,
-      "passed": true
+      "seconds": 0.278
     },
     {
       "test": "run_store_background",
-      "seconds": 6.37,
-      "passed": true
+      "seconds": 0.308
     },
     {
       "test": "scene_transitions",
-      "seconds": 6.469,
-      "passed": true
+      "seconds": 0.281
+    },
+    {
+      "test": "shield_bash",
+      "seconds": 0.523
     },
     {
       "test": "shop_grid_layout",
-      "seconds": 7.519,
-      "passed": true
+      "seconds": 0.943
     },
     {
       "test": "shop_interaction",
-      "seconds": 7.847,
-      "passed": true
+      "seconds": 1.158
     },
     {
       "test": "shop_layout_stability",
-      "seconds": 12.125,
-      "passed": true
+      "seconds": 14.553
     },
     {
       "test": "shop_reroll_exhaustion",
-      "seconds": 11.993,
-      "passed": true
+      "seconds": 13.827
     },
     {
       "test": "shop_ui",
-      "seconds": 7.342,
-      "passed": true
+      "seconds": 0.875
     },
     {
       "test": "shop_workbench",
-      "seconds": 7.615,
-      "passed": true
+      "seconds": 1.112
     },
     {
       "test": "skill_puffs",
-      "seconds": 6.303,
-      "passed": true
+      "seconds": 0.261
     },
     {
       "test": "smoke",
-      "seconds": 8.648,
-      "passed": true
+      "seconds": 2.794
     },
     {
       "test": "starter_selection",
-      "seconds": 12.476,
-      "passed": true
+      "seconds": 26.655
     },
     {
       "test": "stat_balance",
-      "seconds": 7.416,
-      "passed": true
+      "seconds": 0.976
     },
     {
       "test": "status_enemy_distribution",
-      "seconds": 7.51,
-      "passed": true
+      "seconds": 1.259
     },
     {
       "test": "story_boss_dialogue",
-      "seconds": 9.444,
-      "passed": true
+      "seconds": 12.438
     },
     {
       "test": "story_dialogue_effects",
-      "seconds": 7.62,
-      "passed": true
+      "seconds": 1.686
     },
     {
       "test": "story_mode",
-      "seconds": 9.227,
-      "passed": true
+      "seconds": 11.62
     },
     {
       "test": "story_travel",
-      "seconds": 9.157,
-      "passed": true
+      "seconds": 11.693
     },
     {
       "test": "sustain_balance",
-      "seconds": 7.078,
-      "passed": true
+      "seconds": 0.712
     },
     {
       "test": "synergy_items",
-      "seconds": 6.872,
-      "passed": true
+      "seconds": 0.516
     },
     {
       "test": "tooth_vessel",
-      "seconds": 6.641,
-      "passed": true
+      "seconds": 0.246
     },
     {
       "test": "turbo_contact",
-      "seconds": 6.857,
-      "passed": true
+      "seconds": 0.786
     },
     {
       "test": "ui_layout",
-      "seconds": 7.601,
-      "passed": true
+      "seconds": 1.438
     },
     {
       "test": "ui_text_contrast",
-      "seconds": 6.763,
-      "passed": true
+      "seconds": 0.304
     },
     {
       "test": "updater",
-      "seconds": 6.755,
-      "passed": true
+      "seconds": 0.279
     },
     {
       "test": "updater_launcher",
-      "seconds": 7.036,
-      "passed": true
+      "seconds": 0.497
     },
     {
       "test": "updater_ui",
-      "seconds": 6.851,
-      "passed": true
+      "seconds": 0.471
     },
     {
       "test": "upgrade_preview",
-      "seconds": 6.938,
-      "passed": true
+      "seconds": 0.81
     },
     {
       "test": "upgrade_resume",
-      "seconds": 20.438,
-      "passed": true
+      "seconds": 29.566
     },
     {
       "test": "warning_effects",
-      "seconds": 6.833,
-      "passed": true
+      "seconds": 0.247
     },
     {
       "test": "warning_visual_density",
-      "seconds": 6.71,
-      "passed": true
+      "seconds": 0.269
     },
     {
       "test": "wave_balance",
-      "seconds": 8.516,
-      "passed": true
+      "seconds": 2.306
     },
     {
       "test": "wave_loot_collection",
-      "seconds": 7.616,
-      "passed": true
+      "seconds": 1.362
     },
     {
       "test": "wave_pressure",
-      "seconds": 7.729,
-      "passed": true
+      "seconds": 1.595
     },
     {
       "test": "weapon_affixes",
-      "seconds": 7.898,
-      "passed": true
+      "seconds": 1.759
     },
     {
       "test": "weapon_ascension",
-      "seconds": 7.302,
-      "passed": true
+      "seconds": 2.073
     },
     {
       "test": "weapon_chest_expansion",
-      "seconds": 7.431,
-      "passed": true
+      "seconds": 0.632
     },
     {
       "test": "weapon_dps_balance",
-      "seconds": 12.453,
-      "passed": true
+      "seconds": 19.362
     },
     {
       "test": "weapon_element_visuals",
-      "seconds": 6.651,
-      "passed": true
+      "seconds": 0.281
     },
     {
       "test": "weapon_elements",
-      "seconds": 7.063,
-      "passed": true
+      "seconds": 0.632
     },
     {
       "test": "weapon_evolutions",
-      "seconds": 9.394,
-      "passed": true
+      "seconds": 3.407
     },
     {
       "test": "weapon_expansion",
-      "seconds": 7.786,
-      "passed": true
+      "seconds": 1.491
     },
     {
       "test": "weapon_floss_cut",
-      "seconds": 7.538,
-      "passed": true
+      "seconds": 0.825
     },
     {
       "test": "weapon_fusion",
-      "seconds": 8.081,
-      "passed": true
+      "seconds": 1.952
+    },
+    {
+      "test": "weapon_growth",
+      "seconds": 0.529
+    },
+    {
+      "test": "weapon_kill_ranks",
+      "seconds": 0.743
     },
     {
       "test": "weapon_layout",
-      "seconds": 7.331,
-      "passed": true
+      "seconds": 0.553
     },
     {
       "test": "weapon_masteries",
-      "seconds": 8.632,
-      "passed": true
+      "seconds": 3.426
     },
     {
       "test": "weapon_mastery_ui",
-      "seconds": 7.491,
-      "passed": true
+      "seconds": 2.238
     },
     {
       "test": "weapon_motion",
-      "seconds": 7.608,
-      "passed": true
+      "seconds": 0.865
     },
     {
       "test": "weapon_rework",
-      "seconds": 7.276,
-      "passed": true
+      "seconds": 0.599
     },
     {
       "test": "weapon_rolls",
-      "seconds": 8.29,
-      "passed": true
+      "seconds": 1.83
     },
     {
       "test": "weapon_skins",
-      "seconds": 8.916,
-      "passed": true
+      "seconds": 3.236
     },
     {
       "test": "weapon_unlocks",
-      "seconds": 6.651,
-      "passed": true
+      "seconds": 1.05
     },
     {
       "test": "weapon_upgrade_economy",
-      "seconds": 7.274,
-      "passed": true
+      "seconds": 0.8
     },
     {
       "test": "weapon_upgrade_layout",
-      "seconds": 8.847,
-      "passed": true
+      "seconds": 2.223
     },
     {
       "test": "weapon_upgrades",
-      "seconds": 7.612,
-      "passed": true
+      "seconds": 1.475
     },
     {
       "test": "weapon_visual_contract",
-      "seconds": 7.459,
-      "passed": true
+      "seconds": 0.92
     },
     {
       "test": "weapons",
-      "seconds": 7.707,
-      "passed": true
+      "seconds": 1.507
     },
     {
       "test": "wet_slow",
-      "seconds": 7.446,
-      "passed": true
+      "seconds": 0.578
     }
-  ]
+  ],
+  "batch": 8
 }

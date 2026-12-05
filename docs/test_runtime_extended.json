@@ -4,9 +4,13 @@
   "suite": "extended",
   "jobs": 4,
   "seconds": 246.292,
-  "count": 21,
+  "count": 24,
   "failed": 0,
   "results": [
+    {
+      "test": "acid_collector_combat",
+      "seconds": 23.629
+    },
     {
       "test": "attack_effects",
       "seconds": 6.489,
@@ -21,6 +25,10 @@
       "test": "bot_comparison",
       "seconds": 34.67,
       "passed": true
+    },
+    {
+      "test": "caramel_enforcer_combat",
+      "seconds": 15.472
     },
     {
       "test": "combat_diagnostics",
@@ -56,6 +64,10 @@
       "test": "enemy_sprite_atlas",
       "seconds": 6.188,
       "passed": true
+    },
+    {
+      "test": "imperial_retinue_combat",
+      "seconds": 10.419
     },
     {
       "test": "item_icon_regions",

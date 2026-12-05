@@ -166,6 +166,69 @@ else:
         self.assertEqual([r["test"] for r in report["results"]], ["art_check"])
         self.assertIn("(extended)", (self.root / "summary.md").read_text())
 
+    def run_chain(self, names, timeout=5):
+        """Chain stub: each name passes, fails, crashes or hangs in turn."""
+        chain = self.root / "fake_chain.py"
+        chain.write_text('''import sys, time
+for index, name in enumerate(sys.argv[1:]):
+    if index:
+        print("DENTI_TEST_BEGIN res://tests/" + name + ".gd", flush=True)
+    if name == "crash":
+        sys.exit(3)
+    if name == "hang":
+        time.sleep(10)
+    print("output of " + name, flush=True)
+    if name == "chain_only_failure":
+        print("ERROR: depends on the previous test", flush=True)
+    print("DENTI_TEST_END %d %d" % (1 if name == "chain_only_failure" else 0, (index + 1) * 1000), flush=True)
+if "shutdown_leak" in sys.argv:
+    print("WARNING: 1 RID allocations were leaked at exit", flush=True)
+''', encoding="utf-8")
+        tests = [Path(name + ".gd") for name in names]
+        command = lambda executable, test, log, chain_tests=None: (
+            [sys.executable, str(chain), test.stem] + [t.stem for t in chain_tests] if chain_tests
+            else [sys.executable, str(self.stub), test.stem])
+        with patch.object(runner, "godot_command", side_effect=command):
+            return {result["test"]: result for result in runner.run_batch("fake", tests, self.run_dir, timeout)}
+
+    def test_chain_splits_output_and_timing_per_test(self):
+        results = self.run_chain(["first", "second", "third"])
+        self.assertTrue(all(result["passed"] and not result.get("rerun_alone") for result in results.values()))
+        self.assertEqual(Path(results["second"]["log"]).read_text(encoding="utf-8").strip(), "output of second")
+        self.assertEqual([results[name]["seconds"] for name in ["first", "second", "third"]], [1.0, 1.0, 1.0])
+
+    def test_chain_failure_is_decided_by_a_run_of_its_own(self):
+        results = self.run_chain(["first", "chain_only_failure", "third"])
+        alone = results["chain_only_failure"]
+        self.assertTrue(alone["rerun_alone"] and alone["failed_in_chain"] and alone["passed"])
+        self.assertFalse(results["third"].get("rerun_alone"))
+
+    def test_crash_or_hang_reruns_the_current_and_remaining_tests_alone(self):
+        for broken in ["crash", "hang"]:
+            results = self.run_chain(["first", broken, "third"], timeout=0.5)
+            self.assertFalse(results["first"].get("rerun_alone"))
+            self.assertTrue(results[broken]["rerun_alone"] and results["third"]["rerun_alone"])
+            self.assertTrue(results["third"]["passed"])
+
+    def test_shutdown_leaks_rerun_the_whole_chain_alone(self):
+        results = self.run_chain(["first", "shutdown_leak"])
+        self.assertTrue(all(result["rerun_alone"] and result["passed"] for result in results.values()))
+
+    def test_batches_cover_every_test_once_and_balance_durations(self):
+        tests = [Path(name + ".gd") for name in "abcdefg"]
+        durations = {"a": 30, "b": 20, "c": 10, "d": 5, "e": 5, "f": 1, "g": 1}
+        batches = runner.make_batches(tests, durations, 3)
+        self.assertEqual(sorted(test.stem for batch in batches for test in batch), list("abcdefg"))
+        self.assertTrue(all(len(batch) <= 3 for batch in batches))
+        self.assertEqual(len(batches), 3)
+        self.assertEqual([[test] for test in tests], runner.make_batches(tests, durations, 1))
+
+    def test_chain_arguments_follow_the_first_script(self):
+        test = self.root / "tests" / "a.gd"
+        command = self.original_command("godot", test, self.run_dir / "e.log", [self.root / "tests" / "b.gd"])
+        self.assertEqual(command[-2:], ["--", "--chain=res://tests/b.gd"])
+        self.assertIn("DENTI_TEST_USERDATA", runner.isolated_environment(self.root / "data"))
+
 
 if __name__ == "__main__":
     unittest.main()

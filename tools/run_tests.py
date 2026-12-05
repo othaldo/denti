@@ -75,6 +75,8 @@ def shard_tests(tests: list[Path], durations: dict[str, float], index: int, coun
 def isolated_environment(directory: Path) -> dict[str, str]:
     environment = os.environ.copy()
     directory.mkdir(parents=True, exist_ok=True)
+    # Chained tests clear user:// between scripts; only inside this folder.
+    environment["DENTI_TEST_USERDATA"] = str(directory.resolve())
     if sys.platform == "win32":
         environment["APPDATA"] = str(directory)
     elif sys.platform.startswith("linux"):
@@ -84,9 +86,17 @@ def isolated_environment(directory: Path) -> dict[str, str]:
     return environment
 
 
-def godot_command(godot: str, test: Path, engine_log: Path) -> list[str]:
-    return [godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
-            "--log-file", str(engine_log), "--script", "res://" + test.relative_to(ROOT).as_posix()]
+def resource_path(test: Path) -> str:
+    return "res://" + test.relative_to(ROOT).as_posix()
+
+
+def godot_command(godot: str, test: Path, engine_log: Path, chain: list[Path] | None = None) -> list[str]:
+    command = [godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
+               "--log-file", str(engine_log), "--script", resource_path(test)]
+    if chain:
+        # tests/support/test_chain.gd runs these after the first, in the same process.
+        command += ["--", "--chain=" + ",".join(resource_path(test) for test in chain)]
+    return command
 
 
 def stop_process(process: subprocess.Popen) -> None:
@@ -127,17 +137,128 @@ def run_one(godot: str, test: Path, run_dir: Path, timeout: float) -> dict:
                 stop_process(process)
             raise
     text = log_path.read_text(encoding="utf-8", errors="replace")
+    return result_for(test.stem, text, process.returncode, timed_out,
+                      time.perf_counter() - started, log_path)
+
+
+def result_for(name: str, text: str, exit_code: int | None, timed_out: bool,
+               seconds: float, log_path: Path) -> dict:
     # Godot can emit script errors and still return exit code zero.
     script_error = "SCRIPT ERROR:" in text
     engine_errors = [line for line in text.splitlines() if line.startswith("ERROR:")]
     leak_warnings = [line for line in text.splitlines()
                      if line.startswith("WARNING:") and "leaked" in line]
-    return {"test": test.stem, "seconds": round(time.perf_counter() - started, 3),
-            "passed": process.returncode == 0 and not timed_out and not script_error
+    return {"test": name, "seconds": round(seconds, 3),
+            "passed": exit_code == 0 and not timed_out and not script_error
                       and not engine_errors and not leak_warnings,
-            "exit_code": process.returncode, "timed_out": timed_out,
+            "exit_code": exit_code, "timed_out": timed_out,
             "script_error": script_error, "engine_errors": engine_errors,
             "leak_warnings": leak_warnings, "log": str(log_path)}
+
+
+END_MARKER = "DENTI_TEST_END "
+BEGIN_MARKER = "DENTI_TEST_BEGIN "
+
+
+def split_chain_output(text: str) -> tuple[list[tuple[str, int, int]], str]:
+    """Per finished test: (its own output, exit code, engine msec at its end).
+
+    Returns the segments in run order and the output after the last test
+    (process shutdown), which belongs to no single test.
+    """
+    segments: list[tuple[str, int, int]] = []
+    current: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith(END_MARKER):
+            code, msec = line[len(END_MARKER):].split()
+            segments.append(("".join(current), int(code), int(msec)))
+            current = []
+        elif not line.startswith(BEGIN_MARKER):
+            current.append(line)
+    return segments, "".join(current)
+
+
+def make_batches(tests: list[Path], durations: dict[str, float], size: int) -> list[list[Path]]:
+    """Group tests into chained processes of at most `size`, balanced by duration."""
+    if size <= 1:
+        return [[test] for test in tests]
+    count = -(-len(tests) // size)
+    loads = [0.0] * count
+    batches: list[list[Path]] = [[] for _ in range(count)]
+    for test in sorted(tests, key=lambda test: (-durations.get(test.stem, 0), test.stem)):
+        open_batches = [index for index in range(count) if len(batches[index]) < size]
+        target = min(open_batches, key=lambda index: (loads[index], index))
+        batches[target].append(test)
+        loads[target] += durations.get(test.stem, 0)
+    batches.sort(key=lambda batch: -sum(durations.get(test.stem, 0) for test in batch))
+    return batches
+
+
+def run_batch(godot: str, tests: list[Path], run_dir: Path, timeout: float) -> list[dict]:
+    """Run tests chained in one process; anything it cannot vouch for runs alone.
+
+    A test that fails in the chain, the test that was running when the process
+    died or hung, the ones after it, and every test of a process whose
+    shutdown reported errors or leaks are repeated in their own process.
+    """
+    if len(tests) == 1:
+        return [run_one(godot, tests[0], run_dir, timeout)]
+    name = tests[0].stem + "+%d" % (len(tests) - 1)
+    log_path = run_dir / (name + ".chain.log")
+    engine_log = run_dir / (name + ".chain.engine.log")
+    environment = isolated_environment(run_dir / "userdata" / name)
+    process = None
+    hung = False
+    with log_path.open("w", encoding="utf-8") as output:
+        try:
+            process = subprocess.Popen(godot_command(godot, tests[0], engine_log, tests[1:]), cwd=ROOT,
+                                       env=environment, stdout=output, stderr=subprocess.STDOUT,
+                                       start_new_session=sys.platform != "win32")
+            finished, deadline = 0, time.perf_counter() + timeout
+            while process.poll() is None:
+                time.sleep(0.25)
+                done = log_path.read_text(encoding="utf-8", errors="replace").count("\n" + END_MARKER)
+                if done > finished:
+                    finished, deadline = done, time.perf_counter() + timeout
+                elif time.perf_counter() > deadline:
+                    hung = True
+                    stop_process(process)
+        except BaseException:
+            if process is not None:
+                stop_process(process)
+            raise
+    segments, shutdown = split_chain_output(log_path.read_text(encoding="utf-8", errors="replace"))
+    # After a crash or hang the trailing output belongs to the interrupted test,
+    # which runs again alone. After a complete chain it is process shutdown:
+    # errors or leaks there cannot be pinned on one test, so all run alone.
+    complete = len(segments) == len(tests) and not hung
+    shutdown_ok = not complete or (result_for("", shutdown, 0, False, 0, log_path)["passed"]
+                                   and process.returncode == segments[-1][1])
+    results, solo = [], []
+    failed_in_chain: set[str] = set()
+    previous_msec = 0
+    for index, test in enumerate(tests):
+        if index >= len(segments) or not shutdown_ok:
+            solo.append(test)
+            continue
+        text, code, msec = segments[index]
+        test_log = run_dir / (test.stem + ".log")
+        test_log.write_text(text, encoding="utf-8")
+        result = result_for(test.stem, text, code, False, (msec - previous_msec) / 1000, test_log)
+        previous_msec = msec
+        result["chain"] = name
+        if result["passed"]:
+            results.append(result)
+        else:
+            failed_in_chain.add(test.stem)
+            solo.append(test)
+    for test in solo:
+        result = run_one(godot, test, run_dir, timeout)
+        result["chain"] = name
+        result["rerun_alone"] = True
+        result["failed_in_chain"] = test.stem in failed_in_chain
+        results.append(result)
+    return results
 
 
 def positive_int(value: str) -> int:
@@ -162,6 +283,8 @@ def main() -> int:
     parser.add_argument("--suite", choices=["core", "extended", "all"], default="core",
                         help="core gameplay/UI (default), extended checks only, or all tests")
     parser.add_argument("--filter", action="append", default=[], help="test name/glob, repeatable")
+    parser.add_argument("--batch", type=positive_int, default=8,
+                        help="tests chained per Godot process (1 = every test alone)")
     parser.add_argument("--shard", type=parse_shard, default=(1, 1), metavar="INDEX/COUNT",
                         help="run only one of COUNT duration-balanced groups, e.g. 2/3 (for CI)")
     args = parser.parse_args()
@@ -196,19 +319,21 @@ def main() -> int:
     run_dir.mkdir(parents=True)
     started = time.perf_counter()
     results = []
-    print(f"Running {len(tests)} {args.suite}{shard_label} tests with {args.jobs} workers "
-          "(fixed delta 1/60 s).", flush=True)
+    print(f"Running {len(tests)} {args.suite}{shard_label} tests with {args.jobs} workers, "
+          f"up to {args.batch} per process (fixed delta 1/60 s).", flush=True)
+    batches = make_batches(tests, durations, args.batch)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        futures = {executor.submit(run_one, godot, test, run_dir, args.timeout): test for test in tests}
+        futures = [executor.submit(run_batch, godot, batch, run_dir, args.timeout) for batch in batches]
         for future in concurrent.futures.as_completed(futures):
-            result = future.result()
-            results.append(result)
-            status = "PASS" if result["passed"] else "FAIL"
-            print(f"{status} {result['test']} ({result['seconds']:.2f}s)", flush=True)
-            if not result["passed"]:
-                print(Path(result["log"]).read_text(encoding="utf-8", errors="replace"), flush=True)
-                if result["timed_out"]:
-                    print(f"Timed out after {args.timeout:g}s.", flush=True)
+            for result in future.result():
+                results.append(result)
+                status = "PASS" if result["passed"] else "FAIL"
+                note = " (alone after failing in its chain)" if result.get("failed_in_chain") else ""
+                print(f"{status} {result['test']} ({result['seconds']:.2f}s){note}", flush=True)
+                if not result["passed"]:
+                    print(Path(result["log"]).read_text(encoding="utf-8", errors="replace"), flush=True)
+                    if result["timed_out"]:
+                        print(f"Timed out after {args.timeout:g}s.", flush=True)
     elapsed = round(time.perf_counter() - started, 3)
     results.sort(key=lambda result: result["test"])
     failed = sum(not result["passed"] for result in results)

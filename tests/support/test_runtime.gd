@@ -1,6 +1,15 @@
 extends SceneTree
 
+## Runs the next queued test script in this process (see test_chain.gd).
+const TestChain = preload("res://tests/support/test_chain.gd")
+
 var _finish_requested: bool = false
+
+
+func _init() -> void:
+	# Deferred: the engine applies the project's window settings after _init.
+	TestChain.remember_start.call_deferred(self)
+
 var _finish_code: int = 0
 var _owned_stats: Array[PlayerStats] = []
 ## Messages of failed check() calls; the test fails if any were recorded.
@@ -43,8 +52,9 @@ func _finish_test() -> void:
 		if is_instance_valid(stats) and not stats.is_inside_tree():
 			stats.free()
 	_owned_stats.clear()
+	var next := TestChain.next_test()
 	for child in root.get_children():
-		if child.name != &"GameSession":
+		if child.name != &"GameSession" or not next.is_empty():
 			child.process_mode = Node.PROCESS_MODE_DISABLED
 			child.queue_free()
 	# Audio playback and queued UI callbacks release resources on the next frame.
@@ -52,7 +62,17 @@ func _finish_test() -> void:
 	await process_frame
 	# Frees from earlier scene replacements also reach the audio mixer asynchronously.
 	OS.delay_msec(100)
-	quit(_finish_code)
+	if next.is_empty():
+		TestChain.report_end(_finish_code)
+		quit(_finish_code)
+		return
+	TestChain.report_end(_finish_code)
+	TestChain.reset(self)
+	TestChain.report_begin(next)
+	# Compiled scripts and loaded resources stay cached: the next test skips
+	# the several seconds a fresh process spends compiling the game.
+	set_script.call_deferred(load(next))
+	call_deferred(&"_initialize")
 
 
 func _stop_audio(node: Node) -> void:
