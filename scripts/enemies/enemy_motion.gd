@@ -72,14 +72,14 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 			player_at = player.global_position
 			retinue = NecrodentSkills.for_player(player)
 		var data := enemy.data
-		if not ordinary_space or enemy.target != player or player == null or enemy.loot_goblin != null or data.is_boss or data.is_elite or data.is_boss_objective or data.aura_radius > 0.0 or enemy.overtime_active or enemy.bleed_time > 0.0 or enemy.affix_effects.is_active() or enemy.special_phase != Enemy.SpecialPhase.COOLDOWN or enemy.stun_time > 0.0:
+		if not ordinary_space or enemy.target != player or player == null or enemy.loot_goblin != null or data.is_boss or data.is_elite or data.is_boss_objective or data.aura_radius > 0.0 or enemy.overtime_active or enemy.bleed_time > 0.0 or enemy.special_phase != Enemy.SpecialPhase.COOLDOWN or enemy.stun_time > 0.0:
 			enemy._physics_process(delta)
 			if player != null:
 				player_at = player.global_position
 			continue
 		if enemy.health <= 0.0 or player.stats.health <= 0.0:
 			# Status clocks still expire when movement/contact is disabled by death.
-			if enemy.chill_time > 0.0 or enemy.wet_time > 0.0 or enemy.exposure_time > 0.0 or enemy.haste_time > 0.0:
+			if enemy.chill_time > 0.0 or enemy.wet_time > 0.0 or enemy.exposure_time > 0.0 or enemy.haste_time > 0.0 or enemy.affix_effects.is_active():
 				enemy._physics_process(delta)
 			continue
 		var before := positions[slot]
@@ -87,11 +87,14 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 		var direction := before.direction_to(destination)
 		var attack := enemy.active_special_attack
 		var timer := enemy.special_timer
+		var timer_before := timer
 		if attack != EnemyData.SpecialAttack.NONE:
 			timer = maxf(timer - delta, 0.0)
 			# Let the existing attack code choose, announce and activate attacks.
 			# It owns the timer decrement on this step as well.
-			if timer <= 0.0 and before.distance_squared_to(player_at) <= enemy.active_trigger_range * enemy.active_trigger_range:
+			# With element ticks pending, a due attack takes the full path: the
+			# ticks may move Denti or this enemy before the range check.
+			if timer <= 0.0 and (enemy.affix_effects.is_active() or before.distance_squared_to(player_at) <= enemy.active_trigger_range * enemy.active_trigger_range):
 				enemy._physics_process(delta)
 				player_at = player.global_position
 				continue
@@ -114,10 +117,30 @@ func step(index: EnemySpatialIndex, delta: float) -> void:
 			enemy.wet_time = maxf(enemy.wet_time - delta, 0.0)
 			if enemy.wet_time <= 0.0:
 				enemy.queue_redraw()
+		# Element ticks (fire, poison, depot, holy marks) run in the same place
+		# as in Enemy._physics_process: after the status clocks, before moving.
+		# They can kill, stun, move this enemy or hurt and move the player, so
+		# the same early exits apply and the pursuit is aimed afterwards.
+		if enemy.affix_effects.is_active():
+			enemy.affix_effects.advance(enemy, delta)
+			player_at = player.global_position
+			if enemy.health <= 0.0 or enemy.target != player or player.stats.health <= 0.0 or enemy.stun_time > 0.0:
+				# Enemy._physics_process returns before its attack clock advances.
+				enemy.special_timer = timer_before
+			if enemy.health <= 0.0 or enemy.target != player or player.stats.health <= 0.0:
+				continue
+			if enemy.stun_time > 0.0:
+				enemy.stun_time = maxf(enemy.stun_time - delta, 0.0)
+				enemy.contact_timer = maxf(enemy.contact_timer - delta, 0.0)
+				if enemy.stun_time <= 0.0: enemy.queue_redraw()
+				continue
+			before = positions[slot]
+			destination = retinue.pursuit_destination(enemy, player_at) if retinue != null else player_at
+			direction = before.direction_to(destination)
 		var speed := enemy.move_speed
 		if enemy.haste_time > 0.0:
 			speed *= 1.0 + enemy.haste_bonus
-		if enemy.wet_time > 0.0 or enemy.chill_time > 0.0:
+		if enemy.wet_time > 0.0 or enemy.chill_time > 0.0 or enemy.affix_effects.depot.nerve_time > 0.0:
 			speed *= enemy.status_speed_factor()
 		var movement := direction * speed * delta
 		if attack == EnemyData.SpecialAttack.SHOOT:
