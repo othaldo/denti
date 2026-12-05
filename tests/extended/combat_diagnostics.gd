@@ -25,8 +25,10 @@ func _run() -> void:
 	quantiles.free()
 	for code: String in TestArenaCatalog.DIAGNOSTICS:
 		var preset := TestArenaCatalog.by_code("  " + code.to_upper() + "  ")
-		check(preset != null and preset.enemies == base.enemies and preset.weapons == base.weapons and preset.items == base.items and preset.enemy_count == base.enemy_count and preset.loot_count == base.loot_count and preset.random_seed == base.random_seed, "diagnosis preset changed the comparison workload")
-		check(base.diagnostic == TestArenaData.Diagnostic.NONE and TestArenaCatalog.by_id(preset.id).code == code, "diagnostic lookup modified the normal preset")
+		var entry: Array = TestArenaCatalog.DIAGNOSTICS[code]
+		var workload: TestArenaData = TestArenaCatalog.ALL[entry[3] if entry.size() > 3 else 0]
+		check(preset != null and preset.enemies == workload.enemies and preset.weapons == workload.weapons and preset.items == workload.items and preset.enemy_count == workload.enemy_count and preset.loot_count == workload.loot_count and preset.random_seed == workload.random_seed and preset.class_powers == workload.class_powers, "diagnosis preset changed the comparison workload")
+		check(base.diagnostic == TestArenaData.Diagnostic.NONE and workload.diagnostic in [TestArenaData.Diagnostic.NONE, TestArenaData.Diagnostic.FULL] and TestArenaCatalog.by_id(preset.id).code == code, "diagnostic lookup modified the normal preset")
 		check(session.begin_test_run(preset.id), "diagnostic entry is rejected")
 		var game: Node2D = load("res://scenes/game/game.tscn").instantiate()
 		root.add_child(game)
@@ -44,7 +46,7 @@ func _run() -> void:
 		enemy.take_damage(10.0, weapon.data)
 		check((enemy.health == prior_health) == (preset.diagnostic == TestArenaData.Diagnostic.NO_HITS), "damage comparison failed to isolate enemy hit consequences")
 		check(weapon.is_physics_processing() == (preset.diagnostic != TestArenaData.Diagnostic.NO_WEAPONS), "weapon comparison did not disable attack callbacks")
-		check(weapon.evolution.is_physics_processing() == (preset.diagnostic != TestArenaData.Diagnostic.NO_WEAPONS), "disabled weapon still advances evolution attacks")
+		check(weapon.evolution == null or weapon.evolution.is_physics_processing() == (preset.diagnostic != TestArenaData.Diagnostic.NO_WEAPONS), "disabled weapon still advances evolution attacks")
 		check(game.get_node("Enemies").visible == (preset.diagnostic != TestArenaData.Diagnostic.NO_DRAW) and enemy.simulation_enabled and not enemy.is_physics_processing() and game.get_node("Enemies").is_physics_processing(), "simulation-only comparison changed enemy physics callbacks")
 		for frame in 35:
 			await physics_frame

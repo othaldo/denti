@@ -136,6 +136,22 @@ func _run() -> void:
 	await process_frame
 	menu = current_scene
 	menu._show_code_entry()
+	menu._activate_test_code("debug druid")
+	await process_frame
+	await process_frame
+	game = current_scene
+	var herbs := HerbSkills.for_player(game.player)
+	check(session.test_scenario_id == &"herb_garden" and game.player.stats.class_data.id == &"herb_druid" and herbs != null and herbs.active(), "druid code did not start as Kräuterzahn")
+	check(herbs.staffs().size() == 3 and herbs.plants.size() >= 70 and game.get_node("Enemies").get_child_count() == 110, "druid code lacks its three staffs, full garden or enemies")
+	check(game.has_node("CombatDiagnostics") and game.get_node("TestArena").copy_button != null, "druid code cannot copy a report")
+	var elements := {}
+	for weapon in herbs.staffs(): elements[WeaponElementVisuals.element(weapon.data, weapon.affixes)] = true
+	check(elements.size() == 3, "druid staffs do not carry three elements")
+	game.game_menu._to_main_menu()
+	await process_frame
+	await process_frame
+	menu = current_scene
+	menu._show_code_entry()
 	menu._activate_test_code("bacteria charge")
 	await process_frame
 	await process_frame

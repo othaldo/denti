@@ -6,6 +6,7 @@ const ALL: Array[TestArenaData] = [
 	preload("res://data/test_arenas/enemies_only.tres"),
 	preload("res://data/test_arenas/bacteria_charge.tres"),
 	preload("res://data/test_arenas/boss_charge.tres"),
+	preload("res://data/test_arenas/herb_garden.tres"),
 ]
 
 const DIAGNOSTICS := {
@@ -15,10 +16,14 @@ const DIAGNOSTICS := {
 	"debug profile weapons": ["profile_weapons", "Diagnose · ohne eigene Angriffe", TestArenaData.Diagnostic.NO_WEAPONS],
 	"debug profile hits": ["profile_hits", "Diagnose · ohne Schadensauswertung", TestArenaData.Diagnostic.NO_HITS],
 	"debug profile draw": ["profile_draw", "Diagnose · nur Simulation", TestArenaData.Diagnostic.NO_DRAW],
+	"debug druid garden": ["profile_druid_garden", "Diagnose · Kräutergarten unsichtbar", TestArenaData.Diagnostic.NO_CLASS_DRAW, 4],
+	"debug druid draw": ["profile_druid_draw", "Diagnose · Kräutergarten, nur Simulation", TestArenaData.Diagnostic.NO_DRAW, 4],
 }
 
 static func _diagnostic(code: String) -> TestArenaData:
-	var preset := ALL[0].duplicate() as TestArenaData
+	# Optional 4th entry: index of the base preset in ALL (default: full arena).
+	var base: int = DIAGNOSTICS[code][3] if DIAGNOSTICS[code].size() > 3 else 0
+	var preset := ALL[base].duplicate() as TestArenaData
 	preset.id = StringName(DIAGNOSTICS[code][0])
 	preset.code = code
 	preset.display_name = DIAGNOSTICS[code][1]

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="TestArenaData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/test_arena_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/plaque.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/acid_spitter.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/bacteria.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"herb_garden"
+code = "debug druid"
+display_name = "Diagnose · Kräutergarten"
+enemy_count = 110
+loot_count = 400
+enemies = Array[ExtResource("5")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+weapons = Array[StringName]([&"planting_staff", &"planting_staff", &"planting_staff"])
+diagnostic = 1
+class_id = &"herb_druid"
+class_powers = {
+"extra_roots": 2.0,
+"herb_hedge": 4.0,
+"herb_life": 6.0,
+"herb_rate": 3.0,
+"herb_soothe": 1.0,
+"skill_clove": 1.0,
+"skill_shrub": 1.0,
+"skill_totem": 1.0,
+"totem_wreath": 1.0
+}
+weapon_elements = Array[StringName]([&"fire", &"ice", &"poison"])
+garden_size = 80
