@@ -23,6 +23,15 @@ const STAMP_CELLS := {&"normal": 0, &"clean": 1, &"boss": 2, &"final": 3, &"endl
 const EMPTY_CELL := 5
 const FIRST_SPLAT := 6
 const PAGE_FOLD := 919
+## One ruled line of the right page (entries, tubes and empty lines share it).
+const ROW := 32.0
+const ROW_COMPACT := 22.0
+## Painted border of bonusheft_pages.png (texture pixels): right, top and bottom
+## edge of the paper. The right page keeps its entries inside them at any scale.
+const PAPER_BORDER_RIGHT := 36.0
+const PAPER_BORDER_TOP := 28.0
+const PAPER_BORDER_BOTTOM := 40.0
+const PAGE_GAP := 6.0
 var paper_halves: Array[NinePatchRect] = []
 
 var stamp_page: StampPage
@@ -30,6 +39,7 @@ var right: VBoxContainer
 var tubes: DamageTubes
 var ruled_fill: RuledFill
 var compact := false
+var page_margin: MarginContainer
 
 
 func _init() -> void:
@@ -66,6 +76,7 @@ func _init() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 14 if side != "left" else 24)
 	add_child(margin)
+	page_margin = margin
 	right = VBoxContainer.new()
 	# No gaps: every entry is exactly one ruled line high, so the lines keep one pitch.
 	right.add_theme_constant_override("separation", 0)
@@ -99,6 +110,25 @@ func _fit_paper() -> void:
 		half.position = Vector2(-8 if side == 0 else fold, -8)
 		var width := fold + 8.0 if side == 0 else size.x - fold + 4.0
 		half.size = Vector2(width / paper_scale, half.region_rect.size.y)
+	_fit_margins((size.y + 12.0) / paper_halves[1].region_rect.size.y)
+
+
+## Entries stay inside the painted border, which grows with the page height.
+## The paper reaches 4 px past the right and bottom edge and starts 8 px above.
+func _fit_margins(paper_scale: float) -> void:
+	var wanted := {
+		"right": maxi(ceili(PAPER_BORDER_RIGHT * paper_scale - 4.0 + PAGE_GAP), 14),
+		"top": maxi(ceili(PAPER_BORDER_TOP * paper_scale - 8.0 + PAGE_GAP), 14),
+		"bottom": maxi(ceili(PAPER_BORDER_BOTTOM * paper_scale - 4.0 + PAGE_GAP), 14),
+	}
+	for side in wanted:
+		if page_margin.get_theme_constant("margin_" + side) != wanted[side]:
+			page_margin.add_theme_constant_override("margin_" + side, wanted[side])
+
+
+## Vertical page margins around the entries (top + bottom).
+func vertical_margin() -> float:
+	return page_margin.get_theme_constant("margin_top") + page_margin.get_theme_constant("margin_bottom")
 
 
 func set_compact(value: bool, narrow: bool = false) -> void:
@@ -106,7 +136,7 @@ func set_compact(value: bool, narrow: bool = false) -> void:
 	stamp_page.cell = 24.0 if compact else (42.0 if narrow else 58.0)
 	stamp_page.update_minimum_size()
 	stamp_page.queue_redraw()
-	tubes.row_height = 22.0 if compact else 38.0
+	tubes.row_height = ROW_COMPACT if compact else ROW
 	tubes.update_minimum_size()
 	ruled_fill.row_height = tubes.row_height
 	ruled_fill.queue_redraw()
@@ -336,7 +366,7 @@ class StampPage extends Control:
 ## Damage share of this wave as toothpaste squeezed out of tubes.
 ## Empty ruled lines below the entries, down to the bottom of the page.
 class RuledFill extends Control:
-	var row_height := 38.0
+	var row_height := BonusBooklet.ROW
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -355,7 +385,7 @@ class DamageTubes extends Control:
 	var tube_nozzle := BonusBooklet.art("tube_nozzle")
 	var paste_tip := BonusBooklet.art("paste_tip")
 	var parts: Array = []
-	var row_height := 22.0
+	var row_height := BonusBooklet.ROW_COMPACT
 	var grow := 1.0:
 		set(value):
 			grow = value
@@ -422,7 +452,7 @@ class LedgerRow extends Control:
 	var value := ""
 	var pen := BonusBooklet.PEN
 	var gain := false
-	var row_height := 38.0
+	var row_height := BonusBooklet.ROW
 	var icon: Texture2D
 
 	func _init(text: String = "", written: String = "", ink: Color = BonusBooklet.PEN, is_gain: bool = false, symbol: Texture2D = null) -> void:
@@ -435,7 +465,7 @@ class LedgerRow extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	func set_compact(compact: bool) -> void:
-		row_height = 22.0 if compact else 38.0
+		row_height = BonusBooklet.ROW_COMPACT if compact else BonusBooklet.ROW
 		update_minimum_size()
 		queue_redraw()
 

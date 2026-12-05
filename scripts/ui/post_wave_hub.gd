@@ -44,6 +44,9 @@ var coin_icon: TextureRect
 var coin_label: Label
 var report_row: GridContainer
 var gains_row: VBoxContainer
+## Report entries and damage tubes; scrolls once they outgrow the stamp page.
+var report_scroll: ScrollContainer
+var report_header: HBoxContainer
 var page_prev: Button
 var page_next: Button
 var model := {}
@@ -116,6 +119,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 6)
 	booklet.right.add_child(header)
+	report_header = header
 	page_prev = _flip_button("‹", "hub:page_prev", -1)
 	header.add_child(page_prev)
 	title_label = _label("", 30, BonusBooklet.INK)
@@ -135,8 +139,32 @@ func _ready() -> void:
 	report_row.columns = 1
 	report_row.add_theme_constant_override("h_separation", 18)
 	report_row.add_theme_constant_override("v_separation", 0)
-	booklet.right.add_child(report_row)
-	booklet.right.add_child(booklet.tubes)
+	report_scroll = ScrollContainer.new()
+	report_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	report_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	var bar := report_scroll.get_v_scroll_bar()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(BonusBooklet.INK, 0.08)
+	track.set_corner_radius_all(3)
+	track.content_margin_left = 3
+	track.content_margin_right = 3
+	var grabber := StyleBoxFlat.new()
+	grabber.bg_color = Color(BonusBooklet.INK, 0.4)
+	grabber.set_corner_radius_all(3)
+	grabber.content_margin_left = 3
+	grabber.content_margin_right = 3
+	bar.add_theme_stylebox_override("scroll", track)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(state, grabber)
+	booklet.right.add_child(report_scroll)
+	var entries := VBoxContainer.new()
+	entries.add_theme_constant_override("separation", 0)
+	entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entries.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	report_scroll.add_child(entries)
+	entries.add_child(report_row)
+	entries.add_child(booklet.tubes)
+	# Earned points stay visible below the scrolling report.
 	gains_row = VBoxContainer.new()
 	gains_row.add_theme_constant_override("separation", 0)
 	booklet.right.add_child(gains_row)
@@ -653,6 +681,7 @@ func _layout() -> void:
 	report_row.columns = 2 if compact else 1
 	for row in report_row.get_children() + gains_row.get_children():
 		if row is BonusBooklet.LedgerRow: row.set_compact(compact)
+	_fit_report()
 	for button in [page_prev, page_next]:
 		button.custom_minimum_size = Vector2.ONE * (24 if compact else 34)
 		button.add_theme_font_size_override("font_size", 22 if compact else 30)
@@ -680,6 +709,17 @@ func _layout() -> void:
 	_place()
 	shine.size = Vector2(90, next_button.size.y + 20)
 	shine.position = Vector2(-shine.size.x - 20, -10)
+
+
+## The right page is never taller than the stamp page: the report scrolls.
+func _fit_report() -> void:
+	var content := (report_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var room := booklet.stamp_page.get_combined_minimum_size().y - booklet.vertical_margin() - report_header.get_combined_minimum_size().y
+	if gains_row.visible: room -= gains_row.get_combined_minimum_size().y
+	# Whole ruled lines only, so no entry is cut in half at the page edge.
+	var row := booklet.tubes.row_height
+	report_scroll.custom_minimum_size.y = minf(content, maxf(floorf(room / row) * row, row * 2.0))
+	report_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if content > report_scroll.custom_minimum_size.y + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
 
 
 func _activate(button: Button, request: Signal) -> void:
