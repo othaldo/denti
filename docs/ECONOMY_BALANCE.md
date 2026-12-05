@@ -43,22 +43,28 @@ Save/Resume bewahrt die vier konkreten Angebote, verbleibende Münzen und Reroll
 
 `Preis = floor(Basispreis * (1 + 0,1 * Welle) + Welle)` gilt für Welle 1–20. Im [Endlosmodus](ENDLESS_MODE.md) wird vor dem Abrunden zusätzlich mit `1 + E / 5` multipliziert.
 
-Die Welle ist die gerade abgeschlossene Welle, der erste Shop verwendet also 1. Für Waffen wird zunächst ihr Stufenpreis mit den bestehenden Faktoren 1/1,65/2,4/3,3 ermittelt und gerundet; darauf folgt genau einmal die Welleninflation. Katalog-Ressourcen und Itemeffekte werden nicht verändert, um Preise zu berechnen.
+Die Welle ist die gerade abgeschlossene Welle, der erste Shop verwendet also 1. Für Waffen wird zunächst ihr Stufenpreis mit den Faktoren 1/2/3,8/7 ermittelt und gerundet; darauf folgt genau einmal die Welleninflation. Seit 05.12.2026 kostet jede Mk-Stufe damit etwa das Doppelte der vorherigen (Brotato: ~1/2,2/4,5/9,1), ein höheres Angebot ist also nicht mehr billiger als die Fusion zweier niedrigerer. Vorher (1/1,65/2,4/3,3) machte ein Mk-III-Angebot plus eigene Mk III die Mk IV zum Schnäppchen; Run-Berichte zeigten die erste Mk IV meist in Welle 5–7. Katalog-Ressourcen und Itemeffekte werden nicht verändert, um Preise zu berechnen.
 
-| Shop nach Welle | Zauberbürste I | Zauberbürste IV | Item mit Basispreis 5 |
-| --- | ---: | ---: | ---: |
-| 1 | 10 | 34 | 6 |
-| 5 | 18 | 50 | 12 |
-| 10 | 28 | 70 | 20 |
-| 19 | 45 | 106 | 33 |
+| Shop nach Welle | Zauberbürste I | Zauberbürste IV | Item mit Basispreis 10 (R1) | Item mit Basispreis 20 (R2) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 10 | 70 | 12 | 23 |
+| 5 | 18 | 99 | 20 | 35 |
+| 10 | 28 | 136 | 30 | 50 |
+| 19 | 45 | 201 | 48 | 77 |
+
+Item-Basispreise wurden am 05.12.2026 je Seltenheit angehoben (Faktor 2/2,2/2,3/2,25/2,25; typisch 10/20/32/50/86). Zuvor lagen sie bei 5/9/14/22/38 und damit bei etwa einem Viertel von Brotatos Durchschnitt (20/46/71/99); Run-Berichte zeigten 5–8 Käufe je Shop ab der Run-Mitte. Die neuen Werte liegen bewusst bei etwa der Hälfte von Brotato, weil Denti zusätzlich Kapseln, Verzauberungen, Relikte und Talente hat, aber mit vergleichbarem Einkommen rechnet.
 
 Stufe IV wird hier nur als Preisvergleich gezeigt, nicht als Angebot früher Shops.
 
-Jeder Shop hat vier Angebote. „Merken“ reserviert ein Angebot kostenlos, auch wenn aktuell Münzen oder freie Wurzeln fehlen. Es bleibt beim Reroll und im nächsten Shop im selben Platz und behält seinen Preis. „Gemerkt“ gibt es wieder frei. Ein Kauf entfernt die Reservierung. Vier gemerkte Angebote sperren bezahlte Rerolls. Seit 29.11.2026 steigt der Shop-Reroll mit der Welle `W`: Start `2 + floor(W / 2)`, jeder weitere Versuch im selben Shop kostet gleichmäßig `max(1, floor(W / 3))` mehr. Beispiele: Welle 1: 2/3/4/5/6/7, Welle 5: 4/5/6/7/8/9, Welle 10: 7/10/13/16/19/22, Welle 19: 11/17/23/29/35/41. Jeder neue Shop beginnt wieder beim Startpreis seiner Welle. Der erste Versuch kostet in Welle 19 etwa ein Viertel eines R2-Items, der sechste etwa ein ganzes. Die Kurve ist bewusst milder als Brotato, solange Denti nur wenige Einkommensitems hat. Vorbild ist Brotatos wellenabhängiger Reroll-Preis. Ab Welle 21 bleibt die Wellenbasis bei 20, Endlosfaktor und Kostenschritt kommen hinzu, siehe [Endlosmodus](ENDLESS_MODE.md). Alte gespeicherte Shops behalten ihren angezeigten nächsten Preis und verwenden anschließend die neue Kurve.
+Jeder Shop hat vier Angebote. „Merken“ reserviert ein Angebot kostenlos, auch wenn aktuell Münzen oder freie Wurzeln fehlen. Es bleibt beim Reroll und im nächsten Shop im selben Platz und behält seinen Preis. „Gemerkt“ gibt es wieder frei. Ein Kauf entfernt die Reservierung. Vier gemerkte Angebote sperren bezahlte Rerolls. Seit 05.12.2026 folgt der Shop-Reroll Brotatos Kurve mit der Welle `W`: Schritt `max(1, floor(0,4 * W))`, Start `floor(0,75 * W) + Schritt`, mindestens 2; jeder weitere Versuch im selben Shop kostet einen Schritt mehr. Beispiele: Welle 1: 2/3/4/5/6/7, Welle 5: 5/7/9/11/13/15, Welle 10: 11/15/19/23/27/31, Welle 19: 21/28/35/42/49/56. Jeder neue Shop beginnt wieder beim Startpreis seiner Welle. Die vorherige, mildere Kurve (`2 + floor(W / 2)`, Schritt `floor(W / 3)`) erlaubte in Run-Berichten 3–5 Rerolls je Shop. Ab Welle 21 bleibt die Wellenbasis bei 20, Endlosfaktor und Kostenschritt kommen hinzu, siehe [Endlosmodus](ENDLESS_MODE.md). Alte gespeicherte Shops behalten ihren angezeigten nächsten Preis und verwenden anschließend die neue Kurve.
 
 Save/Resume erhält alle vier Angebote, ihre exakten Preise, Reservierungen und Rerollkosten, auch während der folgenden Kampfwelle. Alte Shops mit drei Plätzen behalten ihre Angebote, ausverkauften Plätze und Preise; nur der vierte Platz wird ergänzt. Alte gespeicherte Level-ups mit drei Optionen bleiben erhalten, neue Level-ups bieten vier verschiedene geeignete Stats.
 
-Upgrade-Kapseln-Zerlegewerte bleiben zunächst bei 60 % des Item-Basispreises plus vorhandenen Itemboni. Waffenverkauf bleibt bei 50 % des tatsächlich investierten Kaufwertes. Diese Werte steigen daher nicht beide pauschal mit der Shopinflation.
+Item-Truhen werden weiterhin für 60 % des Item-Basispreises zerlegt; mit den höheren Basispreisen entspricht das in Welle 10 etwa einem Viertel des Ladenpreises (Brotato: 25 %). Upgrade-Kapseln haben einen eigenen, wellenabhängigen Zerlegewert. Waffenverkauf bleibt bei 50 % des tatsächlich investierten Kaufwertes. Diese Werte steigen daher nicht beide pauschal mit der Shopinflation.
+
+### Shop-Prüfung aus Run-Berichten
+
+`python tools/summarize_shop_economy.py <run_reports-Ordner>` listet je Run die erste Mk IV sowie Käufe, Rerolls und Ausgaben je Shopbesuch für W1–6, W7–12 und W13–19. Ziele: erste Mk IV etwa in Welle 10–13, in der Run-Mitte 2–4 Käufe und 1–3 Rerolls je Shop. Stand vor der Preiserhöhung (15 eigene Runs, 0.13–0.15): Median erste Mk IV in Welle 7, Run-Mitte 5,2 Käufe und 2,7 Rerolls je Shop.
 
 ## Darstellung
 

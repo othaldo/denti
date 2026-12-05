@@ -6,12 +6,12 @@ const GOLD_DECAY_PER_WAVE := 0.015
 const GOLD_LATE_DECAY_PER_WAVE := 0.009375
 const GOLD_DROP_MIN := 0.40
 const PRICE_INCREASE_PER_WAVE := 0.10
-## Shop reroll: the first roll costs REROLL_BASE + one coin per REROLL_START_WAVES
-## waves; every further roll in the same shop adds one coin per REROLL_STEP_WAVES
-## waves (at least 1). Endless keeps scaling via its factors.
+## Shop reroll (Brotato curve): step = REROLL_STEP_PER_WAVE * wave (at least 1),
+## first roll = REROLL_START_PER_WAVE * wave + step, every further roll in the
+## same shop adds one step. Never below REROLL_BASE. Endless keeps scaling.
 const REROLL_BASE := 2
-const REROLL_START_WAVES := 2
-const REROLL_STEP_WAVES := 3
+const REROLL_START_PER_WAVE := 0.75
+const REROLL_STEP_PER_WAVE := 0.4
 
 
 static func gold_drop_factor(wave_number: int) -> float:
@@ -45,13 +45,17 @@ static func reroll_surcharge(rerolls: int) -> int:
 
 static func shop_reroll_start(wave_number: int) -> int:
 	var wave := clampi(EndlessRules.baseline_wave(wave_number), 0, EndlessRules.FIRST_WAVE - 1)
-	var base := REROLL_BASE + wave / REROLL_START_WAVES
+	var base := floori(REROLL_START_PER_WAVE * wave) + _reroll_wave_step(wave)
 	return maxi(ceili(base * EndlessRules.price_factor(wave_number)), REROLL_BASE)
 
 
 static func shop_reroll_step(wave_number: int) -> int:
 	var wave := clampi(EndlessRules.baseline_wave(wave_number), 0, EndlessRules.FIRST_WAVE - 1)
-	return maxi(wave / REROLL_STEP_WAVES, 1) * maxi(roundi(sqrt(1.0 + EndlessRules.factor(wave_number))), 1)
+	return _reroll_wave_step(wave) * maxi(roundi(sqrt(1.0 + EndlessRules.factor(wave_number))), 1)
+
+
+static func _reroll_wave_step(wave: int) -> int:
+	return maxi(floori(REROLL_STEP_PER_WAVE * wave), 1)
 
 
 static func shop_reroll_cost(wave_number: int, rerolls: int) -> int:

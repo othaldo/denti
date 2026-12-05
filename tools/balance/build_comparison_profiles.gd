@@ -12,7 +12,9 @@ const WAVES := [4, 5, 9, 10, 14, 15, 19, 20]
 const MODES := ["base", "enchanted", "shop"]
 const MOVEMENTS := ["stationary", "orbit"]
 const SEEDS := [13579, 24680, 112233]
-const GOLD := [250, 700, 1300, 2200]
+## Ceilings follow shop prices (raised 2026-12-05 with Mk/item prices); the
+## presets are fixed-power checkpoints, not a forecast of affordable builds.
+const GOLD := [250, 700, 1450, 2900]
 const RANKS := [
 	{"fire": 2}, {"fire": 3, "leech": 2},
 	{"fire": 4, "leech": 2, "tempo": 2}, {"fire": 6, "leech": 3, "tempo": 3},

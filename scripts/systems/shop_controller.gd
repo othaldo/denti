@@ -48,7 +48,9 @@ const WEAPON_CHANCE := 0.35
 const SAME_WEAPON_CHANCE := 0.30
 const SAME_MODE_CHANCE := 0.15
 const ITEM_TAG_CHANCE := 0.28
-const WEAPON_PRICE_MULTIPLIERS := [1.0, 1.65, 2.4, 3.3]
+## Each Mk costs about twice the previous one, so a higher-tier offer costs
+## about as much as the fusion it replaces (Brotato: ~1 / 2.2 / 4.5 / 9.1).
+const WEAPON_PRICE_MULTIPLIERS := [1.0, 2.0, 3.8, 7.0]
 const OFFER_COUNT := 4
 
 var offers: Array[ShopOfferData] = []

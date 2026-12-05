@@ -24,6 +24,9 @@ Start raus. `python tools/fetch_reports.py` holt alle nach
 `.godot/fetched_reports/<spieler>/`, `python tools/summarize_runs.py` verdichtet
 sie zu Text pro Welle (Druck, Trefferquellen, knappstes HP, Bewegung,
 anschließende Entscheidungen) – das Format für Balance-Analysen durch den Agenten.
+`python tools/summarize_shop_economy.py <Ordner>` prüft die Shop-Ökonomie: erste
+Mk IV sowie Käufe, Rerolls und Ausgaben je Shop gegen die Ziele in
+[Economy](ECONOMY_BALANCE.md#shop-prüfung-aus-run-berichten).
 
 **Auswertung:** `tools/run_viewer.html` im Browser öffnen und einzelne
 `run_*.json` oder Export-Dateien hineinziehen (auch mehrere Tester gemischt).

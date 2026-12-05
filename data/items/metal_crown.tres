@@ -6,7 +6,7 @@ id = &"metal_crown"
 icon_index = 0
 display_name = "Metallkrone"
 description = "+3 Härte, -8 % Bewegung."
-price = 4
+price = 8
 stat_changes = { &"armor": 3.0, &"speed_bonus": -8.0 }
 tags = Array[StringName]([&"defense"])
 

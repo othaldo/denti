@@ -113,8 +113,8 @@ zugehörigen Bosswellen werden unabhängig voneinander geprüft.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 4 / 5 | I | 250 | 12 | 6 | 2 |
 | 9 / 10 | II | 700 | 30 | 15 | 8 |
-| 14 / 15 | III | 1300 | 48 | 24 | 16 |
-| 19 / 20 | IV | 2200 | 72 | 36 | 24 |
+| 14 / 15 | III | 1450 | 48 | 24 | 16 |
+| 19 / 20 | IV | 2900 | 72 | 36 | 24 |
 
 - `base`: neutrale Waffen ohne Verzauberungen und Items, gemeinsame Statprogression.
 - `enchanted`: dieselbe Basis mit Feuer, ab Mk II Lebensraub, ab Mk III Tempo.

@@ -3,8 +3,8 @@ extends "res://tests/support/test_runtime.gd"
 func _initialize() -> void: call_deferred("_run")
 
 func _run() -> void:
-	# Wave 12: start 2 + 12/2, every further roll + 12/3.
-	var expected := [8, 12, 16, 20, 24, 28, 32, 36, 40, 44]
+	# Wave 12 (Brotato curve): step 0.4 * 12 = 4, first roll 0.75 * 12 + 4.
+	var expected := [13, 17, 21, 25, 29, 33, 37, 41, 45, 49]
 	var total := 0
 	var shop := ShopController.new()
 	root.add_child(shop)
@@ -16,7 +16,7 @@ func _run() -> void:
 			finish(1); return
 		total += shop.reroll_cost
 		shop.reroll(12, 0, loadout)
-	if total != 260 or EconomyRules.level_reroll_cost(10, 4) != 15:
+	if total != 310 or EconomyRules.level_reroll_cost(10, 4) != 15:
 		push_error("repeated rerolls do not drain gold progressively")
 		finish(1); return
 	var resumed := ShopController.new()
@@ -37,15 +37,22 @@ func _run() -> void:
 		push_error("legacy save bypasses escalating reroll prices")
 		finish(1); return
 	resumed.open_shop(13, 0, loadout)
-	if resumed.rerolls != 0 or resumed.reroll_cost != 8:
+	if resumed.rerolls != 0 or resumed.reroll_cost != 14:
 		push_error("new shop did not reset reroll prices")
 		finish(1); return
 	# The first roll and the even step scale with the wave.
-	for row in [[1, 2, 1], [5, 4, 1], [10, 7, 3], [15, 9, 5], [19, 11, 6], [20, 12, 6]]:
+	for row in [[1, 2, 1], [5, 5, 2], [10, 11, 4], [15, 17, 6], [19, 21, 7], [20, 23, 8]]:
 		assert(EconomyRules.shop_reroll_start(row[0]) == row[1] and EconomyRules.shop_reroll_step(row[0]) == row[2], "reroll curve differs at wave %d" % row[0])
+	# A higher Mk offer must cost about as much as fusing two lower ones.
+	var brush := ShopController.by_id(&"magic_toothbrush")
+	for tier in range(2, WeaponLoadout.MAX_TIER + 1):
+		var lower := ShopController.weapon_offer(brush, tier - 1).price
+		if ShopController.weapon_offer(brush, tier).price < floori(lower * 1.8):
+			push_error("Mk %d offer undercuts fusing two Mk %d copies" % [tier, tier - 1])
+			finish(1); return
 	for wave in range(1, 5): assert(EconomyRules.gold_drop_factor(wave) == 1)
 	assert(is_equal_approx(EconomyRules.gold_drop_factor(20), 0.55))
 	assert(is_equal_approx(EconomyRules.gold_drop_factor(100), 0.40))
-	print("Denti bounded gold and progressive reroll economy test passed: ten wave-12 rolls cost 260")
+	print("Denti bounded gold and progressive reroll economy test passed: ten wave-12 rolls cost 310")
 	shop.free(); resumed.free(); loadout.free()
 	finish(0)
