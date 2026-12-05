@@ -295,19 +295,32 @@ func advance(delta: float) -> void:
 		var owners := _staffs_by_uid()
 		var fallback: WeaponInstance = owners.get("", null)
 		var totems := _totem_spots()
+		var soothe := power("herb_soothe") > 0.0
+		var denti := player.global_position
+		# Hot loop over up to 90 herbs: timers count down inline and the
+		# helpers run only when a timer is due.
 		for index in range(plants.size() - 1, -1, -1):
 			var entry := plants[index]
-			entry.grow = maxf(float(entry.grow) - delta, 0.0)
-			entry.life = float(entry.life) - delta
-			if entry.life <= 0.0 or entry.health <= 0.0:
-				_wilt(entry, entry.life <= 0.0)
+			var grow: float = maxf(float(entry.grow) - delta, 0.0)
+			var life: float = float(entry.life) - delta
+			entry.grow = grow
+			entry.life = life
+			if life <= 0.0 or entry.health <= 0.0:
+				_wilt(entry, life <= 0.0)
 				plants.remove_at(index)
 				continue
-			if not grown(entry): continue
-			_contact(entry, delta)
-			var weapon: WeaponInstance = owners.get(str(entry.get("staff", "")), fallback)
-			if weapon != null and entry.kind in [Kind.SAGE, Kind.SHRUB]: _shoot(entry, weapon, delta, totems)
-			if power("herb_soothe") > 0.0 and entry.at.distance_squared_to(player.global_position) <= SOOTHE_RADIUS * SOOTHE_RADIUS: soothing += 1
+			if grow > 0.0: continue
+			var contact: float = maxf(float(entry.contact) - delta, 0.0)
+			entry.contact = contact
+			if contact <= 0.0: _contact(entry)
+			var kind: int = entry.kind
+			if kind == Kind.SAGE or kind == Kind.SHRUB:
+				var weapon: WeaponInstance = owners.get(entry.get("staff", ""), fallback)
+				if weapon != null:
+					var shot: float = float(entry.shot) - delta
+					entry.shot = shot
+					if shot <= 0.0: _shoot(entry, weapon, totems)
+			if soothe and entry.at.distance_squared_to(denti) <= SOOTHE_RADIUS * SOOTHE_RADIUS: soothing += 1
 		var healed := 0.0
 		if soothing > 0: healed = player.stats.heal(SOOTHE_HEAL * mini(soothing, SOOTHE_CAP) * delta)
 		var totem := _aura_source(player.global_position)
@@ -365,9 +378,8 @@ func _harvest() -> void:
 
 # --- Plants in combat -----------------------------------------------------------
 
-func _shoot(entry: Dictionary, weapon: WeaponInstance, delta: float, totems: Array[Vector2]) -> void:
-	entry.shot = float(entry.shot) - delta
-	if entry.shot > 0.0: return
+## A herb whose shot timer ran out fires (advance() counts the timer down).
+func _shoot(entry: Dictionary, weapon: WeaponInstance, totems: Array[Vector2]) -> void:
 	var reach := weapon.data.range_at_tier(weapon.tier)
 	var shots := 1 if entry.kind == Kind.SAGE else SHRUB_SHOTS + roundi(power("shrub_seeds"))
 	var targets := _focus_targets(entry.at, reach, shots)
@@ -380,11 +392,12 @@ func _shoot(entry: Dictionary, weapon: WeaponInstance, delta: float, totems: Arr
 	var pool := player.get_parent().get_node_or_null("Projectiles") as PlayerProjectilePool
 	if pool == null: return
 	var muzzle: Vector2 = entry.at - Vector2(0, SHRUB_MUZZLE_HEIGHT if entry.kind == Kind.SHRUB else SAGE_MUZZLE_HEIGHT)
+	# The base hit is the same for every shot of a salvo; only crits roll per shot.
+	var base := data.raw_damage_with_stats(weapon.tier, player.stats) + scaled(power("herb_damage"))
+	if entry.kind == Kind.SHRUB: base *= SHRUB_SHARE
+	base *= 1.0 + items().power(&"summon_power")
 	for index in shots:
 		var target: Enemy = targets[index % targets.size()]
-		var base := data.raw_damage_with_stats(weapon.tier, player.stats) + scaled(power("herb_damage"))
-		if entry.kind == Kind.SHRUB: base *= SHRUB_SHARE
-		base *= 1.0 + items().power(&"summon_power")
 		var damage := player.stats.roll_critical_damage(base, data.crit_bonus, data.crit_multiplier)
 		var critical := player.stats.last_roll_critical
 		var projectile := pool.acquire(data, weapon.tier)
@@ -425,11 +438,10 @@ func _shot_data(source: WeaponData) -> WeaponData:
 		pierce_data.pierce_tiers = tiers
 	return pierce_data
 
-func _contact(entry: Dictionary, delta: float) -> void:
-	entry.contact = maxf(float(entry.contact) - delta, 0.0)
-	if entry.contact > 0.0: return
+## Enemies standing on a free herb wear it down (advance() counts the timer down).
+func _contact(entry: Dictionary) -> void:
 	var damage := 0.0
-	for enemy in player.nearby_enemies(entry.at, PLANT_RADIUS):
+	for enemy in _enemies_near(entry.at, PLANT_RADIUS):
 		if not enemy.is_targetable(): continue
 		# Bosses trample herbs with heavy contact damage instead of instantly.
 		damage = maxf(damage, enemy.contact_damage * (BOSS_TRAMPLE if enemy.data.is_boss else 1.0))
@@ -487,20 +499,31 @@ func _tick_numbing(delta: float) -> void:
 	if clove_tick > 0.0: return
 	clove_tick = CLOVE_TICK
 	var poison := power("herb_poison_garden") > 0.0
+	var snare := power("clove_snare") > 0.0
+	# Overlapping cloves reach the same enemies: numbing, slow and snare are
+	# applied once per enemy and tick, poison still once per clove.
+	var reached := {}
 	for entry in plants:
 		if entry.kind != Kind.CLOVE or not grown(entry): continue
-		for enemy in player.nearby_enemies(entry.at, CLOVE_RADIUS):
+		for enemy in _enemies_near(entry.at, CLOVE_RADIUS):
 			if not enemy.is_targetable(): continue
 			var id := enemy.get_instance_id()
-			numbed[id] = CLOVE_TICK + 0.1
 			if poison:
 				var additions: Array[Dictionary] = [{"id": "poison", "damage": scaled(CLOVE_POISON), "proc_id": "class_herb"}]
 				enemy.take_damage(0, null, false, &"class_herb", additions)
-			else:
-				_numb_slow(enemy, CLOVE_TICK + 0.1)
-			if power("clove_snare") > 0.0 and not enemy.data.is_boss and not snared_once.has(id):
+			if reached.has(id): continue
+			reached[id] = true
+			numbed[id] = CLOVE_TICK + 0.1
+			if not poison: _numb_slow(enemy, CLOVE_TICK + 0.1)
+			if snare and not enemy.data.is_boss and not snared_once.has(id):
 				snared_once[id] = true
 				snared[id] = [enemy.global_position, SNARE_SECONDS]
+
+## Enemies around a spot in any order; callers here do not depend on the
+## spawn-order sorting that nearby_enemies() pays for on every query.
+func _enemies_near(at: Vector2, radius: float) -> Array[Enemy]:
+	if is_instance_valid(player.enemy_index): return player.enemy_index.in_circle(at, radius, true, false)
+	return player.nearby_enemies(at, radius)
 
 func _numb_slow(enemy: Enemy, seconds: float) -> void:
 	if enemy.affix_effects.depot.nerve_lock > 0: return
@@ -530,9 +553,9 @@ func _draw() -> void:
 		elements[weapon.instance_uid] = WeaponElementVisuals.element(weapon.data, weapon.affixes)
 	# Match staff_of(): a plant whose staff was sold follows the first one.
 	var inherited_element: StringName = elements[weapons[0].instance_uid] if not weapons.is_empty() else &""
-	var auras := HerbPlanting.Batch.new()
-	var soil := HerbPlanting.Batch.new()
-	var sparks := HerbPlanting.Batch.new()
+	var auras := CanvasShapeBatch.new()
+	var soil := CanvasShapeBatch.new()
+	var sparks := CanvasShapeBatch.new()
 	var elemental: Array[Array] = []
 	var neutral: Array[Array] = []
 	for entry in plants:
@@ -542,9 +565,9 @@ func _draw() -> void:
 		var fade := clampf(float(entry.life), 0.0, 1.0)
 		if entry.kind == Kind.TOTEM and grown(entry):
 			auras.disc(at, radius, Color(CHAMOMILE, 0.07 * fade))
-			auras.ring(at, Vector2.ONE * radius, 48, Color(CHAMOMILE, 0.45 * fade))
+			auras.ring(at, radius, 48, Color(CHAMOMILE, 0.45 * fade), 2.0)
 		elif entry.kind == Kind.CLOVE and grown(entry):
-			auras.ring(at, Vector2.ONE * CLOVE_RADIUS, 40, Color(CLOVE.lightened(0.3), 0.45 * fade))
+			auras.ring(at, CLOVE_RADIUS, 40, Color(CLOVE.lightened(0.3), 0.45 * fade), 2.0)
 		# Planting: the seed arcs from the staff head, then the soil bursts open.
 		if not grown(entry):
 			var glow := _element_color(element)
@@ -558,10 +581,8 @@ func _draw() -> void:
 		var sprite := [at, int(entry.kind), growth, fade, element]
 		if HerbElementArt.plant_region(element, int(entry.kind)).has_area(): elemental.append(sprite)
 		else: neutral.append(sprite)
-	auras.draw_discs(self)
-	auras.draw_lines(self, 2.0)
-	soil.draw_discs(self)
-	soil.draw_lines(self, 2.0)
+	auras.draw(self)
+	soil.draw(self)
 	for sprite in elemental + neutral: _draw_plant(sprite[0], sprite[1], sprite[2], sprite[3], sprite[4])
 	sparks.draw_discs(self)
 	if heal_pulse_left > 0.0: _draw_heal_pulse()
@@ -574,11 +595,11 @@ func _draw_heal_pulse() -> void:
 	var wave := sin(age * PI)
 	var ring_radius := lerpf(19, 36, age)
 	var ground := center + Vector2(0, 28)
-	var shadow := HerbPlanting.Batch.new()
-	var glow := HerbPlanting.Batch.new()
-	shadow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(0.2, 0.34, 0.25, wave * 0.6))
-	glow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(HEAL_COLOR, wave * 0.92))
-	var petals := HerbPlanting.Batch.new()
+	var shadow := CanvasShapeBatch.new()
+	var glow := CanvasShapeBatch.new()
+	shadow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(0.2, 0.34, 0.25, wave * 0.6), 5.0)
+	glow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(HEAL_COLOR, wave * 0.92), 3.0)
+	var petals := CanvasShapeBatch.new()
 	for index in 5:
 		var step := clampf(age * 1.4 - index * 0.09, 0.0, 1.0)
 		var fade := sin(step * PI)
@@ -588,8 +609,8 @@ func _draw_heal_pulse() -> void:
 		petals.disc(at, Vector2(1.55, 0.85) * 3.7, Color(0.41, 0.29, 0.18, fade * 0.85))
 		petals.disc(at, Vector2(1.55, 0.85) * 2.9, Color(CHAMOMILE, fade))
 		petals.disc(at + Vector2(-1.1, -0.55), Vector2(1.55, 0.85) * 1.25, Color(1, 0.99, 0.92, fade))
-	shadow.draw_lines(self, 5.0)
-	glow.draw_lines(self, 3.0)
+	shadow.draw_lines(self)
+	glow.draw_lines(self)
 	petals.draw_discs(self)
 
 ## Element color of a staff's enchantment, transparent without one.
