@@ -1,0 +1,44 @@
+{
+	"adapter": "NVIDIA GeForce RTX 4070",
+	"display": "Windows",
+	"label": "local",
+	"renderer": "gl_compatibility",
+	"samples": [
+		{
+			"draw_calls_mean": 256.317487046632,
+			"enemies": 68,
+			"frame_ms_max": 10.788,
+			"frame_ms_mean": 2.59133458549223,
+			"frame_ms_p95": 4.473,
+			"frames": 7720,
+			"loot": 26,
+			"physics_ms_mean": 2.97922720207263,
+			"player_projectiles": 6,
+			"process_ms_mean": 4.61517370466296,
+			"scenario": "sustained_wave_19_hard_full"
+		},
+		{
+			"bytes": 139482,
+			"damage": 42954.1681819472,
+			"damage_buckets": 501,
+			"kills": 96,
+			"owned_items": {
+				"chain_1": 1,
+				"conductive_varnish": 1,
+				"mint_essence": 1,
+				"mobility_2": 1,
+				"mouthwash": 1,
+				"radiant_filling": 1,
+				"rinse_valve": 1,
+				"tempo_2": 1
+			},
+			"peak_enemies": 70,
+			"pending_levels": 2,
+			"save_ms": 10.764,
+			"saved_enemies": 68,
+			"saved_loot": 26,
+			"scenario": "sustained_save"
+		}
+	],
+	"viewport": "(2400, 1080)"
+}
