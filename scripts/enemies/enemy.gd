@@ -120,6 +120,8 @@ var crown_court_encounter: CrownCourtEncounter:
 var loot_goblin: LootGoblin
 var inflicted_statuses: Array[Dictionary] = []
 var spatial_index: EnemySpatialIndex
+## Status markers are drawn by the spatial index in one batch while registered.
+var markers_batched := false
 var hit_flash_time: float = 0.0
 var hit_reaction := EnemyHitReaction.new()
 var spatial_order: int = 0

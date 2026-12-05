@@ -10,6 +10,7 @@ var maximum_radius: float = 0.0
 var next_order: int = 0
 var shadow_batch := EnemyShadowBatch.new()
 var had_attack_visuals := false
+var had_markers := false
 var motion := EnemyMotion.new()
 var warning_density := WarningVisualDensity.new()
 
@@ -26,9 +27,11 @@ func _process(delta: float) -> void:
 	shadow_batch.show_normal_warnings = session == null or bool(session.get(&"enemy_warnings"))
 	var has_attack_visuals := shadow_batch.update()
 	warning_density.update(delta, shadow_batch.attack_enemies, shadow_batch.warning_count)
-	if has_attack_visuals or had_attack_visuals:
+	var has_markers := not shadow_batch.markers.is_empty()
+	if has_attack_visuals or had_attack_visuals or has_markers or had_markers:
 		queue_redraw()
 	had_attack_visuals = has_attack_visuals
+	had_markers = has_markers
 
 func _draw() -> void:
 	draw_multimesh(shadow_batch.multimesh, shadow_batch.texture)
@@ -50,6 +53,9 @@ func _draw() -> void:
 			draw_set_transform_matrix(enemy.transform)
 			enemy.draw_attack_visuals(self, enemy.transform, WarningVisualDensity.NO_SCALES, false)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	# Status markers of all enemies in two or three batched commands instead
+	# of breaking the sprite batch on every marked enemy.
+	shadow_batch.markers.draw(self)
 
 func register(enemy: Enemy) -> void:
 	var id := enemy.get_instance_id()
@@ -65,6 +71,8 @@ func register(enemy: Enemy) -> void:
 		cells[cell] = []
 	cells[cell].append(enemy)
 	shadow_batch.enemies.append(enemy)
+	enemy.markers_batched = true
+	enemy.queue_redraw()
 	warning_density.invalidate()
 	set_process(true)
 	set_physics_process(true)
@@ -96,6 +104,9 @@ func unregister(enemy: Enemy) -> void:
 	bosses.erase(enemy)
 	shadow_batch.enemies.erase(enemy)
 	shadow_batch.attack_enemies.erase(enemy)
+	if enemy.markers_batched:
+		enemy.markers_batched = false
+		enemy.queue_redraw()
 	warning_density.invalidate()
 	queue_redraw()
 	if membership.is_empty():

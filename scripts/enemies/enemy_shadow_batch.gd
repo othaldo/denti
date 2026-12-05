@@ -7,6 +7,8 @@ var texture: Texture2D
 var enemies: Array[Enemy] = []
 var attack_enemies: Array[Enemy] = []
 var warning_count := 0
+## Status markers (status dots, poison/nerve/affix marks, bleed/wet/stun rings).
+var markers := CanvasShapeBatch.new()
 ## Off: ordinary enemies attack without telegraphs (setting "Gegnerwarnungen").
 var show_normal_warnings := true
 
@@ -35,6 +37,7 @@ func _init() -> void:
 func update() -> bool:
 	warning_count = 0
 	attack_enemies.clear()
+	markers.clear()
 	if multimesh.instance_count < enemies.size():
 		multimesh.instance_count = maxi(16, nearest_po2(enemies.size()))
 	var count := 0
@@ -49,6 +52,7 @@ func update() -> bool:
 		var shadow := Transform2D(0, Vector2.ONE * radius / 15.0, 0, Vector2(0, radius))
 		multimesh.set_instance_transform_2d(count, enemy.transform * shadow)
 		multimesh.set_instance_color(count, enemy.modulate * enemy.self_modulate)
+		if enemy.markers_batched: EnemyVisuals.collect_markers(enemy, markers)
 		count += 1
 	multimesh.visible_instance_count = count
 	return not attack_enemies.is_empty()
