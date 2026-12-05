@@ -160,13 +160,14 @@ func _run() -> void:
 					_fail("wide shop offers overlap or leave their row at %s" % extent)
 					return
 				previous_right = rect.end.x
-			# All catalog descriptions must fit the narrow cards, including long synergies.
+			# Every catalog text stays inside the narrow cards; long synergies
+			# scroll inside their effect area instead of leaving the card.
 			for template in ShopController.CATALOG:
 				var card: OfferCard = ui.offer_buttons[0]
 				card.show_offer(template, 100)
 				for frame in 2:
 					await process_frame
-				for control in [card.icon_rect, card.name_label, card.rarity_label, card.effect_label, card.buy_button, card.reserve_button]:
+				for control in [card.icon_rect, card.name_label, card.rarity_label, card.effect_scroll, card.buy_button, card.reserve_button]:
 					if control.is_visible_in_tree() and not card.get_global_rect().encloses(control.get_global_rect()):
 						_fail("compact catalog content exceeds card at %s: %s" % [extent, template.id])
 						return

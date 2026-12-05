@@ -54,9 +54,7 @@ func _run() -> void:
 		if extent.x >= 1000 and extent.y >= 560:
 			var bounds := Rect2(Vector2.ZERO, Vector2(extent))
 			for scroll in [ui.main_scroll, ui.left_scroll, ui.offer_scroll, ui.inventory_scroll]:
-				# Offers with long effect text may scroll their own column on small desktops.
-				var needed: bool = scroll == ui.offer_scroll and _offers_overflow(ui)
-				if scroll.get_h_scroll_bar().visible or scroll.get_v_scroll_bar().visible and not needed:
+				if scroll.get_h_scroll_bar().visible or scroll.get_v_scroll_bar().visible:
 					_fail("desktop shows unnecessary shop scrollbars at %s: %s body=%.1f offer_min=%s build_min=%s" % [extent, scroll, ui._available_body_height(), ui.offers_grid.get_combined_minimum_size(), ui.build_column.get_combined_minimum_size()])
 					return
 			if not ui.left_scroll.get_global_rect().encloses(ui.stat_grid.get_global_rect()) or not bounds.encloses(panel.get_global_rect()):
@@ -90,29 +88,33 @@ func _run() -> void:
 	if not paused or not ui.visible:
 		_fail("returning from ESC incorrectly resumed a mandatory shop")
 		return
-	# Small desktop: short offers fit without scrolling; the longest effect text
-	# scrolls only the offer column and keeps every action reachable.
-	root.content_scale_size = Vector2i(1040, 600)
-	root.size = Vector2i(1040, 600)
-	for long_id in [&"", &"poison_depot"]:
-		for index in game.shop.offers.size():
-			game.shop.offers[index] = ShopController.by_id(&"conductive_varnish").duplicate()
-		if long_id != &"":
-			game.shop.offers[0] = ShopController.by_id(long_id).duplicate()
-		game._update_shop_panel()
-		for frame in 10:
-			await process_frame
-		var scrolls: bool = ui.offer_scroll.get_v_scroll_bar().visible
-		if scrolls != (long_id != &"") or scrolls != _offers_overflow(ui):
-			_fail("offer column scrolls without need or hides long text at (1040, 600): %s scroll=%s" % [long_id, scrolls])
-			return
-		for scroll in [ui.main_scroll, ui.left_scroll, ui.inventory_scroll]:
-			if scroll.get_h_scroll_bar().visible or scroll.get_v_scroll_bar().visible:
-				_fail("long offer text moved the scrollbar out of the offer column: %s" % scroll)
+	# Desktop cards keep the row's height for every catalog offer: long effect
+	# text scrolls inside its card, the actions stay aligned at the bottom.
+	for extent in [Vector2i(1040, 600), Vector2i(1280, 720)]:
+		root.content_scale_size = extent
+		root.size = extent
+		for template in ShopController.CATALOG:
+			for index in game.shop.offers.size():
+				game.shop.offers[index] = ShopController.by_id(&"conductive_varnish").duplicate()
+			game.shop.offers[0] = template.duplicate()
+			game._update_shop_panel()
+			for frame in 3:
+				await process_frame
+			for scroll in [ui.main_scroll, ui.left_scroll, ui.offer_scroll, ui.inventory_scroll]:
+				if scroll.get_h_scroll_bar().visible or scroll.get_v_scroll_bar().visible:
+					_fail("%s at %s shows a shop scrollbar: %s" % [template.id, extent, scroll])
+					return
+			var long_card: OfferCard = ui.offer_buttons[0]
+			var short_card: OfferCard = ui.offer_buttons[1]
+			if not is_equal_approx(long_card.size.y, short_card.size.y) or absf(long_card.buy_button.global_position.y - short_card.buy_button.global_position.y) > 0.5 or not long_card.get_global_rect().encloses(long_card.buy_button.get_global_rect()) or not long_card.get_global_rect().encloses(long_card.reserve_button.get_global_rect()):
+				_fail("%s at %s grows its card or moves its actions" % [template.id, extent])
 				return
-		for card: OfferCard in ui.offer_buttons:
-			if not card.get_global_rect().encloses(card.buy_button.get_global_rect()):
-				_fail("long offer text pushed a buy button out of its card")
+			if long_card.buy_button.get_global_rect().position.y < long_card.effect_scroll.get_global_rect().end.y:
+				_fail("%s at %s does not end in its actions" % [template.id, extent])
+				return
+			var text_height: float = long_card.effect_scroll.get_child(0).get_combined_minimum_size().y
+			if text_height > long_card.effect_scroll.size.y + 0.5 and not long_card.effect_scroll.get_v_scroll_bar().visible:
+				_fail("%s at %s cuts effect text without a scrollbar" % [template.id, extent])
 				return
 	root.content_scale_size = Vector2i(1280, 720)
 	root.size = Vector2i(1280, 720)
@@ -205,10 +207,6 @@ func _run() -> void:
 	session.clear_run()
 	print("Denti nightclinic UI test passed")
 	finish(0)
-
-func _offers_overflow(ui: ShopPanel) -> bool:
-	return ui.offers_grid.get_combined_minimum_size().y > ui.offer_scroll.size.y + 0.5
-
 
 func _fail(message: String) -> void:
 	paused = false

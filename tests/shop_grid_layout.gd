@@ -52,7 +52,9 @@ func _run() -> void:
 				return
 			var first: OfferCard = ui.offer_buttons[0]
 			for card: OfferCard in ui.offer_buttons:
-				for pair in [[card.name_label, first.name_label], [card.category_label, first.category_label], [card.summary_row, first.summary_row], [card.effect_label, first.effect_label], [card.buy_button, first.buy_button]]:
+				# Names and actions share their lines. The fields between take
+				# only the space their offer fills, so effects get the rest.
+				for pair in [[card.name_label, first.name_label], [card.buy_button, first.buy_button]]:
 					if not is_equal_approx(pair[0].global_position.y, pair[1].global_position.y):
 						_fail("card fields lose their common baseline at %s" % extent)
 						return

@@ -28,7 +28,7 @@ func _check_widgets(extent: Vector2i, context: String) -> void:
 		_check_column(ui.left_scroll, ui.stat_grid, "stats exceed desktop build area: " + context)
 		_check_column(ui.offer_scroll, ui.offers_grid, "offers exceed desktop offer area: " + context)
 	for card in ui.offer_buttons:
-		for control in [card.icon_rect, card.name_label, card.category_label, card.summary_row, card.effect_label, card.buy_button, card.reserve_button, card.info_badge]:
+		for control in [card.icon_rect, card.name_label, card.category_label, card.summary_row, card.effect_scroll, card.buy_button, card.reserve_button, card.info_badge]:
 			if control.is_visible_in_tree():
 				check(card.get_global_rect().encloses(control.get_global_rect()), "card widget exceeds its slot: %s %s" % [control, context])
 		if card.info_badge.is_visible_in_tree():
