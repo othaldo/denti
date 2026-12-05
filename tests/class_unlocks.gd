@@ -96,6 +96,24 @@ func _flow() -> void:
 	check(session.debug_unlock_all() == OK, "unlock all failed")
 	for profile in ClassCatalog.profiles: check(session.class_unlocked(profile.id), "unlock all missed " + str(profile.id))
 	for weapon in WeaponCatalog.ALL: check(session.weapon_unlocked(weapon.id), "unlock all missed " + str(weapon.id))
+	# Code eingeben: the same unlock without the Testmenü, only once code entry is open.
+	session.progression_data = ProgressionStore.new()
+	var code_entry: bool = session.code_entry_unlocked
+	session.code_entry_unlocked = false
+	check(session.code_unlock_all() == ERR_UNAVAILABLE, "unlock code worked without code entry")
+	session.code_entry_unlocked = true
+	var menu := GameMenu.new()
+	menu.session = session
+	menu.code_input = LineEdit.new()
+	menu.code_error = Label.new()
+	menu._activate_test_code("  Alles Frei ")
+	check(menu.code_error.text == "Alle Klassen und Waffen frei.", "unlock code result: " + menu.code_error.text)
+	for profile in ClassCatalog.profiles: check(session.class_unlocked(profile.id), "unlock code missed " + str(profile.id))
+	for weapon in WeaponCatalog.ALL: check(session.weapon_unlocked(weapon.id), "unlock code missed " + str(weapon.id))
+	menu.code_input.free()
+	menu.code_error.free()
+	menu.free()
+	session.code_entry_unlocked = code_entry
 	session.weapon_locks_enabled = false
 	session.clear_run()
 	DirAccess.remove_absolute(session.progression_path)

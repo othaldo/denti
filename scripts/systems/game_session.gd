@@ -392,6 +392,16 @@ func _mark_fresh(key: String) -> void:
 ## Testmenü: open every class and weapon in the local profile.
 func debug_unlock_all() -> Error:
 	if not DebugRunControls.allowed() or test_scenario_id != &"": return ERR_UNAVAILABLE
+	return _unlock_everything()
+
+
+## Code eingeben: the same unlock, for builds without the Testmenü (web).
+func code_unlock_all() -> Error:
+	if not code_entry_unlocked or test_scenario_id != &"": return ERR_UNAVAILABLE
+	return _unlock_everything()
+
+
+func _unlock_everything() -> Error:
 	for entry in WeaponUnlocks.ALL:
 		if entry.counter != &"":
 			progression_data.counters[str(entry.counter)] = maxi(int(progression_data.counters.get(str(entry.counter), 0)), entry.amount)

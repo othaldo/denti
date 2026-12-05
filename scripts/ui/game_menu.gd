@@ -1,6 +1,9 @@
 class_name GameMenu
 extends CanvasLayer
 
+## Code eingeben: opens every class and weapon in the local profile.
+const UNLOCK_ALL_CODES := ["alles frei", "unlock all"]
+
 @export var overlay: bool = false
 
 var setup: RunSetup
@@ -681,6 +684,9 @@ func _activate_test_code(code: String) -> void:
 	if code.strip_edges().to_lower() in ["berichte", "run reports"]:
 		var count := RunReport.export_all(session.report_dir)
 		code_error.text = "Keine Berichte." if count == 0 else "%d Berichte" % count
+		return
+	if code.strip_edges().to_lower() in UNLOCK_ALL_CODES:
+		code_error.text = "Alle Klassen und Waffen frei." if session.code_unlock_all() == OK else "Freischaltung fehlgeschlagen."
 		return
 	var scenario := TestArenaCatalog.by_code(code)
 	if scenario == null or not session.begin_test_run(scenario.id):
