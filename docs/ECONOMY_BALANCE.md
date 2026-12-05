@@ -62,6 +62,10 @@ Save/Resume erhält alle vier Angebote, ihre exakten Preise, Reservierungen und 
 
 Item-Truhen werden weiterhin für 60 % des Item-Basispreises zerlegt; mit den höheren Basispreisen entspricht das in Welle 10 etwa einem Viertel des Ladenpreises (Brotato: 25 %). Upgrade-Kapseln haben einen eigenen, wellenabhängigen Zerlegewert. Waffenverkauf bleibt bei 50 % des tatsächlich investierten Kaufwertes. Diese Werte steigen daher nicht beide pauschal mit der Shopinflation.
 
+### Honorar und Economy-Items
+
+Am Wellenende zahlt zuerst der Zinszahn, dann das Honorar (Telemetriequelle `harvest`). Rabattmarken senken neu gewürfelte Shoppreise und offene, nicht gemerkte Angebote; Altgold-Ankauf erhöht Waffenverkauf und alle Zerlegewerte. Werte und Begründung: [Items](items.md#honorar-und-shop-economy).
+
 ### Shop-Prüfung aus Run-Berichten
 
 `python tools/summarize_shop_economy.py <run_reports-Ordner>` listet je Run die erste Mk IV sowie Käufe, Rerolls und Ausgaben je Shopbesuch für W1–6, W7–12 und W13–19. Ziele: erste Mk IV etwa in Welle 10–13, in der Run-Mitte 2–4 Käufe und 1–3 Rerolls je Shop. Stand vor der Preiserhöhung (15 eigene Runs, 0.13–0.15): Median erste Mk IV in Welle 7, Run-Mitte 5,2 Käufe und 2,7 Rerolls je Shop.

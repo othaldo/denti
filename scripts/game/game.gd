@@ -24,6 +24,7 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/zahnglueck.tres"),
 	preload("res://data/upgrades/zahnflutsch.tres"),
 	preload("res://data/upgrades/wurzelkraft.tres"),
+	preload("res://data/upgrades/honorar.tres"),
 ]
 
 @onready var player: Player = $Player
@@ -1249,6 +1250,9 @@ func _finish_loot_collection() -> void:
 	var interest := items.on_wave_end(coins)
 	coins += interest
 	telemetry.record_loot(&"coin", interest, &"interest")
+	var harvest := items.collect_harvest(wave.current_wave)
+	coins += harvest
+	telemetry.record_loot(&"coin", harvest, &"harvest")
 	if (wave.current_wave < WaveController.MAX_WAVES or wave.current_wave > WaveController.MAX_WAVES and wave.current_wave % 10 == 0) and WaveController.is_boss_wave(wave.current_wave) and rewards.pending_relics.is_empty():
 		rewards.queue_relics(RelicCatalog.choices(relics.owned, items.preferred_tags(player.loadout)))
 	if story.enabled and wave.current_wave > story.completed_boss_wave:
@@ -1558,6 +1562,7 @@ func _on_shop_buy(index: int) -> void:
 		return
 	if offer.weapon_data == null and not items.can_acquire(offer):
 		return
+	var price_factor := items.shop_price_factor()
 	var acquired := player.loadout.acquire(offer.weapon_data, offer.weapon_tier, offer.price) if offer.weapon_data != null else items.acquire(offer)
 	if not acquired:
 		return
@@ -1568,6 +1573,8 @@ func _on_shop_buy(index: int) -> void:
 	achievement_tracker.count_run(&"purchases")
 	if offer.weapon_data != null: _track_weapon_tier()
 	shop.take_offer(index)
+	# Rabattmarken: the remaining open offers get the new discount at once.
+	if not is_equal_approx(price_factor, items.shop_price_factor()): shop.reprice(price_factor, items.shop_price_factor())
 	_update_shop_panel()
 	shop_panel.animate_purchase(purchase_source, offer)
 	_save_run()

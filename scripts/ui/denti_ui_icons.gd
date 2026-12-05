@@ -7,6 +7,7 @@ const ITEM_EXPANSION_2: Texture2D = preload("res://assets/items/item_icons_expan
 const ITEM_ECONOMY: Texture2D = preload("res://assets/items/item_icons_economy.png")
 const ITEM_SYNERGY: Texture2D = preload("res://assets/items/item_icons_synergy.png")
 const ITEM_BUILDS: Texture2D = preload("res://assets/items/item_icons_builds.png")
+const ITEM_HARVEST: Texture2D = preload("res://assets/items/item_icons_harvest.png")
 const ITEM_FAMILIES: Array[Texture2D] = [
 	preload("res://assets/items/item_icons_families_1_packed.png"),
 	preload("res://assets/items/item_icons_families_2_packed.png"),
@@ -113,9 +114,15 @@ const SYNERGY_ROWS := 2
 const BUILD_ICON_START := 141
 const BUILD_COLUMNS := 7
 const BUILD_ROWS := 2
+## Zahnernte and shop-economy items (7 of 4 x 2 cells).
+const HARVEST_ICON_START := 155
+const HARVEST_COLUMNS := 4
+const HARVEST_ROWS := 2
 
 
 static func item(index: int) -> Texture2D:
+	if index >= HARVEST_ICON_START and index < HARVEST_ICON_START + HARVEST_COLUMNS * HARVEST_ROWS:
+		return _region(ITEM_HARVEST, index - HARVEST_ICON_START, HARVEST_COLUMNS, HARVEST_ROWS)
 	if index >= BUILD_ICON_START and index < BUILD_ICON_START + BUILD_COLUMNS * BUILD_ROWS:
 		return _region(ITEM_BUILDS, index - BUILD_ICON_START, BUILD_COLUMNS, BUILD_ROWS)
 	if index >= SYNERGY_ICON_START and index < SYNERGY_ICON_START + SYNERGY_COLUMNS * SYNERGY_ROWS:
@@ -185,6 +192,8 @@ static func talent(index: int) -> Texture2D:
 
 
 static func stat(index: int) -> Texture2D:
+	if index == 12:
+		return item(HARVEST_ICON_START) # Honorar: the Zahnspardose.
 	if index == 11:
 		return STAMINA
 	if index == 10:

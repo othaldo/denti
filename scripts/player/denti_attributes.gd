@@ -2,13 +2,13 @@ class_name DentiAttributes
 extends RefCounted
 
 # Stable enum identities for gameplay/UI; resource and save keys stay compatible.
-enum Type { DAMAGE, ARMOR, MAX_HEALTH, ATTACK_SPEED, CRIT_CHANCE, REGEN, MOVEMENT, LUCK, MELEE_DAMAGE, RANGED_DAMAGE, DODGE, DASH_RECOVERY }
+enum Type { DAMAGE, ARMOR, MAX_HEALTH, ATTACK_SPEED, CRIT_CHANCE, REGEN, MOVEMENT, LUCK, MELEE_DAMAGE, RANGED_DAMAGE, DODGE, DASH_RECOVERY, HARVEST }
 
 const KEYS: Array[StringName] = PlayerStatKeys.ALL
 const NAMES: Array[String] = [
 	"Bisskraft", "Härte", "Schmelz", "Putzeifer", "Glanz", "Speichel",
 	"Bewegung", "Zahnglück", "Nahschaden", "Fernschaden", "Zahnflutsch",
-	"Wurzelkraft",
+	"Wurzelkraft", "Honorar",
 ]
 const MEANINGS: Array[String] = [
 	"Schadensbonus für Waffen", "Rüstung: reduziert erlittenen Schaden",
@@ -17,16 +17,17 @@ const MEANINGS: Array[String] = [
 	"Zusätzlicher Nahschaden nach Waffenskalierung", "Zusätzlicher Fernschaden nach Waffenskalierung",
 	"Chance, einem Treffer auszuweichen; maximal 60 %. Bewahrt Schildladungen.",
 	"Maximale Ausdauer, bis 500. Ein Dash kostet 100 Wurzelkraft. Ein größerer Vorrat speichert mehr Dashes; die Regeneration pro Sekunde bleibt gleich. Zwischen Dashes gilt ein kurzer Cooldown. Keine zusätzlichen Schutzframes.",
+	"Münzen am Ende jeder Welle. Wächst danach um 5 % (aufgerundet).",
 ]
-const ICONS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const ICONS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const ACTIVE: Array[Type] = [Type.DAMAGE, Type.ARMOR, Type.MAX_HEALTH, Type.ATTACK_SPEED,
-	Type.CRIT_CHANCE, Type.REGEN, Type.MOVEMENT, Type.LUCK, Type.MELEE_DAMAGE, Type.RANGED_DAMAGE, Type.DODGE, Type.DASH_RECOVERY]
+	Type.CRIT_CHANCE, Type.REGEN, Type.MOVEMENT, Type.LUCK, Type.MELEE_DAMAGE, Type.RANGED_DAMAGE, Type.DODGE, Type.DASH_RECOVERY, Type.HARVEST]
 const SHOP_ROWS: Array = [
 	[Type.DAMAGE, Type.ARMOR, Type.MAX_HEALTH],
 	[Type.ATTACK_SPEED, Type.CRIT_CHANCE, Type.REGEN],
 	[Type.MOVEMENT, Type.LUCK, Type.DODGE],
 	[Type.MELEE_DAMAGE, Type.RANGED_DAMAGE],
-	[Type.DASH_RECOVERY],
+	[Type.DASH_RECOVERY, Type.HARVEST],
 ]
 # Legacy prose in Resources is resolved at presentation boundaries. These aliases
 # never change effect identifiers or damage calculations.
@@ -75,7 +76,7 @@ static func value_text(stats: PlayerStats, type: Type) -> String:
 	var value: float = float(stats.get(key_for(type)))
 	if is_fraction(type):
 		return "%s %%" % number(value * 100.0)
-	return "%s%s" % [number(value, type != Type.LUCK), " %" if is_percent(type) else ""]
+	return "%s%s" % [number(value, type not in [Type.LUCK, Type.HARVEST]), " %" if is_percent(type) else ""]
 
 static func shop_text(stats: PlayerStats) -> String:
 	var rows: PackedStringArray = []

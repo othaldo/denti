@@ -2,6 +2,11 @@ class_name WeaponLoadout
 extends Node2D
 
 const MAX_TIER := 4
+## Selling returns this share of the coins invested in a weapon.
+const SELL_REFUND := 0.5
+
+## Altgold-Ankauf: extra share on top of SELL_REFUND, set by the item inventory.
+var refund_bonus: float = 0.0
 
 var stats: PlayerStats:
 	set(value):
@@ -315,7 +320,7 @@ func refund_for(index: int) -> int:
 	if index < 0 or index >= weapons.size() or weapons[index].data.required_class_id != &"":
 		return 0
 	var weapon := weapons[index]
-	return roundi(float(weapon.invested_coins) * 0.5)
+	return roundi(float(weapon.invested_coins) * SELL_REFUND * (1.0 + refund_bonus))
 
 
 func _add(data: WeaponData, tier: int, value: int) -> WeaponInstance:

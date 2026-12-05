@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"harvest_3"
+icon_index = 157
+display_name = "Zahngold-Hypothek"
+description = "+30 Honorar, -8 % Schaden."
+rarity_tier = 3
+price = 32
+stat_changes = { &"harvest": 30.0, &"damage_bonus": -8.0 }
+max_stacks = 4
+tags = Array[StringName]([&"economy", &"risk"])

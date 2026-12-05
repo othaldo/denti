@@ -15,6 +15,7 @@ const STAT_FIELDS := [
 	[DentiAttributes.KEYS[DentiAttributes.Type.CRIT_CHANCE], "", 0.0, 65.0, 1.0],
 	[DentiAttributes.KEYS[DentiAttributes.Type.LUCK], "", 0.0, 10000.0, 1.0],
 	[DentiAttributes.KEYS[DentiAttributes.Type.DODGE], "", -100.0, 200.0, 1.0],
+	[DentiAttributes.KEYS[DentiAttributes.Type.HARVEST], "", -1000.0, 10000.0, 1.0],
 	["shield_charges", "Schild", 0.0, 5.0, 1.0],
 	["dash_recovery_bonus", "Zusätzliche Wurzelkraft", 0.0, 400.0, 10.0],
 ]

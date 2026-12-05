@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"crit_bounty"
+icon_index = 161
+display_name = "Glanzprämie"
+description = "Kill durch Krit: 20 % Chance auf eine Münze. Nicht bei Bossen."
+rarity_tier = 3
+price = 28
+effect_kind = &"crit_coin"
+effect_value = 0.2
+max_stacks = 3
+tags = Array[StringName]([&"crit", &"economy"])

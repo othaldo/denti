@@ -90,6 +90,15 @@ func reroll(wave_number: int, luck: float, loadout: WeaponLoadout, items: ItemIn
 	reroll_cost = maxi(reroll_cost + reroll_step, EconomyRules.shop_reroll_cost(wave_number, rerolls))
 
 
+## Rescales unreserved offers after the shop price factor changed; reserved
+## offers keep the price they were locked at.
+func reprice(old_factor: float, new_factor: float) -> void:
+	if old_factor <= 0.0: return
+	for index in offers.size():
+		if offers[index] != null and not reserved[index]:
+			offers[index].price = maxi(roundi(float(offers[index].price) / old_factor * new_factor), 1)
+
+
 func take_offer(index: int) -> ShopOfferData:
 	var offer := offers[index]
 	offers[index] = null
@@ -159,6 +168,7 @@ func _roll_offers(wave_number: int, luck: float, loadout: WeaponLoadout, items: 
 			if offer.weapon_data != null and offer.weapon_data.required_class_id == &"":
 				offer.weapon_data = WeaponRolls.resolve(offer.weapon_data, WeaponRolls.roll(wave_number, luck, rng))
 			offer.price = EconomyRules.shop_price(offer.price, wave_number)
+			if items != null: offer.price = maxi(roundi(float(offer.price) * items.shop_price_factor()), 1)
 		offers[index] = offer
 
 

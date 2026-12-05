@@ -25,7 +25,7 @@ const MAX_CRIT_CHANCE := PlayerStatKeys.DEFAULT_CRIT_LIMIT
 const DEFAULT_ROOT_CAPACITY := 6
 const DASH_CONFIG: DashData = preload("res://data/player/dash.tres")
 
-var _raw_values: Dictionary = {"max_health": 100.0, "damage_bonus": 0.0, "melee_damage": 0.0, "ranged_damage": 0.0, "armor": 0.0, "speed_bonus": 0.0, "attack_speed": 0.0, "regen": 0.0, "crit_chance": 0.05, "luck": 0.0, "dodge_chance": 0.0, "dash_recovery_bonus": 0.0}
+var _raw_values: Dictionary = {"max_health": 100.0, "damage_bonus": 0.0, "melee_damage": 0.0, "ranged_damage": 0.0, "armor": 0.0, "speed_bonus": 0.0, "attack_speed": 0.0, "regen": 0.0, "crit_chance": 0.05, "luck": 0.0, "dodge_chance": 0.0, "dash_recovery_bonus": 0.0, "harvest": 0.0}
 var class_data: PlayerClassData = ClassCatalog.DEFAULT
 var _class_initialized := false
 
@@ -102,6 +102,10 @@ var dodge_chance: float:
 	set(value): _raw_values["dodge_chance"] = value if is_finite(value) else 0.0
 var dodge_rng := RandomNumberGenerator.new()
 var last_roll_critical: bool = false
+## Honorar: coins paid at every wave end; grows after each payout.
+var harvest: float:
+	get: return _effective(&"harvest")
+	set(value): _raw_values["harvest"] = value if is_finite(value) else 0.0
 # Legacy save/resource key; now additive stamina points, not a percentage.
 var dash_recovery_bonus: float:
 	get: return _effective(&"dash_recovery_bonus")
@@ -210,7 +214,7 @@ func to_save_data() -> Dictionary:
 		"regen": regen, "regen_progress": regen_progress,
 		"crit_chance": crit_chance, "luck": luck, "shield_charges": shield_charges,
 		"dodge_chance": dodge_chance,
-		"dash_recovery_bonus": dash_recovery_bonus,
+		"dash_recovery_bonus": dash_recovery_bonus, "harvest": harvest,
 	}
 
 
@@ -247,7 +251,12 @@ func load_save_data(saved: Dictionary, class_state: Dictionary = {}) -> bool:
 	shield_charges = clampi(int(saved.get("shield_charges", 0)), 0, 5)
 	dodge_chance = float(saved.get("dodge_chance", 0.0))
 	dash_recovery_bonus = float(saved.get("dash_recovery_bonus", 0.0))
-	if not class_state.is_empty(): _raw_values.assign(class_state.raw_stats)
+	harvest = float(saved.get("harvest", 0.0))
+	if not class_state.is_empty():
+		var saved_harvest := harvest
+		_raw_values.assign(class_state.raw_stats)
+		# Class states from before the Honorar stat lack it; keep the plain save value.
+		if not _raw_values.has("harvest"): harvest = saved_harvest
 	health = clampf(float(saved.get("health", health)), 1.0, max_health)
 	_class_initialized = true
 	changed.emit()

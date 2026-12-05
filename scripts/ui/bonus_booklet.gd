@@ -146,6 +146,7 @@ class StampPage extends Control:
 	const ROWS := 4
 	const COUNT := COLUMNS * ROWS
 	const HEADER := 26.0
+	const HEADER_LARGE := 42.0
 	## Pixel boundary between wood and rubber in the 256 × 408 side view.
 	const RUBBER_Y := 372
 	var impressions := BonusBooklet.art("stamps")
@@ -180,7 +181,7 @@ class StampPage extends Control:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _get_minimum_size() -> Vector2:
-		return Vector2(COLUMNS * cell + 16.0, ROWS * cell + HEADER + 32.0)
+		return Vector2(COLUMNS * cell + 16.0, ROWS * cell + header() + 32.0)
 
 	func _gui_input(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
@@ -191,18 +192,23 @@ class StampPage extends Control:
 				wave_picked.emit(first + index)
 				return
 
+	## Heading band above the stamps; larger books get more air under the cover edge.
+	func header() -> float:
+		return HEADER if cell < 30 else HEADER_LARGE
+
 	func current_center() -> Vector2:
 		return _center(current - first)
 
 	func _center(index: int) -> Vector2:
 		@warning_ignore("integer_division")
-		return Vector2(8.0 + (index % COLUMNS + 0.5) * cell, HEADER + 4.0 + (index / COLUMNS + 0.5) * cell)
+		return Vector2(8.0 + (index % COLUMNS + 0.5) * cell, header() + 4.0 + (index / COLUMNS + 0.5) * cell)
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
 		var page_number := int((first - 1) / COUNT) + 1
 		var heading := "Bonusheft" if page_number == 1 else "Bonusheft · Seite %d" % page_number
-		draw_string(font, Vector2(10, HEADER - 5), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if cell < 30 else 17, Color(BonusBooklet.INK, 0.7))
+		# Centered over the stamp grid with room below the cover edge.
+		draw_string(font, Vector2(8, header() - (5.0 if cell < 30 else 10.0)), heading, HORIZONTAL_ALIGNMENT_CENTER, COLUMNS * cell, 13 if cell < 30 else 22, Color(BonusBooklet.INK, 0.85))
 		var has_preview := false
 		for index in COUNT:
 			var wave := first + index
@@ -221,7 +227,7 @@ class StampPage extends Control:
 			if kind != &"":
 				_stamp(font, center, radius, wave, kind, 1.0 if wave != current else landing)
 		if has_preview:
-			draw_string(font, Vector2(12, HEADER + ROWS * cell + 15), "Blasse Krone: Boss geplant", HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if cell < 30 else 14, BonusBooklet.INK)
+			draw_string(font, Vector2(12, header() + ROWS * cell + 15), "Blasse Krone: Boss geplant", HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if cell < 30 else 14, BonusBooklet.INK)
 		if selected != current and entries.has(selected) and selected >= first and selected < first + COUNT:
 			draw_arc(_center(selected - first), cell * 0.5, 0, TAU, 32, Color(BonusBooklet.PEN, 0.8), 2.0, true)
 		if tool_alpha > 0.0 and current >= first and current < first + COUNT:

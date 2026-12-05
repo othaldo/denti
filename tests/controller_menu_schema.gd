@@ -77,7 +77,7 @@ func _run() -> void:
 				check(root.gui_get_focus_owner() is OfferCard, "direction escaped the offer group")
 			shop.offer_buttons[2].grab_focus()
 			await _joy(JOY_BUTTON_LEFT_SHOULDER)
-			check(shop.controller_focus.area == ShopControllerFocus.Area.BUILD and ControllerFocus.controls(scope).size() == 15, "build focus does not include the visible weapons, stats and collected item")
+			check(shop.controller_focus.area == ShopControllerFocus.Area.BUILD and ControllerFocus.controls(scope).size() == DentiAttributes.ACTIVE.size() + 3, "build focus does not include the visible weapons, stats and collected item")
 			check(shop.left_scroll.visible and shop.offer_scroll.visible and shop.stat_grid.visible and shop.inventory_scroll.visible, "focus switching hides comparison information")
 			var stat := shop.stat_chips[-1]
 			stat.grab_focus()

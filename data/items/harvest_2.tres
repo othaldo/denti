@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"harvest_2"
+icon_index = 156
+display_name = "Goldkrone auf Raten"
+description = "+12 Honorar, -1 Härte."
+rarity_tier = 2
+price = 20
+stat_changes = { &"harvest": 12.0, &"armor": -1.0 }
+max_stacks = 6
+tags = Array[StringName]([&"economy", &"risk"])

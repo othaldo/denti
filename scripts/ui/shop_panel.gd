@@ -204,9 +204,12 @@ func _update_layout() -> void:
 	dense_layout = side_by_side and (short or body_height < DENSE_BODY_HEIGHT)
 	build_column.add_theme_constant_override("separation", 4 if dense_layout else 6)
 	build_portrait.custom_minimum_size = Vector2(40, 40) if short or dense_layout else Vector2(56, 56)
+	# Five chip rows (13 attributes + Amalgamkern) must fit where four did.
+	var chip_height := 24 if short or dense_layout else 34
 	for chip in stat_chips:
-		chip.custom_minimum_size.y = 30 if short or dense_layout else 34
-	amalgam_chip.custom_minimum_size.y = 30 if short or dense_layout else 34
+		chip.custom_minimum_size.y = chip_height
+	amalgam_chip.custom_minimum_size.y = chip_height
+	stat_grid.add_theme_constant_override("v_separation", 3 if short or dense_layout else 5)
 	flow.vertical = not side_by_side
 	flow.move_child(offer_scroll, 1 if side_by_side else 0)
 	details.heading.add_theme_font_size_override("font_size", 17 if narrow else 21)

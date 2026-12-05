@@ -1,6 +1,6 @@
 # Items und Builds
 
-Die Zahnklinik bietet **110 Items**: 17 Familien mit je vier Seltenheiten, 19 ergänzende Spezialitems, 14 [Synergie-Items](#synergie-items-gefolge-dash-reaktionen-ernte) und neun einmalige Mythics. Alle ursprünglichen 32 Items behalten ihre IDs, Effekte und Icons; 64 neue Items ergänzen den Pool. [Zahnflutsch](DODGE.md), [Giftpaket](POISON_PACKAGE.md).
+Die Zahnklinik bietet **130 Items**: 17 Familien mit je vier Seltenheiten, ergänzende Spezialitems, [Synergie-Items](#synergie-items-gefolge-dash-reaktionen-ernte), [Build-Items](#build-items), sieben [Economy-Items mit Honorar](#honorar-und-shop-economy) und neun einmalige Mythics. Alle ursprünglichen 32 Items behalten ihre IDs, Effekte und Icons; 64 neue Items ergänzen den Pool. [Zahnflutsch](DODGE.md), [Giftpaket](POISON_PACKAGE.md).
 
 **Common / Gewöhnlich**, **Uncommon / Ungewöhnlich**, **Rare / Selten** und **Legendary / Legendär** bieten verschiedene Kombinationen aus Bonus, Synergie und Nachteil. Seltenere Varianten sind eigene Items: Sie ersetzen vorhandene Exemplare nicht und fusionieren nicht. Das **Familienlimit liegt bei zwölf Exemplaren über alle vier Seltenheiten zusammen**. Frühe Käufe lassen damit Platz für spätere, seltenere Varianten. Spezialitems lassen sich in der Regel sechsmal stapeln. Goldsonde, Zahnfee-Pfand, Speichelkelch, Amalgamkern und Zuckerschock behalten wegen ihrer begrenzten Spezialeffekte zwei Exemplare; Göttliches Siegel und Mythics bleiben einmalig. Gespeicherte Builds behalten ihren Besitz.
 
@@ -293,6 +293,22 @@ und haben keinen Nachteil. [Bauplan und Regeln](ITEM_BUILD_EXPANSION.md).
 | Pflaster | Uncommon | Freischaltung: 3 Tode. Der erste Treffer jeder Welle macht nur halben Schaden. | 1 | 18 |
 | Kerbholzzahn | Rare | Freischaltung: 5.000 Kills. Alle 25 Kills: +1 % Waffenschaden bis Wellenende, höchstens +15 %. | 1 | 28 |
 | Bossbezwinger | Rare | Freischaltung: 50 Eliten. +15 % Waffenschaden gegen Eliten und Bosse. | 1 | 30 |
+
+## Honorar und Shop-Economy
+
+Seit 05.12.2026, nach Brotatos Harvesting, Coupon, Recycling Machine und Hunting Trophy. **Honorar** zahlt am Wellenende so viele Münzen, wie sein Wert beträgt; danach wächst es um 5 % (aufgerundet) plus Vorsorgeplan. Nach Welle 20 wächst es nicht mehr, zahlt aber weiter. Anders als Brotato gibt Honorar nur Gold, kein XP. Honorar ist ein eigener Stat (Spardosen-Icon) und steht immer in der Statübersicht von Shop und „Mein Build“. Als Level-up und an freien Talentknoten gibt es +5/+8/+12/+16 Honorar je Seltenheit; das wächst danach wie Item-Honorar. Wer früh investiert, ist zunächst schwächer und später reicher. Alle Werte sind Startpunkte für Playtests.
+
+| Item | Seltenheit | Effekt | Max. | Basispreis |
+| --- | --- | --- | ---: | ---: |
+| Zahnspardose | Common | +5 Honorar. -3 % Schaden. | 6 | 10 |
+| Rabattmarken | Common | Shoppreise -5 %; offene, nicht gemerkte Angebote sofort, gemerkte behalten ihren Preis. Mindestens 50 % des Preises. | 5 | 10 |
+| Goldkrone auf Raten | Uncommon | +12 Honorar. -1 Härte. | 6 | 20 |
+| Altgold-Ankauf | Uncommon | Waffenverkauf und Zerlegen von Truhen und Kapseln bringen 35 % mehr Münzen. | 1 | 18 |
+| Zahngold-Hypothek | Rare | +30 Honorar. -8 % Schaden. | 4 | 32 |
+| Vorsorgeplan | Rare | Honorar wächst jede Welle zusätzlich um 6. | 1 | 30 |
+| Glanzprämie | Rare | Kill durch Krit: 20 % Chance je Exemplar auf eine Münze (als Drop). Nicht bei Bossen. | 3 | 28 |
+
+Beispiel: Zahnspardose und Goldkrone auf Raten, im Shop nach Welle 3 gekauft (zusammen 45 Münzen), zahlen nach Welle 4 17 Münzen, danach 18, 19, 20 … und nach Welle 19 44 Münzen, insgesamt 459 Münzen. Icons: [Atlas](../assets/items/item_icons_harvest.png), [Prompt](../assets/items/item_icons_harvest.prompt.md).
 
 ## Mythics
 

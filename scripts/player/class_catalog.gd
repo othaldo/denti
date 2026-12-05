@@ -26,4 +26,6 @@ static func valid_state(state: Dictionary) -> bool:
 	for key in state.raw_stats:
 		var value: Variant = state.raw_stats[key]
 		if StringName(str(key)) not in PlayerStatKeys.ALL or not (value is int or value is float) or not is_finite(float(value)): return false
-	return state.raw_stats.size() == PlayerStatKeys.ALL.size()
+	for key in PlayerStatKeys.ALL:
+		if not state.raw_stats.has(str(key)) and key not in PlayerStatKeys.ADDED_LATER: return false
+	return true

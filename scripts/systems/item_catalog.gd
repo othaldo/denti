@@ -127,6 +127,13 @@ const ALL: Array[ShopOfferData] = [
 	preload("res://data/items/plaster.tres"),
 	preload("res://data/items/tally_tooth.tres"),
 	preload("res://data/items/boss_slayer.tres"),
+	preload("res://data/items/harvest_1.tres"),
+	preload("res://data/items/harvest_2.tres"),
+	preload("res://data/items/harvest_3.tres"),
+	preload("res://data/items/harvest_plan.tres"),
+	preload("res://data/items/discount_stamps.tres"),
+	preload("res://data/items/old_gold.tres"),
+	preload("res://data/items/crit_bounty.tres"),
 ]
 
 

@@ -26,6 +26,11 @@ const MOVING_DODGE := -0.05
 const LOW_HEALTH_FRACTION := 0.5
 const KILL_STACK_EVERY := 25
 const KILL_STACK_CAP := 15.0
+## Zahnernte (Brotato Harvesting, gold only): paid at wave end, then the
+## total grows by this share (rounded up) until the final regular wave.
+const HARVEST_GROWTH := 0.05
+## Rabattmarken: shop prices never drop below this share.
+const MIN_PRICE_FACTOR := 0.5
 
 @onready var player: Player = get_node("../Player")
 @onready var relics: RelicInventory = get_node("../Relics")
@@ -211,8 +216,34 @@ func capsule_coins() -> int:
 	return roundi(power(&"capsule_coins"))
 
 
+## Altgold-Ankauf: scrapping chests and capsules pays more.
 func scrap_value(base_coins: int) -> int:
-	return maxi(base_coins, 1)
+	return maxi(roundi(float(base_coins) * resale_factor()), 1)
+
+
+func resale_factor() -> float:
+	return 1.0 + maxf(power(&"resale_bonus"), 0.0)
+
+
+## Rabattmarken: factor for newly rolled shop prices.
+func shop_price_factor() -> float:
+	return maxf(1.0 - power(&"shop_discount"), MIN_PRICE_FACTOR)
+
+
+## Honorar paid at the end of the next wave (the stat, never negative).
+func harvest() -> int:
+	return maxi(roundi(player.stats.harvest), 0)
+
+
+## Pays the Honorar once per wave and grows the stat for later waves.
+func collect_harvest(wave_number: int) -> int:
+	var amount := harvest()
+	if wave_number < WaveController.MAX_WAVES:
+		var growth := ceili(float(amount) * HARVEST_GROWTH) + roundi(power(&"harvest_growth"))
+		if growth != 0: player.stats.apply_upgrade(&"harvest", float(growth))
+	if amount > 0:
+		_announce("Honorar +%d" % amount, player.global_position, Color(1.0, 0.83, 0.30))
+	return amount
 
 
 func projectile_return_factor() -> float:
@@ -404,6 +435,9 @@ func armor_damage_bonus() -> float:
 
 func on_weapon_hit(enemy: Enemy, amount: float, weapon: WeaponData, critical: bool) -> void:
 	player.loadout.evolution_hit(enemy, amount, weapon, critical)
+	# Glanzprämie: the killing blow was a crit (bosses excluded).
+	if critical and enemy.health <= 0.0 and not enemy.data.is_boss and power(&"crit_coin") > 0.0 and randf() < minf(power(&"crit_coin"), 1.0):
+		player.bonus_loot.emit(enemy.global_position, &"coin", 1)
 	# Copies scale damage, not proc frequency. Secondary damage has no weapon,
 	# so it cannot recursively trigger these on-hit effects.
 	if enemy.health > 0.0 and weapon.enamel_exposure > 0.0:
@@ -550,6 +584,7 @@ func _rebuild_powers() -> void:
 	effect_context.refresh_powers()
 	cached_pickup_range = Loot.MAGNET_DISTANCE + power(&"magnet")
 	if is_instance_valid(player) and is_instance_valid(player.stats): player.stats.extra_dash_charges = roundi(power(&"dash_charge"))
+	if is_instance_valid(player) and is_instance_valid(player.loadout): player.loadout.refund_bonus = maxf(power(&"resale_bonus"), 0.0)
 
 
 func power(effect_kind: StringName) -> float:

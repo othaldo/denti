@@ -201,7 +201,7 @@ Empfehlung für neue Klassen-Runs:
   Klassentalent. Es gibt keine zweite kostenlose Talentbelohnung zusätzlich
   zum bisherigen vollständigen Statbonus.
 - Allgemeine Knoten bieten die vorhandenen Attribute: etwa Schmelz, Härte,
-  Nahschaden, Putzeifer, Speichel oder Wurzelkraft. Nutzlose reine Fernkampfwerte
+  Nahschaden, Putzeifer, Speichel, Wurzelkraft oder Honorar. Nutzlose reine Fernkampfwerte
   werden beim Assassinen nicht als sinnvolle Investition angeboten.
 - Klassentalente verändern vor allem Mechaniken. Kleine numerische Knoten
   können verbinden, sollten aber nicht den Großteil des Baums ausmachen.

@@ -450,6 +450,8 @@ func _fill_page(entry: Dictionary, current: bool) -> void:
 		rows.append(["Eigenschaden", str(int(entry.self_paid)), BonusBooklet.PEN, DentiUIIcons.stat(3)])
 	if int(entry.get("healed", 0)) > 0:
 		rows.append(["Geheilt", "+%d" % int(entry.healed), BonusBooklet.PEN_GREEN, DentiUIIcons.stat(5)])
+	if int(entry.get("fee", 0)) > 0:
+		rows.append([DentiAttributes.name_for(DentiAttributes.Type.HARVEST), "+%d" % int(entry.fee), PAPER_GOLD, DentiUIIcons.stat(DentiAttributes.ICONS[DentiAttributes.Type.HARVEST])])
 	if float(entry.get("boss_seconds", 0.0)) > 0.0:
 		rows.append(["Bosszeit", "%d s" % roundi(float(entry.boss_seconds)), PAPER_GOLD, DentiUIIcons.hud(5)])
 	for row in rows:
@@ -528,6 +530,8 @@ static func summary_report(summary: Dictionary, boss_wave: bool) -> Dictionary:
 		result["enemy_taken"] = roundi(maxf(taken - self_paid, 0.0))
 	if roundi(float(summary.get("healing", 0.0))) > 0:
 		result["healed"] = roundi(float(summary.healing))
+	var fee := int((summary.get("gold_sources", {}) as Dictionary).get("harvest", 0))
+	if fee > 0: result["fee"] = fee
 	var weapon_damage: Dictionary = summary.get("weapon_damage", {})
 	var total := float(summary.get("damage_dealt", 0.0))
 	var best := ""

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopOfferData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/shop_offer_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"harvest_plan"
+icon_index = 158
+display_name = "Vorsorgeplan"
+description = "Honorar wächst jede Welle zusätzlich um 6."
+rarity_tier = 3
+price = 30
+effect_kind = &"harvest_growth"
+effect_value = 6.0
+max_stacks = 1
+tags = Array[StringName]([&"economy"])
