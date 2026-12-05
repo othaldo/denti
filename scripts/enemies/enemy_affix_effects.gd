@@ -1,6 +1,9 @@
 class_name EnemyAffixEffects
 extends RefCounted
 
+static var _marker_ids := PackedStringArray()
+static var _marker_colors := PackedColorArray()
+
 const TICK_INTERVAL := 0.5
 var remaining := TICK_INTERVAL
 # Fixed future installments per type: repeated hits add their own budget rather
@@ -140,15 +143,20 @@ func restore(saved: Dictionary) -> void:
 ## Same marks as draw_markers(), collected into a shared batch at `at`.
 func collect_markers(batch: CanvasShapeBatch, enemy: Enemy, at: Vector2, tint: Color) -> void:
 	var radius := enemy.data.radius
+	if _marker_ids.is_empty():
+		# Affix ids as the strings `pending` uses, in WeaponAffixes.ALL order.
+		for definition in WeaponAffixes.ALL:
+			_marker_ids.append(str(definition.id))
+			_marker_colors.append(definition.color)
 	if not depot.ticks.is_empty():
 		batch.arc(at, radius + 3, -PI * 0.85, -PI * 0.15, 11, WeaponAffixes.by_id(&"poison").color * tint, 2.5)
 	if depot.nerve_time > 0:
 		batch.line(at + Vector2(-5, radius + 3), at + Vector2(5, radius + 3), Color(0.7, 0.35, 1) * tint, 2.5)
 	if not pending.is_empty():
 		var active_offset := 0
-		for definition in WeaponAffixes.ALL:
-			if pending.has(str(definition.id)):
-				batch.disc(at + Vector2(-8 + active_offset * 8, -radius - 7), 3.0, definition.color * tint)
+		for index in _marker_ids.size():
+			if pending.has(_marker_ids[index]):
+				batch.disc(at + Vector2(-8 + active_offset * 8, -radius - 7), 3.0, _marker_colors[index] * tint)
 				active_offset += 1
 	if holy_time > 0 and holy_marks > 0:
 		for index in holy_marks:

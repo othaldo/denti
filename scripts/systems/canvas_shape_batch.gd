@@ -12,6 +12,7 @@ var lines: Dictionary = {}
 ## Pre-rendered ring texture -> [Array[Rect2], Array[Color]] (large static rings).
 var sprites: Dictionary = {}
 static var _rings: Dictionary = {}
+static var _arcs: Dictionary = {}
 
 func clear() -> void:
 	rects.clear()
@@ -39,16 +40,30 @@ func line(from: Vector2, to: Vector2, color: Color, width: float) -> void:
 func arc(center: Vector2, radius: Variant, start: float, end: float, segments: int, color: Color, width: float) -> void:
 	var size: Vector2 = radius if radius is Vector2 else Vector2.ONE * float(radius)
 	var layer := _layer(width)
-	var points: PackedVector2Array = layer[0]
+	# Same points as stepping the angle per segment, but the unit arc is built
+	# once per shape and placed with one native transform of the whole array.
+	var unit := _unit_arc(start, end, segments)
+	layer[0].append_array(Transform2D(Vector2(size.x, 0.0), Vector2(0.0, size.y), center) * unit)
 	var colors: PackedColorArray = layer[1]
-	var previous := center + Vector2(cos(start) * size.x, sin(start) * size.y)
+	var from := colors.size()
+	colors.resize(from + segments)
+	for index in range(from, from + segments): colors[index] = color
+
+## Segment end points (pairs) of an arc on the unit circle, cached per shape.
+static func _unit_arc(start: float, end: float, segments: int) -> PackedVector2Array:
+	var key := Vector3(start, end, segments)
+	var cached: Variant = _arcs.get(key)
+	if cached != null: return cached
+	var points := PackedVector2Array()
+	var previous := Vector2(cos(start), sin(start))
 	for step in range(1, segments + 1):
 		var angle := lerpf(start, end, float(step) / segments)
-		var next := center + Vector2(cos(angle) * size.x, sin(angle) * size.y)
+		var next := Vector2(cos(angle), sin(angle))
 		points.append(previous)
 		points.append(next)
-		colors.append(color)
 		previous = next
+	_arcs[key] = points
+	return points
 
 ## Closed outline (full circle or ellipse).
 func ring(center: Vector2, radius: Variant, segments: int, color: Color, width: float) -> void:

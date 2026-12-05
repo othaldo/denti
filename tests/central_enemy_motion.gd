@@ -38,6 +38,18 @@ func _inputs(game: Node2D, tick: int) -> void:
 		index.get_child(1).affix_effects.apply(&"poison", 3.0)
 		index.get_child(2).apply_haste(0.3, 0.3)
 		index.get_child(3).apply_enamel_exposure(0.1, 0.7)
+	if tick in [40, 140, 200]:
+		# Element ticks on many ordinary enemies stay on the central path:
+		# fire/poison damage, depot ticks with nerve slow, holy marks, a stun.
+		for number in index.get_child_count():
+			var enemy: Enemy = index.get_child(number)
+			if number % 5 == 1: enemy.affix_effects.apply(&"fire", 1.5 + number * 0.1)
+			if number % 5 == 2: enemy.affix_effects.apply(&"poison", 2.0)
+			if number % 5 == 3:
+				enemy.affix_effects.depot.open(6.0, 200.0)
+				enemy.affix_effects.depot.nerve_time = 0.3 + number * 0.01
+			if number % 5 == 4: enemy.affix_effects.depot.nerve_time = 0.05
+			if number % 7 == 0: enemy.special_timer = 0.0
 	if tick == 65:
 		var enemy: Enemy = index.get_child(0)
 		WeaponAttackShapes.hit(enemy, WeaponCatalog.by_id(&"water_jet"), 4, 1, false, game.items, Vector2.RIGHT)
