@@ -3,7 +3,9 @@ extends RefCounted
 
 
 static func draw(enemy: Enemy) -> void:
-	if enemy.data != null and enemy.health > 0.0:
+	# Registered enemies get their status markers from the spatial index batch.
+	var own_markers := not enemy.markers_batched
+	if own_markers and enemy.data != null and enemy.health > 0.0:
 		for index in enemy.inflicted_statuses.size():
 			var kind := int(enemy.inflicted_statuses[index]["kind"])
 			var at := Vector2((index - (enemy.inflicted_statuses.size() - 1) * 0.5) * 15.0, -enemy.data.radius - 7.0)
@@ -66,6 +68,22 @@ static func draw(enemy: Enemy) -> void:
 		enemy.draw_attack_visuals(enemy)
 	if enemy.pulse_flash_time > 0.0 and enemy.active_special_attack != EnemyData.SpecialAttack.DASH:
 		WarningEffects.circle(enemy, Vector2.ZERO, enemy.data.attack_radius, 1, Color(1.0, 0.72, 0.27, enemy.pulse_flash_time / Enemy.PULSE_FLASH_DURATION), Transform2D.IDENTITY, WarningEffects.BATCH.Phase.ACTIVE)
+	if own_markers: _draw_status_rings(enemy)
+	if enemy.data.is_elite:
+		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 12.0, 0.0, TAU, 40, Color(1.0, 0.73, 0.24, 0.95), 4.0)
+	if enemy.data.aura_radius > 0.0:
+		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.aura_radius, 0.0, TAU, 48, Color(1.0, 0.46, 0.73, 0.45), 2.0)
+	if enemy.is_enraged and not enemy.overtime_active:
+		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 12.0, 0.0, TAU, 40, Color(1.0, 0.26, 0.23, 0.85), 4.0)
+	if enemy.spatial_index == null:
+		enemy.draw_circle(Vector2(0.0, enemy.data.radius * 0.7), enemy.data.radius * 0.7, Color(0.17, 0.13, 0.17, 0.17))
+	if enemy.data.is_boss:
+		enemy.draw_rect(Rect2(Vector2(-enemy.data.radius, enemy.data.radius + 11.0), Vector2(enemy.data.radius * 2.0, 8.0)), Color(0.18, 0.13, 0.2))
+		enemy.draw_rect(Rect2(Vector2(-enemy.data.radius + 1.0, enemy.data.radius + 12.0), Vector2((enemy.data.radius * 2.0 - 2.0) * enemy.health / enemy.max_health, 6.0)), Color(0.92, 0.49, 0.25))
+
+
+## Status rings drawn by an enemy itself (not registered in a spatial index).
+static func _draw_status_rings(enemy: Enemy) -> void:
 	enemy.affix_effects.draw_markers(enemy)
 	if enemy.bleed_stacks > 0:
 		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 4.0, 0.0, TAU, 24, Color(0.78, 0.25, 0.48, 0.85), 2.5 + enemy.bleed_stacks)
@@ -83,17 +101,40 @@ static func draw(enemy: Enemy) -> void:
 			CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 10.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.3, 0.9), 3.0)
 	if enemy.haste_time > 0.0:
 		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 8.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.73, 0.9), 3.0)
-	if enemy.data.is_elite:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 12.0, 0.0, TAU, 40, Color(1.0, 0.73, 0.24, 0.95), 4.0)
-	if enemy.data.aura_radius > 0.0:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.aura_radius, 0.0, TAU, 48, Color(1.0, 0.46, 0.73, 0.45), 2.0)
-	if enemy.is_enraged and not enemy.overtime_active:
-		CombatDrawCache.arc(enemy, Vector2.ZERO, enemy.data.radius + 12.0, 0.0, TAU, 40, Color(1.0, 0.26, 0.23, 0.85), 4.0)
-	if enemy.spatial_index == null:
-		enemy.draw_circle(Vector2(0.0, enemy.data.radius * 0.7), enemy.data.radius * 0.7, Color(0.17, 0.13, 0.17, 0.17))
-	if enemy.data.is_boss:
-		enemy.draw_rect(Rect2(Vector2(-enemy.data.radius, enemy.data.radius + 11.0), Vector2(enemy.data.radius * 2.0, 8.0)), Color(0.18, 0.13, 0.2))
-		enemy.draw_rect(Rect2(Vector2(-enemy.data.radius + 1.0, enemy.data.radius + 12.0), Vector2((enemy.data.radius * 2.0 - 2.0) * enemy.health / enemy.max_health, 6.0)), Color(0.92, 0.49, 0.25))
+
+
+## The status markers of one enemy, collected into the spatial index's shared
+## batch (same shapes and colors as draw(); tinted like the enemy's sprite).
+static func collect_markers(enemy: Enemy, batch: CanvasShapeBatch) -> void:
+	if enemy.data == null: return
+	var at := enemy.position
+	var tint := enemy.modulate * enemy.self_modulate
+	var radius := enemy.data.radius
+	if enemy.health > 0.0:
+		for index in enemy.inflicted_statuses.size():
+			var kind := int(enemy.inflicted_statuses[index]["kind"])
+			var dot := at + Vector2((index - (enemy.inflicted_statuses.size() - 1) * 0.5) * 15.0, -radius - 7.0)
+			batch.disc(dot, 5.0, DentiStatus.COLORS[kind] * tint)
+			if kind == DentiStatus.Type.BLEED:
+				batch.line(dot + Vector2(-2, 2), dot + Vector2(2, -2), Color.WHITE * tint, 2.0)
+			else:
+				batch.disc(dot, 2.0, Color(0.13, 0.35, 0.13) * tint)
+	if enemy.dying: return
+	enemy.affix_effects.collect_markers(batch, enemy, at, tint)
+	if enemy.bleed_stacks > 0:
+		batch.ring(at, radius + 4.0, 23, Color(0.78, 0.25, 0.48, 0.85) * tint, 2.5 + enemy.bleed_stacks)
+	if enemy.wet_time > 0.0:
+		batch.ring(at, radius + 8.0, 23, Color(0.36, 0.86, 1.0, 0.88) * tint, 3.0)
+	if enemy.exposure_time > 0.0:
+		batch.ring(at, radius + 6.0, 23, Color(0.65, 1.0, 0.70, 0.8) * tint, 2.0)
+	if enemy.stun_time > 0.0:
+		var crown := at + Vector2(0.0, -radius - 10.0)
+		for dot in 3:
+			batch.ring(crown + Vector2(10.0 * float(dot - 1), 0.0), 3.0, 7, Color(1.0, 0.85, 0.35, 0.95) * tint, 3.0)
+	elif enemy.stagger_time > 0.0:
+		batch.ring(at, radius + 10.0, 39, Color(1.0, 0.8, 0.3, 0.9) * tint, 3.0)
+	if enemy.haste_time > 0.0:
+		batch.ring(at, radius + 8.0, 23, Color(1.0, 0.46, 0.73, 0.9) * tint, 3.0)
 
 
 static func warning_rays(enemy: Enemy, mode: int, count: int) -> Array[Vector2]:

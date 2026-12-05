@@ -62,6 +62,10 @@ Die Differenz zwischen `debug druid` und `debug druid garden` zeigt, was der Gar
 
 Der Garten wird seit Dezember 2026 in Schichten gezeichnet: Aura-Füllungen und Pflanz-Erde als gemeinsame Scheibentextur, alle Aura-Ringe und Erdränder als ein `draw_multiline_colors`, die Kraut-Sprites nach Textur gruppiert, Samen und Funken obenauf. Vorher wechselten Kreise, Bögen, Transformationen und Sprites pro Kraut und brachen das Batching. Natives Rendering (Software-OpenGL, 1280×720, 83 Kräuter): **+300 → +3 Zeichenaufrufe** und **+21.000 → +3.500 Primitive** für den Garten. Bei vielen Kräutern muss die Webfassung damit deutlich weniger WebGL-Aufrufe absetzen.
 
+**Statusmarker der Gegner** (Statuspunkte, Gift-/Nerven-/Affixmarken, Blutungs-, Nässe-, Betäubungs- und Eilringe) zeichnet seit Dezember 2026 der Gegner-Index gesammelt unter allen Sprites (`CanvasShapeBatch`: eine Scheibentextur, ein `draw_multiline_colors` je Linienbreite). Vorher zeichnete jeder markierte Gegner seine Marken selbst; Marke und Sprite wechselten sich ab und kosteten pro Gegner zwei bis drei Zeichenaufrufe. Natives Rendering (Software-OpenGL, 1280×720): `debug druid` **472 → 197**, `debug map` **184 → 151** Zeichenaufrufe. Seltene Einzelanzeigen (Boss, Elite, Schatzträger, Sterben) zeichnen Gegner weiterhin selbst.
+
+Die Gartenlogik des Kräuterzahns zählt Timer inline herunter und ruft Kontakt- und Schusslogik nur bei fälligem Timer auf; Nelken numben jeden Gegner pro Tick einmal (Gift weiterhin je Nelke). Gemessen in `debug druid` mit Trefferitems: etwa 1,5–2,1 → 1,1 ms pro Physikschritt (nativ).
+
 ## Weitere Presets
 
 Die [Optimierung häufiger Kampfpfade](COMBAT_HOT_PATHS.md) reduziert Statusbewegung, Textaufbereitung und Warn-Grafikabfragen. Die bisherigen Testcodes und Messcallbacks bleiben gleich.
