@@ -98,6 +98,22 @@ var plant_art: Texture2D
 ## Staff uid -> remaining planting animation (HerbPlanting.CAST_SECONDS).
 var casts: Dictionary = {}
 var harvest_tick := 0.0
+# Garden drawing (see _prepare_garden).
+const BED_MARGIN := 1.0
+const BED_REFRESH := 0.5
+var bed_generation := 0
+var bed_count := 0
+var bed_age := 0.0
+var bed_key: Array = []
+var bed_auras := CanvasShapeBatch.new()
+var bed_sprites: Array[Array] = []
+var live_auras := CanvasShapeBatch.new()
+var live_soil := CanvasShapeBatch.new()
+var live_sparks := CanvasShapeBatch.new()
+var live_sprites: Array[Array] = []
+var bed_auras_layer: Node2D
+var ground_layer: Node2D
+var bed_plants_layer: Node2D
 
 func class_id() -> StringName:
 	return &"herb_druid"
@@ -121,6 +137,7 @@ func reset_wave() -> void:
 	snared.clear()
 	snared_once.clear()
 	casts.clear()
+	_prepare_garden(0.0)
 
 static func for_player(denti: Player) -> HerbSkills:
 	return denti.skill_module(&"herb_druid") as HerbSkills if denti != null else null
@@ -332,6 +349,7 @@ func advance(delta: float) -> void:
 				player.stats.grant_shield(1)
 		_healing_feedback(healed + healed_by_totem, totem if healed_by_totem > 0.0 else Vector2.INF, delta)
 	super.advance(delta)
+	_prepare_garden(delta)
 
 
 func _healing_feedback(amount: float, source: Vector2, delta: float) -> void:
@@ -544,49 +562,124 @@ func _hold_snared(delta: float) -> void:
 
 ## Drawn in layers so every layer batches: aura fills, aura outlines, soil
 ## of new herbs, herb sprites by texture, then seeds and sparkles on top.
+## Settled herbs (grown, not fading soon) sit in "bed" layers that redraw only
+## when that set changes; growing, fading and new herbs redraw every frame.
+## Order: bed auras, live auras, soil, bed herbs, live herbs, sparks, effects.
 func _draw() -> void:
-	if not active(): return
-	var radius := totem_radius()
-	var weapons := staffs()
+	for sprite in live_sprites: _draw_plant(self, sprite[0], sprite[1], sprite[2], sprite[3], sprite[4])
+	live_sparks.draw_discs(self)
+	if heal_pulse_left > 0.0: _draw_heal_pulse()
+	draw_effects()
+
+## Canvas layer below the module that paints through a callable.
+class GardenLayer extends Node2D:
+	var paint: Callable
+	func _init(painter: Callable) -> void:
+		paint = painter
+		show_behind_parent = true
+	func _draw() -> void:
+		paint.call(self)
+
+func _garden_layers() -> void:
+	if bed_auras_layer != null: return
+	bed_auras_layer = GardenLayer.new(func(canvas: CanvasItem) -> void: bed_auras.draw(canvas))
+	ground_layer = GardenLayer.new(func(canvas: CanvasItem) -> void:
+		live_auras.draw(canvas)
+		live_soil.draw(canvas))
+	bed_plants_layer = GardenLayer.new(func(canvas: CanvasItem) -> void:
+		for sprite in bed_sprites: _draw_plant(canvas, sprite[0], sprite[1], sprite[2], sprite[3], sprite[4]))
+	for layer in [bed_auras_layer, ground_layer, bed_plants_layer]: add_child(layer)
+
+## Herbs that can join the bed: grown and far enough from fading.
+func _settled(entry: Dictionary) -> bool:
+	return grown(entry) and float(entry.life) >= 1.0 + BED_MARGIN
+
+## Rebuilds what the garden layers draw; called once per frame and after
+## changes outside the frame (wave reset, restore). Same picture as drawing
+## every herb every frame, but the bed only rebuilds when it must.
+func _prepare_garden(delta: float) -> void:
+	_garden_layers()
+	live_auras.clear()
+	live_soil.clear()
+	live_sparks.clear()
+	live_sprites.clear()
+	var radius := totem_radius() if active() else 0.0
+	var weapons := staffs() if active() else ([] as Array[WeaponInstance])
 	var elements: Dictionary[String, StringName] = {}
 	for weapon in weapons:
 		elements[weapon.instance_uid] = WeaponElementVisuals.element(weapon.data, weapon.affixes)
 	# Match staff_of(): a plant whose staff was sold follows the first one.
 	var inherited_element: StringName = elements[weapons[0].instance_uid] if not weapons.is_empty() else &""
-	var auras := CanvasShapeBatch.new()
-	var soil := CanvasShapeBatch.new()
-	var sparks := CanvasShapeBatch.new()
-	var elemental: Array[Array] = []
-	var neutral: Array[Array] = []
-	for entry in plants:
-		var element: StringName = elements.get(str(entry.get("staff", "")), inherited_element)
-		var at := to_local(entry.at)
-		var growth := 1.0 - float(entry.grow) / GROW_SECONDS
-		var fade := clampf(float(entry.life), 0.0, 1.0)
-		if entry.kind == Kind.TOTEM and grown(entry):
-			auras.disc(at, radius, Color(CHAMOMILE, 0.07 * fade))
-			auras.ring(at, radius, 48, Color(CHAMOMILE, 0.45 * fade), 2.0)
-		elif entry.kind == Kind.CLOVE and grown(entry):
-			auras.ring(at, CLOVE_RADIUS, 40, Color(CLOVE.lightened(0.3), 0.45 * fade), 2.0)
-		# Planting: the seed arcs from the staff head, then the soil bursts open.
-		if not grown(entry):
-			var glow := _element_color(element)
-			var elapsed := GROW_SECONDS - float(entry.grow)
-			var tip: Vector2 = entry.get("tip", Vector2.INF)
-			if tip.is_finite(): HerbPlanting.draw_seed(sparks, to_local(tip), at + Vector2(0, -6), elapsed / HerbPlanting.SEED_SECONDS, glow)
-			HerbPlanting.draw_sprout(soil, sparks, at, (elapsed - HerbPlanting.SEED_SECONDS * 0.5) / (GROW_SECONDS - HerbPlanting.SEED_SECONDS * 0.5), glow, int(entry.get("seed", 0)))
-		# The sprout appears once the seed has landed.
-		var in_flight: bool = Vector2(entry.get("tip", Vector2.INF)).is_finite() and GROW_SECONDS - float(entry.grow) < HerbPlanting.SEED_SECONDS * 0.8
-		if in_flight: continue
-		var sprite := [at, int(entry.kind), growth, fade, element]
-		if HerbElementArt.plant_region(element, int(entry.kind)).has_area(): elemental.append(sprite)
-		else: neutral.append(sprite)
-	auras.draw(self)
-	soil.draw(self)
-	for sprite in elemental + neutral: _draw_plant(sprite[0], sprite[1], sprite[2], sprite[3], sprite[4])
-	sparks.draw_discs(self)
-	if heal_pulse_left > 0.0: _draw_heal_pulse()
-	draw_effects()
+	var garden: Array[Dictionary] = plants if active() else ([] as Array[Dictionary])
+	# The bed stays valid while all its herbs live, none fades and the look
+	# (aura radius, staff elements) is unchanged. New settled herbs wait in the
+	# live layer for at most BED_REFRESH seconds before the bed takes them in.
+	var key := [radius, elements, inherited_element]
+	bed_age += delta
+	var present := 0
+	var waiting := false
+	var broken := false
+	var live_neutral: Array[Array] = []
+	for entry in garden:
+		if entry.get("bed", -1) == bed_generation:
+			present += 1
+			if float(entry.life) < 1.0: broken = true
+			continue
+		if not waiting and _settled(entry): waiting = true
+		_collect_herb(entry, elements.get(str(entry.get("staff", "")), inherited_element), radius, live_auras, live_soil, live_sparks, live_sprites, live_neutral)
+	if broken or present != bed_count or key != bed_key or (waiting and bed_age >= BED_REFRESH):
+		bed_generation += 1
+		bed_count = 0
+		bed_age = 0.0
+		bed_key = key
+		bed_auras.clear()
+		bed_sprites.clear()
+		var neutral: Array[Array] = []
+		var unused := CanvasShapeBatch.new()
+		for entry in garden:
+			if not _settled(entry): continue
+			entry.bed = bed_generation
+			bed_count += 1
+			_collect_herb(entry, elements.get(str(entry.get("staff", "")), inherited_element), radius, bed_auras, unused, unused, bed_sprites, neutral)
+		bed_sprites.append_array(neutral)
+		bed_auras_layer.queue_redraw()
+		bed_plants_layer.queue_redraw()
+		# Collect the live herbs again without the ones the bed just took in.
+		live_auras.clear()
+		live_soil.clear()
+		live_sparks.clear()
+		live_sprites.clear()
+		live_neutral.clear()
+		for entry in garden:
+			if entry.get("bed", -1) == bed_generation: continue
+			_collect_herb(entry, elements.get(str(entry.get("staff", "")), inherited_element), radius, live_auras, live_soil, live_sparks, live_sprites, live_neutral)
+	live_sprites.append_array(live_neutral)
+	ground_layer.queue_redraw()
+	queue_redraw()
+
+func _collect_herb(entry: Dictionary, element: StringName, radius: float, auras: CanvasShapeBatch, soil: CanvasShapeBatch,
+		sparks: CanvasShapeBatch, elemental: Array[Array], neutral: Array[Array]) -> void:
+	var at := to_local(entry.at)
+	var growth := 1.0 - float(entry.grow) / GROW_SECONDS
+	var fade := clampf(float(entry.life), 0.0, 1.0)
+	if entry.kind == Kind.TOTEM and grown(entry):
+		auras.disc(at, radius, Color(CHAMOMILE, 0.07 * fade))
+		auras.ring_sprite(at, radius, Color(CHAMOMILE, 0.45 * fade), 2.0)
+	elif entry.kind == Kind.CLOVE and grown(entry):
+		auras.ring_sprite(at, CLOVE_RADIUS, Color(CLOVE.lightened(0.3), 0.45 * fade), 2.0)
+	# Planting: the seed arcs from the staff head, then the soil bursts open.
+	if not grown(entry):
+		var glow := _element_color(element)
+		var elapsed := GROW_SECONDS - float(entry.grow)
+		var tip: Vector2 = entry.get("tip", Vector2.INF)
+		if tip.is_finite(): HerbPlanting.draw_seed(sparks, to_local(tip), at + Vector2(0, -6), elapsed / HerbPlanting.SEED_SECONDS, glow)
+		HerbPlanting.draw_sprout(soil, sparks, at, (elapsed - HerbPlanting.SEED_SECONDS * 0.5) / (GROW_SECONDS - HerbPlanting.SEED_SECONDS * 0.5), glow, int(entry.get("seed", 0)))
+	# The sprout appears once the seed has landed.
+	var in_flight: bool = Vector2(entry.get("tip", Vector2.INF)).is_finite() and GROW_SECONDS - float(entry.grow) < HerbPlanting.SEED_SECONDS * 0.8
+	if in_flight: return
+	var sprite := [at, int(entry.kind), growth, fade, element]
+	if HerbElementArt.plant_region(element, int(entry.kind)).has_area(): elemental.append(sprite)
+	else: neutral.append(sprite)
 
 func _draw_heal_pulse() -> void:
 	var age := 1.0 - heal_pulse_left / HEAL_PULSE_SECONDS
@@ -622,42 +715,42 @@ func element_color(weapon: WeaponInstance = null) -> Color:
 func _element_color(element: StringName) -> Color:
 	return WeaponSkins.STAFF_WATER_COLOR if element == &"wet" else WeaponElementVisuals.color(element, Color.TRANSPARENT)
 
-func _draw_plant(at: Vector2, kind: int, growth: float, fade: float, element: StringName) -> void:
+func _draw_plant(canvas: CanvasItem, at: Vector2, kind: int, growth: float, fade: float, element: StringName) -> void:
 	var painted_size := (44.0 if kind == Kind.SHRUB else 36.0) * DRAW_SCALE
 	var elemental_cell := HerbElementArt.plant_region(element, kind)
 	if elemental_cell.has_area():
 		var size := Vector2.ONE * painted_size * lerpf(0.36, 1.0, growth)
-		draw_texture_rect_region(HerbElementArt.PLANTS, Rect2(at - Vector2(size.x * 0.5, size.y * 0.85), size), elemental_cell, Color(1, 1, 1, fade))
+		canvas.draw_texture_rect_region(HerbElementArt.PLANTS, Rect2(at - Vector2(size.x * 0.5, size.y * 0.85), size), elemental_cell, Color(1, 1, 1, fade))
 		return
 	if plant_art != null:
 		var cell := Vector2(plant_art.get_size()) / Vector2(4, 2)
 		var row := 0 if growth >= 1.0 else 1
 		var size := Vector2.ONE * painted_size * lerpf(0.6, 1.0, growth)
-		draw_texture_rect_region(plant_art, Rect2(at - Vector2(size.x * 0.5, size.y * 0.85), size), Rect2(Vector2(kind, row) * cell, cell), Color(1, 1, 1, fade))
+		canvas.draw_texture_rect_region(plant_art, Rect2(at - Vector2(size.x * 0.5, size.y * 0.85), size), Rect2(Vector2(kind, row) * cell, cell), Color(1, 1, 1, fade))
 		return
 	# Procedural stand-in until the painted sheet exists.
 	var growth_scale := lerpf(0.4, 1.0, growth) * DRAW_SCALE
 	var color: Color = [SAGE, SAGE.darkened(0.15), CHAMOMILE, CLOVE][kind]
-	draw_line(at, at + Vector2(0, -16) * growth_scale, Color(STEM, fade), 4.0, true)
+	canvas.draw_line(at, at + Vector2(0, -16) * growth_scale, Color(STEM, fade), 4.0, true)
 	match kind:
 		Kind.SAGE:
-			draw_circle(at + Vector2(-5, -12) * growth_scale, 5.0 * growth_scale, Color(color, fade))
-			draw_circle(at + Vector2(5, -14) * growth_scale, 5.0 * growth_scale, Color(color, fade))
-			draw_circle(at + Vector2(0, -20) * growth_scale, 4.0 * growth_scale, Color(color.lightened(0.2), fade))
+			canvas.draw_circle(at + Vector2(-5, -12) * growth_scale, 5.0 * growth_scale, Color(color, fade))
+			canvas.draw_circle(at + Vector2(5, -14) * growth_scale, 5.0 * growth_scale, Color(color, fade))
+			canvas.draw_circle(at + Vector2(0, -20) * growth_scale, 4.0 * growth_scale, Color(color.lightened(0.2), fade))
 		Kind.SHRUB:
-			draw_circle(at + Vector2(0, -16) * growth_scale, 13.0 * growth_scale, Color(color, fade))
-			draw_circle(at + Vector2(-7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
-			draw_circle(at + Vector2(7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
+			canvas.draw_circle(at + Vector2(0, -16) * growth_scale, 13.0 * growth_scale, Color(color, fade))
+			canvas.draw_circle(at + Vector2(-7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
+			canvas.draw_circle(at + Vector2(7, -22) * growth_scale, 6.0 * growth_scale, Color(color.lightened(0.2), fade))
 		Kind.TOTEM:
-			draw_rect(Rect2(at + Vector2(-4, -22) * growth_scale, Vector2(8, 22) * growth_scale), Color(0.82, 0.68, 0.48, fade))
+			canvas.draw_rect(Rect2(at + Vector2(-4, -22) * growth_scale, Vector2(8, 22) * growth_scale), Color(0.82, 0.68, 0.48, fade))
 			for petal in 8:
-				draw_circle(at + (Vector2(0, -26) + Vector2.RIGHT.rotated(TAU * petal / 8.0) * 6.0) * growth_scale, 3.5 * growth_scale, Color(1, 1, 1, fade))
-			draw_circle(at + Vector2(0, -26) * growth_scale, 4.0 * growth_scale, Color(color, fade))
+				canvas.draw_circle(at + (Vector2(0, -26) + Vector2.RIGHT.rotated(TAU * petal / 8.0) * 6.0) * growth_scale, 3.5 * growth_scale, Color(1, 1, 1, fade))
+			canvas.draw_circle(at + Vector2(0, -26) * growth_scale, 4.0 * growth_scale, Color(color, fade))
 		Kind.CLOVE:
-			draw_circle(at + Vector2(0, -20) * growth_scale, 7.0 * growth_scale, Color(color, fade))
+			canvas.draw_circle(at + Vector2(0, -20) * growth_scale, 7.0 * growth_scale, Color(color, fade))
 			for point in 4:
-				draw_circle(at + (Vector2(0, -20) + Vector2.UP.rotated(TAU * point / 4.0) * 7.0) * growth_scale, 3.0 * growth_scale, Color(color.darkened(0.2), fade))
-	draw_arc(at + Vector2(0, -14) * growth_scale, 14.0 * growth_scale, 0.0, TAU, 20, Color(0.17, 0.12, 0.08, 0.5 * fade), 1.5, true)
+				canvas.draw_circle(at + (Vector2(0, -20) + Vector2.UP.rotated(TAU * point / 4.0) * 7.0) * growth_scale, 3.0 * growth_scale, Color(color.darkened(0.2), fade))
+	canvas.draw_arc(at + Vector2(0, -14) * growth_scale, 14.0 * growth_scale, 0.0, TAU, 20, Color(0.17, 0.12, 0.08, 0.5 * fade), 1.5, true)
 
 # --- Save ---------------------------------------------------------------------------
 
@@ -687,4 +780,4 @@ func restore(saved: Dictionary) -> void:
 			"life": clampf(float(entry.get("life", 0)), 0.0, lifetime(kind, source)), "health": clampf(float(entry.get("health", 1)), 0.0, plant_health(source)),
 			"shot": clampf(float(entry.get("shot", 0)), 0.0, SHRUB_INTERVAL), "contact": 0.0, "staff": staff_owner})
 		if plants.size() >= MAX_SAVED: break
-	queue_redraw()
+	_prepare_garden(0.0)
