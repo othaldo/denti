@@ -44,7 +44,9 @@ func _run() -> void:
 			for minion in retinue.live_minions():
 				if target == null or minion.imperial_vassal.profile.role == ImperialVassalData.Role.KEEPER: target = minion
 			var goal: Vector2 = target.global_position if target != null else game.player.global_position
-			var reach := 60.0 if setup[0] != "ranged_single" else 180.0
+			# Auto weapons hit the nearest enemy. From further out, the wave's own
+			# trash around Denti is nearer than the keeper and absorbs every shot.
+			var reach := 60.0 if setup[0] != "ranged_single" else 90.0
 			game.player.probe_direction = game.player.global_position.direction_to(goal) if game.player.global_position.distance_to(goal) > reach else Vector2.ZERO
 			paused = false
 			await physics_frame

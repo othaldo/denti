@@ -65,6 +65,13 @@ func _run() -> void:
 	game = load("res://scenes/game/game.tscn").instantiate()
 	root.add_child(game)
 	current_scene = game
+	await _settle()
+	check(game.choice_panel.visible and paused, "the starter choice no longer pauses the run")
+	await _key(KEY_ESCAPE)
+	check(game.game_menu.visible, "Escape did not open the pause menu on a paused choice screen")
+	game.game_menu.close_pause()
+	await _settle()
+	check(game.choice_panel.visible and paused and not game.game_menu.visible, "closing the pause menu left the paused choice screen")
 	choose_panel(game.choice_panel, 0)
 	game.wave.active = false
 	game.wave.set_process(false)

@@ -119,6 +119,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var pause_key := PauseKey.new(self)
+	add_child(pause_key)
+	move_child(pause_key, 0)
 	element_impacts.attach_burst_layer($EnemyProjectiles)
 	death_pops = EnemyDeathPops.new()
 	death_pops.name = "DeathPops"
@@ -438,6 +441,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_telemetry()
 		get_viewport().set_input_as_handled()
 		return
+
+
+## Game is paused with the tree on every post-wave screen, where its own input
+## stops; this child keeps Esc opening the pause menu there. As the first child
+## it hears the key only after every panel that uses Esc for Back.
+class PauseKey extends Node:
+	var game: Node
+
+	func _init(owner_game: Node) -> void:
+		game = owner_game
+		name = "PauseKey"
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _unhandled_input(event: InputEvent) -> void:
+		game._on_pause_key(event)
+
+
+func _on_pause_key(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not ended and not game_menu.visible:
 		get_viewport().set_input_as_handled()
 		game_menu.open_pause()

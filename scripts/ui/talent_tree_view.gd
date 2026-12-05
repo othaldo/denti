@@ -273,7 +273,21 @@ func _draw() -> void:
 		var start := cell_centre(parent) + down * (button(parent.id).size.x * 0.5 + 2)
 		var finish := cell_centre(node) - down * (button(node.id).size.x * 0.5 + 4)
 		var line := PackedVector2Array([start])
-		if not is_zero_approx((finish - start).dot(across)):
+		if node.row - parent.row > 1:
+			# Skipping a row: run down the gutter between the columns, never
+			# through the node in between (it would seem to lead to this one).
+			var gutter_column := maxi(parent.column, node.column) if parent.column != node.column else parent.column + 1
+			var origin := origins[node.branch]
+			var gutter := (origin + across * gutter_column * cell).dot(across)
+			var leave := (origin + down * (parent.row + 1) * cell).dot(down)
+			var enter := (origin + down * node.row * cell).dot(down)
+			var start_across := start.dot(across)
+			var finish_across := finish.dot(across)
+			line.append(down * leave + across * start_across)
+			line.append(down * leave + across * gutter)
+			line.append(down * enter + across * gutter)
+			line.append(down * enter + across * finish_across)
+		elif not is_zero_approx((finish - start).dot(across)):
 			var bend := cell_centre(node) - down * cell * 0.5
 			line.append(start + down * (bend - start).dot(down))
 			line.append(finish - down * (finish - bend).dot(down))
