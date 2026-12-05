@@ -23,9 +23,18 @@ var histogram_count := 0
 func _ready() -> void:
 	diagnostics = game.get_node_or_null("CombatDiagnostics") as CombatDiagnostics
 	seed(data.random_seed)
+	if not data.class_powers.is_empty():
+		game.player.class_combat.profile = game.player.stats.class_data
+		game.player.class_combat.powers = data.class_powers.duplicate()
+		game.player.stats.talent_roots = int(data.class_powers.get("extra_roots", 0))
 	var loadout: Array[Dictionary] = []
-	for id in data.weapons:
-		loadout.append({"id": str(id), "tier": data.weapon_tier})
+	for index in data.weapons.size():
+		var entry := {"id": str(data.weapons[index]), "tier": data.weapon_tier}
+		var element: StringName = data.weapon_elements[index] if index < data.weapon_elements.size() else &""
+		var weapon_data := WeaponCatalog.by_id(data.weapons[index])
+		if element != &"" and weapon_data != null:
+			entry["affixes"] = [WeaponUpgrades.next_entry({}, element, weapon_data, data.weapon_tier)]
+		loadout.append(entry)
 	game.player.loadout.restore(loadout)
 	for id in data.items:
 		var item := ShopController.by_id(id)
@@ -49,6 +58,7 @@ func _ready() -> void:
 		_spawn(data.enemies[number % data.enemies.size()], at + Vector2.RIGHT.rotated(number * TAU / data.enemy_count) * (280 + number % 5 * 40))
 	if data.boss != null:
 		_spawn(data.boss, at + Vector2(300, 0))
+	_plant_garden()
 	for number in data.loot_count:
 		game._spawn_loot(at + Vector2(-750 + number % 60 * 25, -400 + number / 60 * 40), &"xp" if number % 2 == 0 else &"coin", 1)
 	var canvas := CanvasLayer.new()
@@ -84,6 +94,20 @@ func _ready() -> void:
 	information.text = "TEST · %s\nMessung startet …" % data.display_name
 	get_tree().paused = false
 	process_priority = 2
+
+## Kräuterzahn preset: a grown garden from the start, with staggered lifetimes
+## so it does not wilt all at once. The staffs keep planting normally.
+func _plant_garden() -> void:
+	var herbs := HerbSkills.for_player(game.player)
+	if data.garden_size <= 0 or herbs == null or not herbs.active(): return
+	var staffs := herbs.staffs()
+	if staffs.is_empty(): return
+	for number in data.garden_size:
+		herbs.plant(Vector2.INF, staffs[number % staffs.size()])
+	for entry in herbs.plants:
+		entry.grow = 0.0
+		entry.tip = Vector2.INF
+		entry.life = float(entry.life) * randf_range(0.3, 1.0)
 
 func _spawn(enemy_data: EnemyData, at: Vector2) -> void:
 	game._create_enemy(enemy_data, at)
@@ -148,6 +172,9 @@ func _resize_diagnostics() -> void:
 func _apply_diagnostic() -> void:
 	if data.diagnostic == TestArenaData.Diagnostic.NO_TEXT:
 		game.get_node("DamageNumbers").hide()
+	elif data.diagnostic == TestArenaData.Diagnostic.NO_CLASS_DRAW:
+		var herbs := HerbSkills.for_player(game.player)
+		if herbs != null: herbs.hide()
 	elif data.diagnostic == TestArenaData.Diagnostic.NO_DRAW:
 		for path in ["Arena", "Enemies", "Projectiles", "EnemyProjectiles", "Loot", "Player", "Items", "Relics", "DamageNumbers"]:
 			(game.get_node(path) as CanvasItem).hide()

@@ -50,6 +50,18 @@ Der [Spielerprojektil-Pool](PLAYER_PROJECTILE_POOL.md) bereitet ausgerüstete Ge
 
 Der [gemeinsame Gegner-Atlas](ENEMY_SPRITE_ATLAS.md) bündelt die Texturen der normalen Gegner und Eliten. Sprite-Verhalten und Diagnosecallbacks bleiben gleich. Nach diesem Build sind neben Framezeiten besonders die Zeichenaufrufe interessant; die Anzahl hängt auch von Trefferfarben und gerade sichtbaren Status-/Angriffseffekten ab.
 
+## Kräutergarten (Kräuterzahn)
+
+| Code | Test |
+| --- | --- |
+| `debug druid` | Kräuterzahn mit drei Pflanzstäben auf Mk IV (Feuer, Eis, Gift), Totem-, Nelken- und Strauch-Talenten und einem gewachsenen Garten aus 80 Kräutern, dazu 110 Gegner und 400 Beutestücke; mit Messung und **Bericht kopieren** |
+| `debug druid garden` | Gleicher Lauf, nur das Zeichnen des Gartens ist aus; Kräuter wachsen, schießen und heilen weiter |
+| `debug druid draw` | Gleicher Lauf, alle Weltgrafik aus (wie `debug profile draw`) |
+
+Die Differenz zwischen `debug druid` und `debug druid garden` zeigt, was der Garten in Zeichenaufrufen und Framezeit kostet. Für einen Vergleich jeden Code frisch starten und etwa 30 Sekunden stehen bleiben.
+
+Der Garten wird seit Dezember 2026 in Schichten gezeichnet: Aura-Füllungen und Pflanz-Erde als gemeinsame Scheibentextur, alle Aura-Ringe und Erdränder als ein `draw_multiline_colors`, die Kraut-Sprites nach Textur gruppiert, Samen und Funken obenauf. Vorher wechselten Kreise, Bögen, Transformationen und Sprites pro Kraut und brachen das Batching. Natives Rendering (Software-OpenGL, 1280×720, 83 Kräuter): **+300 → +3 Zeichenaufrufe** und **+21.000 → +3.500 Primitive** für den Garten. Bei vielen Kräutern muss die Webfassung damit deutlich weniger WebGL-Aufrufe absetzen.
+
 ## Weitere Presets
 
 Die [Optimierung häufiger Kampfpfade](COMBAT_HOT_PATHS.md) reduziert Statusbewegung, Textaufbereitung und Warn-Grafikabfragen. Die bisherigen Testcodes und Messcallbacks bleiben gleich.

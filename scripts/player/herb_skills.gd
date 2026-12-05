@@ -519,6 +519,8 @@ func _hold_snared(delta: float) -> void:
 
 # --- Drawing ----------------------------------------------------------------------
 
+## Drawn in layers so every layer batches: aura fills, aura outlines, soil
+## of new herbs, herb sprites by texture, then seeds and sparkles on top.
 func _draw() -> void:
 	if not active(): return
 	var radius := totem_radius()
@@ -528,26 +530,40 @@ func _draw() -> void:
 		elements[weapon.instance_uid] = WeaponElementVisuals.element(weapon.data, weapon.affixes)
 	# Match staff_of(): a plant whose staff was sold follows the first one.
 	var inherited_element: StringName = elements[weapons[0].instance_uid] if not weapons.is_empty() else &""
+	var auras := HerbPlanting.Batch.new()
+	var soil := HerbPlanting.Batch.new()
+	var sparks := HerbPlanting.Batch.new()
+	var elemental: Array[Array] = []
+	var neutral: Array[Array] = []
 	for entry in plants:
 		var element: StringName = elements.get(str(entry.get("staff", "")), inherited_element)
 		var at := to_local(entry.at)
 		var growth := 1.0 - float(entry.grow) / GROW_SECONDS
 		var fade := clampf(float(entry.life), 0.0, 1.0)
 		if entry.kind == Kind.TOTEM and grown(entry):
-			draw_circle(at, radius, Color(CHAMOMILE, 0.07 * fade))
-			draw_arc(at, radius, 0.0, TAU, 48, Color(CHAMOMILE, 0.45 * fade), 2.0, true)
+			auras.disc(at, radius, Color(CHAMOMILE, 0.07 * fade))
+			auras.ring(at, Vector2.ONE * radius, 48, Color(CHAMOMILE, 0.45 * fade))
 		elif entry.kind == Kind.CLOVE and grown(entry):
-			draw_arc(at, CLOVE_RADIUS, 0.0, TAU, 40, Color(CLOVE.lightened(0.3), 0.45 * fade), 2.0, true)
+			auras.ring(at, Vector2.ONE * CLOVE_RADIUS, 40, Color(CLOVE.lightened(0.3), 0.45 * fade))
 		# Planting: the seed arcs from the staff head, then the soil bursts open.
 		if not grown(entry):
 			var glow := _element_color(element)
 			var elapsed := GROW_SECONDS - float(entry.grow)
 			var tip: Vector2 = entry.get("tip", Vector2.INF)
-			if tip.is_finite(): HerbPlanting.draw_seed(self, to_local(tip), at + Vector2(0, -6), elapsed / HerbPlanting.SEED_SECONDS, glow)
-			HerbPlanting.draw_sprout(self, at, (elapsed - HerbPlanting.SEED_SECONDS * 0.5) / (GROW_SECONDS - HerbPlanting.SEED_SECONDS * 0.5), glow, int(entry.get("seed", 0)))
+			if tip.is_finite(): HerbPlanting.draw_seed(sparks, to_local(tip), at + Vector2(0, -6), elapsed / HerbPlanting.SEED_SECONDS, glow)
+			HerbPlanting.draw_sprout(soil, sparks, at, (elapsed - HerbPlanting.SEED_SECONDS * 0.5) / (GROW_SECONDS - HerbPlanting.SEED_SECONDS * 0.5), glow, int(entry.get("seed", 0)))
 		# The sprout appears once the seed has landed.
 		var in_flight: bool = Vector2(entry.get("tip", Vector2.INF)).is_finite() and GROW_SECONDS - float(entry.grow) < HerbPlanting.SEED_SECONDS * 0.8
-		if not in_flight: _draw_plant(at, int(entry.kind), growth, fade, element)
+		if in_flight: continue
+		var sprite := [at, int(entry.kind), growth, fade, element]
+		if HerbElementArt.plant_region(element, int(entry.kind)).has_area(): elemental.append(sprite)
+		else: neutral.append(sprite)
+	auras.draw_discs(self)
+	auras.draw_lines(self, 2.0)
+	soil.draw_discs(self)
+	soil.draw_lines(self, 2.0)
+	for sprite in elemental + neutral: _draw_plant(sprite[0], sprite[1], sprite[2], sprite[3], sprite[4])
+	sparks.draw_discs(self)
 	if heal_pulse_left > 0.0: _draw_heal_pulse()
 	draw_effects()
 
@@ -557,19 +573,24 @@ func _draw_heal_pulse() -> void:
 	var source := to_local(heal_origin) + Vector2(0, -34) if heal_origin.is_finite() else center + Vector2(0, 16)
 	var wave := sin(age * PI)
 	var ring_radius := lerpf(19, 36, age)
-	draw_set_transform(center + Vector2(0, 28), 0.0, Vector2(1, 0.45))
-	draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 32, Color(0.2, 0.34, 0.25, wave * 0.6), 5.0, true)
-	draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 32, Color(HEAL_COLOR, wave * 0.92), 3.0, true)
+	var ground := center + Vector2(0, 28)
+	var shadow := HerbPlanting.Batch.new()
+	var glow := HerbPlanting.Batch.new()
+	shadow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(0.2, 0.34, 0.25, wave * 0.6))
+	glow.ring(ground, Vector2(ring_radius, ring_radius * 0.45), 32, Color(HEAL_COLOR, wave * 0.92))
+	var petals := HerbPlanting.Batch.new()
 	for index in 5:
 		var step := clampf(age * 1.4 - index * 0.09, 0.0, 1.0)
 		var fade := sin(step * PI)
 		var spread := Vector2.from_angle(index * TAU / 5.0) * 12.0
 		var at := source.lerp(center + Vector2(0, -24), step) + (spread + Vector2.UP * 12.0) * fade
-		draw_set_transform(at, index * 1.26, Vector2(1.55, 0.85))
-		draw_circle(Vector2.ZERO, 3.7, Color(0.41, 0.29, 0.18, fade * 0.85), true, -1.0, true)
-		draw_circle(Vector2.ZERO, 2.9, Color(CHAMOMILE, fade), true, -1.0, true)
-		draw_circle(Vector2(-0.7, -0.65), 1.25, Color(1, 0.99, 0.92, fade), true, -1.0, true)
-	draw_set_transform(Vector2.ZERO)
+		# Petals as flat ellipses; the old per-petal rotation broke batching.
+		petals.disc(at, Vector2(1.55, 0.85) * 3.7, Color(0.41, 0.29, 0.18, fade * 0.85))
+		petals.disc(at, Vector2(1.55, 0.85) * 2.9, Color(CHAMOMILE, fade))
+		petals.disc(at + Vector2(-1.1, -0.55), Vector2(1.55, 0.85) * 1.25, Color(1, 0.99, 0.92, fade))
+	shadow.draw_lines(self, 5.0)
+	glow.draw_lines(self, 3.0)
+	petals.draw_discs(self)
 
 ## Element color of a staff's enchantment, transparent without one.
 func element_color(weapon: WeaponInstance = null) -> Color:

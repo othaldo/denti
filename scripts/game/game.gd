@@ -114,6 +114,8 @@ func _enter_tree() -> void:
 	run.pending_post_wave_hub = false
 	if run.test_scenario_id != &"":
 		var preset := TestArenaCatalog.by_id(run.test_scenario_id)
+		if preset != null and preset.class_id != &"" and ClassCatalog.by_id(preset.class_id) != null:
+			get_node("Player/Stats").begin_class(ClassCatalog.by_id(preset.class_id))
 		if preset != null and preset.diagnostic != TestArenaData.Diagnostic.NONE:
 			CombatDiagnostics.configure(self, preset)
 
