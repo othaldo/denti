@@ -4,7 +4,21 @@ Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü an
 
 ## Unveröffentlicht
 
+## 0.17.0 — 05.12.2026
+
+- **Wellenthemen:** Jede normale Welle würfelt eines von 13 Themen, etwa Ansturm, Kariesnester, Krümelsturm, Zahnstein-Garde, Belagerung oder Zahnseide-Netz. Gegner kommen als Ringe mit Lücke, Zangen, angekündigte Stampeden, Gruppen und Fadenpaare. Was im Bild entsteht, wird vorher markiert. Nach der Mitte gibt es eine kurze Atempause, am Ende einen Schlussansturm. Beute hängt nicht vom Thema ab. [Details](docs/WAVE_THEMES.md).
+
+- **Sieben neue Gegner:** Kariesnest ruft Plaque herbei, Zuckerwürfel zerfällt in Krümel, Zahnstein-Panzer schützt seine Nachbarn, Kariesraupe wächst ohne Treffer, Brause-Blase explodiert mit Vorwarnung, und Zahnseide-Spanner spannen paarweise einen schneidenden Faden.
+
+- **Assassine:** Nach jedem Dash bleibt er kurz vor Kontaktschaden geschützt. Wer durch eine Gruppe dasht, wird nicht mehr am Landepunkt erwischt.
+
+- **Honorar und Wirtschaftsitems:** Der neue Wert Honorar zahlt nach jeder Welle Münzen aus und wächst dabei. Sieben neue Items rund um Honorar, Rabatte, Verkaufswert und Münzen durch kritische Kills.
+
+- **Shoppreise:** Höhere Waffenstufen und seltene Items kosten spürbar mehr, Rerolls werden mit den Wellen teurer.
+
 - **Elemente wandeln den Schaden um:** Eine Elementverzauberung macht den gesamten Waffenschaden zu diesem Element. Jeder Treffer zeigt nur noch eine Zahl in der Elementfarbe, Resistenzen und Schwächen gelten für den ganzen Treffer, und die Schadensart der Waffe wechselt mit. Wasserwaffen mit Wasser und Leiter mit Elektro behalten ihr Aussehen. [Details](docs/ELEMENT_CONVERSION.md).
+
+- **Effekte vollständig sichtbar:** Shopkarten, Details und Dentipedia zeigen jeden Waffen- und Itemeffekt als eigene Zeile, Kosten und Nachteile zuletzt in Korallrot.
 
 ## 0.16.1 — 05.12.2026
 
