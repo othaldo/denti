@@ -55,7 +55,14 @@ static func damage_unit(kind: StringName, items: ItemInventory = null, weapon: W
 	return "Schaden/Biss" if weapon != null and weapon.attack_mode == &"command" else "Schaden/Treffer"
 
 
+## Element choices also name the conversion of all weapon damage.
 static func effect_description(kind: StringName, weapon: WeaponData = null) -> String:
+	var conversion := WeaponElementConversion.choice_text(kind)
+	var text := _effect_description(kind, weapon)
+	return text if conversion.is_empty() else text + " " + conversion
+
+
+static func _effect_description(kind: StringName, weapon: WeaponData = null) -> String:
 	var data := WeaponAffixes.by_id(kind)
 	if weapon != null and weapon.attack_mode == &"command":
 		match kind:

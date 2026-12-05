@@ -37,19 +37,25 @@ func _run() -> void:
 			var values := WeaponUpgrades.advance([], id, data, 4)
 			loadout.restore([{"id": str(data.id), "tier": 4, "affixes": values}], false)
 			var weapon := loadout.equipped()[0]
-			check(weapon.data.element_skin == id, "%s: element identity lost" % data.id)
-			check(weapon.data.sprite.atlas.resource_path.ends_with("/%s/%s.png" % [data.id, id]), "%s: wrong element texture" % data.id)
+			check(weapon.data.damage_element == id, "%s: element conversion lost" % data.id)
+			# Its own element converts the damage but keeps the weapon's art.
+			var native := WeaponAffixes.by_id(id).damage_type == data.damage_type and WeaponElementConversion.ELEMENTAL_TYPES.has(data.damage_type)
+			check(weapon.data.element_native == native, "%s: wrong native element" % data.id)
+			check(weapon.data.element_skin == (&"" if native else id), "%s: element identity lost" % data.id)
+			check(weapon.data.sprite.atlas.resource_path.ends_with("/%s/%s.png" % [data.id, "normal" if native else str(id)]), "%s: wrong element texture" % data.id)
 			check(weapon.sprite.texture == weapon.data.held_texture(), "%s: equipped sprite stale" % data.id)
 			check(is_equal_approx(weapon.data.base_damage, data.base_damage) and is_equal_approx(weapon.data.interval, data.interval), "%s: painting changed combat values" % data.id)
 			check(data.sprite == normal and data.element_skin == &"", "%s: shared catalog mutated" % data.id)
 			check(is_equal_approx(WeaponMotion.base_scale(weapon.data), WeaponMotion.base_scale(data)), "%s: element changed the weapon's body scale" % data.id)
+			var tag := "normal" if native else str(id)
 			if weapon.working_head != null:
-				check(weapon.working_head.face.texture.resource_path.ends_with("/%s_head.png" % id), "%s: old rotating head" % data.id)
+				check(weapon.working_head.face.texture.resource_path.ends_with("/%s_head.png" % tag), "%s: old rotating head" % data.id)
 			if weapon.elastic != null:
-				check(weapon.elastic.pouch.texture.resource_path.ends_with("/%s_pouch.png" % id), "%s: old sling pouch" % data.id)
+				check(weapon.elastic.pouch.texture.resource_path.ends_with("/%s_pouch.png" % tag), "%s: old sling pouch" % data.id)
 			var saved := loadout.save_data()
 			loadout.restore(saved, false)
-			check(loadout.equipped()[0].data.element_skin == id, "%s: resume lost appearance" % data.id)
+			check(loadout.equipped()[0].data.element_skin == (&"" if native else id), "%s: resume lost appearance" % data.id)
+			check(loadout.equipped()[0].data.damage_element == id, "%s: resume lost conversion" % data.id)
 		var supports := WeaponUpgrades.advance([], &"tempo", data, 4)
 		check(WeaponRolls.with_affixes(data, supports).sprite == normal, "%s: support changes the element" % data.id)
 	# An in-place upgrade updates this weapon immediately, including the UI model.

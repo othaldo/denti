@@ -35,7 +35,7 @@ func acquire(scene: PackedScene) -> DamageNumber:
 	return number
 
 ## Adds `amount` to a young enemy damage number at `at`. False: none there.
-func stack(at: Vector2, amount: float) -> bool:
+func stack(at: Vector2, amount: float, element: StringName = &"") -> bool:
 	var cell := Vector2i((at / STACK_CELL).floor())
 	var entry: Variant = stacks.get(cell)
 	if entry == null:
@@ -45,7 +45,7 @@ func stack(at: Vector2, amount: float) -> bool:
 		stacks.erase(cell)
 		return false
 	var number := entry as DamageNumber
-	if number.get_parent() != self or number.elapsed >= STACK_SECONDS or number.stack_amount <= 0.0:
+	if number.get_parent() != self or number.elapsed >= STACK_SECONDS or number.stack_amount <= 0.0 or number.stack_element != element:
 		return false
 	number.stack_amount += amount
 	number.text = "%d" % maxi(roundi(number.stack_amount), 1)

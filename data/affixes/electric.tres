@@ -4,6 +4,7 @@
 script = ExtResource("1")
 id = &"electric"
 elemental = true
+damage_type = "Elektro"
 projectile_art_kind = 1
 attack_stream_art = 1
 attack_trail_art = 1

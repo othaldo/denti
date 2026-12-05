@@ -35,6 +35,14 @@ const WET_STATUS = preload("res://data/statuses/wet.tres")
 @export var sprite: Texture2D
 @export var element_skins: Dictionary = {}
 var element_skin: StringName = &""
+## Element enchantment that converts all of this weapon's damage (empty: none).
+## Set by WeaponElementConversion; storage-only so copies keep it.
+@export_storage var damage_element: StringName = &""
+## The weapon's own Schadensart before a conversion; its form bonuses
+## (Bohrung against bosses, Schnitt on fresh targets) stay with the weapon.
+@export_storage var form_damage_type: String = ""
+## True when the enchantment matches the weapon's own element: it keeps its sprite and art.
+@export_storage var element_native: bool = false
 @export var grip_anchor: Vector2 = Vector2(0.25, 0.85)
 @export var projectile_color: Color = Color(0.75, 0.96, 1.0)
 @export var visual_angle_degrees: float = 45.0
@@ -238,6 +246,11 @@ func growth_cap(tier: int) -> int:
 	return GROWTH_STEPS_PER_TIER * clampi(tier, 1, 4) if growth_stat != &"" else 0
 
 
+## Schadensart of the weapon itself, ignoring an element conversion.
+func form_type() -> String:
+	return form_damage_type if not form_damage_type.is_empty() else damage_type
+
+
 func damage_type_label() -> String:
 	if attack_mode == &"command": return "Befehl"
 	# Keep the legacy resource/save value; distinguish the label from max HP.
@@ -401,9 +414,9 @@ func damage_against(enemy: Node2D, attack_damage: float, tier: int = 1) -> float
 		result *= 1.0 + elite_damage_bonus
 	if damage_type == "Schmelz" and float(enemy.get("exposure_time")) > 0.0:
 		result *= 1.0 + float(enemy.get("enamel_exposure"))
-	if damage_type == "Bohrung" and enemy_data.is_boss:
+	if form_type() == "Bohrung" and enemy_data.is_boss:
 		var bonus := boss_bonus_tiers[clampi(tier, 1, 4) - 1] if boss_bonus_tiers.size() >= clampi(tier, 1, 4) else 0.25
 		return result * (1.0 + bonus)
-	if damage_type == "Schnitt" and float(enemy.get("health")) >= float(enemy.get("max_health")) * 0.95:
+	if form_type() == "Schnitt" and float(enemy.get("health")) >= float(enemy.get("max_health")) * 0.95:
 		return result * 1.15
 	return result

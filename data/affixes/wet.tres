@@ -4,6 +4,7 @@
 script = ExtResource("1")
 id = &"wet"
 elemental = true
+damage_type = "Wasser"
 projectile_art_kind = 0
 attack_stream_art = 6
 attack_trail_art = 6

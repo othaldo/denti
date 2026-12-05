@@ -204,8 +204,8 @@ die [Loadout-Vorschau](screenshots/weapon_loadouts.gif) zeigt diese Anordnung.
 
 Upgrade-Kapseln geben je zwei Waffenpunkte. Nach dem Loot-Sweep verteilst du sie
 gezielt auf Effekte von 1/10 bis 10/10: ein Punkt je belegter Wurzel und Rang.
-Mk I–IV öffnen einen bis vier Plätze. Pro Waffe ist ein Element wählbar; weitere
-Plätze tragen Verstärkungen. Punkte bleiben über Wellen und Fortsetzen erhalten.
+Mk I–IV öffnen einen bis vier Plätze. Pro Waffe ist ein Element wählbar; es
+[wandelt den gesamten Schaden um](ELEMENT_CONVERSION.md). Weitere Plätze tragen Verstärkungen. Punkte bleiben über Wellen und Fortsetzen erhalten.
 Ab Mk IV steht zusätzlich der gezielte Mk-V+-Aufstieg gegen Punkte und Gold bereit.
 
 Bei einer Fusion entscheidet die Vorschau über übernommene Effekte; ungenutzte

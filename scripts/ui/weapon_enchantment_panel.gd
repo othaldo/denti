@@ -563,7 +563,7 @@ func current_data() -> WeaponData:
 	if picking_slot >= 0 and selected_effect != &"" and _selection_allowed():
 		var effect := WeaponAffixes.by_id(selected_effect)
 		if effect != null and effect.elemental:
-			return WeaponSkins.with_element(data, selected_effect)
+			return WeaponElementConversion.apply(data, selected_effect)
 	return data
 
 

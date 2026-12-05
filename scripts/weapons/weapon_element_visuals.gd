@@ -14,6 +14,8 @@ static var cone_uvs: Dictionary[String, Array] = {}
 
 static func element(data: WeaponData, affixes: Array[Dictionary]) -> StringName:
 	var selected := WeaponAffixes.element(affixes)
+	# A weapon enchanted with its own element keeps its own art.
+	if data.element_native and selected == data.damage_element: return &""
 	return selected if selected != &"" else data.element_skin
 
 

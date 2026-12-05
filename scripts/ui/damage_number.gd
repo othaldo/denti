@@ -18,11 +18,16 @@ var render_alpha := 1.0
 var render_extent: Vector2
 ## Enemy damage summed into this popup while it is young (DamageNumberBatch.stack).
 var stack_amount := 0.0
+## Element color of that popup; hits only stack onto the same color.
+var stack_element: StringName = &""
 
 
-func show_amount(at: Vector2, amount: float, player_hit: bool = false) -> void:
+func show_amount(at: Vector2, amount: float, player_hit: bool = false, element: StringName = &"") -> void:
 	text = "-%d" % maxi(roundi(amount), 1) if player_hit else "%d" % maxi(roundi(amount), 1)
-	add_theme_color_override("font_color", Color(1.0, 0.40, 0.35) if player_hit else Color(1.0, 0.95, 0.84))
+	stack_element = element
+	var color := Color(1.0, 0.40, 0.35) if player_hit else Color(1.0, 0.95, 0.84)
+	if not player_hit and element != &"": color = WeaponAffixes.by_id(element).color
+	add_theme_color_override("font_color", color)
 	_animate(at)
 
 
