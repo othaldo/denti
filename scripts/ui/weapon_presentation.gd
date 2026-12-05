@@ -163,29 +163,15 @@ static func values(data: WeaponData, tier: int, player: Player) -> Dictionary:
 		"crit": clampf(crit + data.crit_bonus, 0.0, 1.0), "multiplier": data.crit_multiplier}
 
 
-static func card_effect(data: WeaponData, tier: int) -> String:
-	var hints: PackedStringArray = []
-	if data.attack_mode == &"melee" and data.contact_extra_targets > 0:
-		hints.append("+%d Ziel auf der Hiebspur: %d %% Trefferschaden." % [data.contact_extra_targets, roundi(data.contact_extra_damage * 100)])
-	if data.boss_bonus_tiers.size() > 0:
-		hints.append("+%d %% Schaden gegen Bosse." % roundi(data.boss_bonus_tiers[clampi(tier, 1, 4) - 1] * 100))
-	if data.crit_cycle > 0:
-		hints.append("Jeder %d. Angriff ist kritisch." % data.crit_cycle)
-	if data.attack_mode in [&"beam_line", &"thrust"]:
-		hints.append("Trifft alle Gegner entlang der Linie.")
-	if data.wet_duration > 0:
-		hints.append("Nass %.1f s: %s." % [data.wet_duration, WeaponData.WET_STATUS.short_text()])
-	if data.bleed_dps > 0:
-		hints.append("Blutung: %.1f Schaden/s für %.1f s." % [data.bleed_dps, data.bleed_duration])
-	if data.enamel_exposure > 0:
-		hints.append("+%d %% Schmelzbruch für %.1f s." % [roundi(data.enamel_exposure * 100), data.exposure_duration])
-	if data.focus_cap > 0:
-		hints.append("Ziel-Fokus bis +%d %% Schaden." % roundi(data.focus_cap * 100))
-	if data.splash_at_tier(tier) > 0:
-		hints.append("Explodiert im Radius %d." % roundi(data.splash_at_tier(tier)))
-	if data.projectile_count_at_tier(tier) > 1:
-		hints.append("%d Geschosse pro Angriff." % data.projectile_count_at_tier(tier))
-	return "\n".join(hints.slice(0, 2)) if not hints.is_empty() else role(data) + "."
+static func card_effect(data: WeaponData, tier: int, viewer_class: StringName = &"") -> String:
+	var lines := data.effect_lines(tier, viewer_class)
+	return "\n".join(EffectLines.texts(lines)) if not lines.is_empty() else role(data)
+
+
+## The viewing player's class, so class quirks show only the variant that applies.
+static func viewer_class(player: Player) -> StringName:
+	if player == null or player.stats == null or player.stats.class_data == null: return &""
+	return player.stats.class_data.id
 
 
 static func comparison(data: WeaponData, tier: int, other: WeaponData, other_tier: int, player: Player) -> String:

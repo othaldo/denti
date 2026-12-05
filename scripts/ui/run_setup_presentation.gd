@@ -47,18 +47,18 @@ static func weapon_icon(weapon: WeaponData) -> Texture2D:
 static func values(weapon: WeaponData) -> Array[String]:
 	return [str(roundi(weapon.damage_at_tier(1))), ("%.2f" % weapon.interval_at_tier(1)).replace(".", ",") + " s", str(roundi(weapon.range_at_tier(1)))]
 
-## The weapon's own traits for the picker: combat traits after damage type
-## and scaling, which the panel already shows.
-static func traits(weapon: WeaponData) -> Array[String]:
-	var result: Array[String] = []
-	if weapon.attack_mode == &"command": return result
-	var parts := weapon.combat_text().split(" · ")
-	for index in range(2, parts.size()):
-		result.append(parts[index])
-	return result
+## The weapon's effect lines for the picker (Mk I, for the chosen class). Damage
+## type and scaling are in the panel's subtitle; costs come last.
+static func traits(weapon: WeaponData, viewer_class: StringName = &"") -> Array[Dictionary]:
+	if weapon.attack_mode == &"command": return []
+	return weapon.effect_lines(1, viewer_class)
 
 
-static func details(weapon: WeaponData) -> String:
+## Optional details: role, then every effect with its precision, then the
+## damage type and scaling.
+static func details(weapon: WeaponData, viewer_class: StringName = &"") -> String:
 	var description := weapon.description.trim_prefix(weapon.roots_text() + " · ")
-	var extra := " · ".join(weapon.stats_text(1).split(" · ").slice(3))
-	return description + ("\n\n" + extra if not extra.is_empty() else "") + "\n\n" + weapon.combat_text()
+	if weapon.attack_mode == &"command": return description
+	var lines := EffectLines.full_texts(weapon.effect_lines(1, viewer_class))
+	var basis := "Schadensart: %s\n%s" % [weapon.damage_type_label(), weapon.scaling_description()]
+	return description + ("\n\n" + "\n".join(lines) if not lines.is_empty() else "") + "\n\n" + basis

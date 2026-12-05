@@ -194,6 +194,24 @@ Button ohne ersichtlichen Grund ist ebenso wenig gute UX wie ein ständiger
 Anleitungstext. Leere Waffenvorschau und klar markierte Auswahl sollen den
 normalen Fall bereits verständlich machen.
 
+### Effektzeilen (05.12.2026)
+
+Was ein Item oder eine Waffe *tut*, ist keine Detailinformation. Nach Brotatos
+Vorbild steht jeder Effekt als eigene kurze Zeile auf der Karte; gekürzt wird
+nur die Präzision (Ausnahmen, Deckel, Abfall je Sprung), nie der Effekt.
+
+- Eine Quelle: `WeaponData.effect_lines()` und `EffectLines.for_item()` speisen
+  Shopkarte, Shopdetails, Waffenwahl und Dentipedia.
+- Kosten und Nachteile (Leben pro Angriff, „In Bewegung: -5 %“, schwächer gegen
+  normale Gegner) stehen zuletzt und in Koralle. Sie dürfen auf keiner Fläche
+  wegfallen, auch nicht im Hochformat; `tests/effect_lines.gd` prüft das.
+- Klassenbesonderheiten zeigen die Variante der gewählten Klasse. Ohne bekannte
+  Klasse stehen beide Varianten in einer Zeile („· Galvanist: 3“).
+- Bedingungslose Stats bleiben Icons mit Wert und erscheinen nicht zusätzlich
+  als Text. Präzisierungen stehen in Klammern nur in Details und Tooltips.
+- Zeilen beginnen mit dem Subjekt oder der Bedingung und nennen die Zahl:
+  „Blitz springt auf 1 weiteren Gegner“, nicht „Springt 1× weiter“.
+
 Diese Regel wird bei späteren Arbeiten auch auf Shop, Pause und Belohnungen
 angewendet. Die bereits freigegebenen HUD-Anker und Ressourcenformen bleiben
 dabei erhalten; es wird keine neue Textschicht ins Kampfbild eingebaut.

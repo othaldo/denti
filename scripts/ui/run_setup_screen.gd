@@ -197,6 +197,7 @@ func show_options(weapons: Array[WeaponData], selected: StringName = &"") -> voi
 
 func _show_step(setup: RunSetup = null) -> void:
 	if setup != null: class_profile = ClassCatalog.by_id(setup.class_id)
+	weapon_view.set_viewer_class(class_profile.id)
 	brand_text.text = class_profile.display_name
 	_apply_class_art()
 	brand_text.tooltip_text = class_profile.description
@@ -258,7 +259,7 @@ func show_details() -> void:
 	else:
 		var weapon := weapon_view.selected_weapon()
 		if weapon == null: return
-		details.present(weapon.display_name, RunSetupPresentation.details(weapon) + "\n\n" + class_profile.display_name + "\n" + class_profile.description, source)
+		details.present(weapon.display_name, RunSetupPresentation.details(weapon, class_profile.id) + "\n\n" + class_profile.display_name + "\n" + class_profile.description, source)
 
 func _locked_details(id: StringName) -> void:
 	details.present(DifficultyCatalog.by_id(id).display_name, "Ein Sieg auf Hard schaltet Hell frei.", difficulty_view.buttons[id])

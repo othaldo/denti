@@ -32,7 +32,7 @@ const BLAST_RADIUS := 70.0
 const BLAST_SHARE := 0.5
 const METAL_ITEMS: Array[StringName] = [&"gold_filling", &"amalgam_core", &"metal_crown", &"gold_probe"]
 const CHARGE_COLOR := Color(0.9, 0.78, 1.0)
-const FIELD_GUARD_FACTOR := 0.9
+const FIELD_GUARD_FACTOR := ConductorData.FIELD_GUARD_FACTOR
 
 var charge := 0.0
 var full_time := 0.0

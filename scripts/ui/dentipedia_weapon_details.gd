@@ -7,8 +7,16 @@ static func build(parent: VBoxContainer, data: WeaponData, searchable_body: Stri
 	var roots := DentiUIComponents.label(parent, data.roots_text() + "\n" + data.scaling_label(), 16)
 	roots.tooltip_text = data.scaling_description()
 	roots.add_theme_color_override("font_color", DentiUIStyle.MINT)
-	var combat := DentiUIComponents.label(parent, data.combat_text().replace(" · " + data.scaling_text(), ""), 15)
-	combat.add_theme_color_override("font_color", DentiUIStyle.MUTED)
+	# A command weapon's only line is its description, shown above.
+	var lines: Array[Dictionary] = [] if data.attack_mode == &"command" else data.effect_lines(1)
+	var effects := EffectLines.full_texts(lines.filter(func(entry: Dictionary) -> bool: return entry.tone == EffectLines.NORMAL))
+	if not effects.is_empty():
+		DentiUIComponents.label(parent, "\n".join(effects), 15)
+	var costs := EffectLines.full_texts(lines.filter(func(entry: Dictionary) -> bool: return entry.tone == EffectLines.COST))
+	if not costs.is_empty():
+		DentiUIComponents.label(parent, "\n".join(costs), 15).add_theme_color_override("font_color", DentiUIStyle.CORAL)
+	if data.attack_mode != &"command":
+		DentiUIComponents.label(parent, "Schadensart: " + data.damage_type_label(), 15).add_theme_color_override("font_color", DentiUIStyle.MUTED)
 	for paragraph in searchable_body.split("\n\n"):
 		if paragraph.begins_with("Die Griffe bleiben") or paragraph.begins_with("Der Griff bleibt"):
 			DentiUIComponents.label(parent, paragraph, 15)

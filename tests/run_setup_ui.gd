@@ -118,7 +118,7 @@ func _run() -> void:
 	view.icon_buttons[view.options.size() - 1].grab_focus()
 	view.details_button.pressed.emit()
 	await _settle()
-	check(view.details.visible and view.details.body.text.contains(view.weapon_view.selected_weapon().combat_text()), "optional details lost weapon mechanics")
+	check(view.details.visible and view.details.body.text.contains(RunSetupPresentation.details(view.weapon_view.selected_weapon(), view.class_profile.id)), "optional details lost weapon mechanics")
 	await _key(KEY_ESCAPE)
 	check(not view.details.visible and menu.page == &"weapon", "detail close changed the preparation step")
 	check(not session.has_run() and root.get_node_or_null("Game") == null, "UI inspection loaded combat")

@@ -22,6 +22,13 @@ var roots_label: Label
 ## The weapon's own traits, one per line, below the three base values.
 var effect_label: Label
 var effect_source := ""
+## Costs and drawbacks, in coral under the traits.
+var drawback_label: Label
+var drawback_source := ""
+## Roots and scaling on two lines; one line in the portrait strip.
+var roots_source := ""
+## Class whose quirks the traits show (empty: every variant).
+var viewer_class: StringName = &""
 ## Weapon under the mouse; previewed without being chosen.
 var hovered: WeaponData
 var stat_buttons: Array[RunSetupValue] = []
@@ -53,6 +60,9 @@ func _ready() -> void:
 	roots_label.add_theme_color_override("font_color", DentiUIStyle.MUTED)
 	effect_label = _label(16)
 	effect_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	drawback_label = _label(16)
+	drawback_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	drawback_label.add_theme_color_override("font_color", DentiUIStyle.CORAL)
 	for index in 3:
 		var button := RunSetupValue.new()
 		RunSetupStyle.quiet(button)
@@ -89,7 +99,7 @@ func show_options(weapons: Array[WeaponData], selected: StringName = &"", locked
 		button.pressed.connect(select_weapon.bind(index))
 		button.mouse_entered.connect(_hover.bind(index))
 		button.mouse_exited.connect(_hover.bind(-1))
-		button.set_meta("controller_details", func() -> void: details_requested.emit(options[index].display_name, requirement if requirement != "" else RunSetupPresentation.details(options[index])))
+		button.set_meta("controller_details", func() -> void: details_requested.emit(options[index].display_name, requirement if requirement != "" else RunSetupPresentation.details(options[index], viewer_class)))
 		grid.add_child(button)
 		button.show_artwork(RunSetupPresentation.weapon_icon(options[index]))
 		if requirement != "": _mark_locked(button)
@@ -144,22 +154,37 @@ func _present(weapon: WeaponData) -> void:
 		art.modulate = Color.WHITE
 		weapon_name.text = ""
 		roots_label.text = ""
+		roots_source = ""
 		effect_source = ""
 		effect_label.text = ""
+		drawback_source = ""
+		drawback_label.text = ""
 		for button in stat_buttons: button.visible = false
 		return
 	var requirement: String = locked.get(weapon.id, "")
 	art.texture = RunSetupPresentation.weapon_icon(weapon)
 	art.modulate = LOCKED_TINT if requirement != "" else Color.WHITE
 	weapon_name.text = weapon.display_name
-	roots_label.text = requirement if requirement != "" else weapon.roots_text() + "\n" + weapon.scaling_label()
+	roots_source = requirement if requirement != "" else weapon.roots_text() + "\n" + weapon.scaling_label()
+	roots_label.text = roots_source
 	var values := RunSetupPresentation.values(weapon)
 	for stat in 3:
 		stat_buttons[stat].value = values[stat]
 		stat_buttons[stat].tooltip_text = [weapon.scaling_description(), WeaponPresentation.pause_label(weapon),"Befehlsreichweite" if weapon.attack_mode == &"command" else "Reichweite"][stat]
 		stat_buttons[stat].visible = requirement == "" and (weapon.attack_mode != &"command" or stat == 2)
-	effect_source = "" if requirement != "" else "\n".join(RunSetupPresentation.traits(weapon))
+	var traits := RunSetupPresentation.traits(weapon, viewer_class) if requirement == "" else []
+	effect_source = "\n".join(EffectLines.texts(traits, EffectLines.NORMAL))
 	effect_label.text = effect_source
+	drawback_source = "\n".join(EffectLines.texts(traits, EffectLines.COST))
+	drawback_label.text = drawback_source
+
+
+## Traits follow the chosen class: a Galvanist sees his own lightning.
+func set_viewer_class(id: StringName) -> void:
+	if viewer_class == id: return
+	viewer_class = id
+	_present(previewed())
+	_layout()
 
 
 func _hover(index: int) -> void:
@@ -195,7 +220,7 @@ func _stat_details(index: int) -> void:
 		details_requested.emit("Befehlsreichweite", weapon.stats_text(1) + "\n" + weapon.description)
 		return
 	var title: String = ["Grundschaden", "Angriffspause", "Reichweite"][index]
-	var text: String = ["Grundschaden auf Mk I: %d.\n%s\n%s" % [roundi(weapon.damage_at_tier(1)), weapon.scaling_description(), weapon.combat_text().replace(" · " + weapon.scaling_text(), "")],
+	var text: String = ["Grundschaden auf Mk I: %d.\n%s\n%s" % [roundi(weapon.damage_at_tier(1)), weapon.scaling_description(), "Schadensart: " + weapon.damage_type_label()],
 		"Zeit zwischen zwei Angriffen auf Mk I: %.2f Sekunden. Putzeifer verkürzt die Angriffspause." % weapon.interval_at_tier(1),
 		"Zielreichweite auf Mk I: %d." % roundi(weapon.range_at_tier(1))][index]
 	if weapon.attack_mode == &"plant":
@@ -226,6 +251,7 @@ func _layout() -> void:
 	if roots_label.get_theme_font_size("font_size") != roots_size:
 		roots_label.add_theme_font_size_override("font_size", roots_size)
 	effect_label.visible = false
+	drawback_label.visible = false
 	if previewed() == null:
 		art.position = Vector2.ZERO
 		art.size = extent
@@ -237,11 +263,14 @@ func _layout() -> void:
 		var left := art_size + 10
 		weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_place_name(Rect2(left, 0, extent.x - left, 48), font_size)
+		roots_label.text = roots_source.replace("\n", " · ")
 		roots_label.position = Vector2(left, 49)
-		roots_label.size = Vector2(extent.x - left, 40)
+		roots_label.size = Vector2(extent.x - left, 22)
 		roots_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_place_stats(Rect2(left, extent.y - 48, extent.x - left, 48), 14)
+		_place_traits(Rect2(left, 74, extent.x - left, extent.y - 48 - 74), 13, HORIZONTAL_ALIGNMENT_LEFT)
 	else:
+		roots_label.text = roots_source
 		var name_height := 42.0 if compact else 76.0
 		var roots_height := 38.0 if compact else 48.0
 		# Traits sit under the base values; the art shrinks to make room.
@@ -252,10 +281,16 @@ func _layout() -> void:
 			DentiUIComponents.wrap_text(effect_label, effect_source, extent.x, effect_size, true)
 			# The label's own line height, not the bare paragraph height.
 			effect_height = effect_label.get_minimum_size().y
-		var effect_gap := 10.0 if effect_height > 0.0 else 0.0
+		var drawback_height := 0.0
+		if not drawback_source.is_empty():
+			drawback_label.add_theme_font_size_override("font_size", effect_size)
+			DentiUIComponents.wrap_text(drawback_label, drawback_source, extent.x, effect_size, true)
+			drawback_height = drawback_label.get_minimum_size().y
+		var trait_height := effect_height + drawback_height
+		var effect_gap := 10.0 if trait_height > 0.0 else 0.0
 		var art_size := minf(260, minf(extent.x * 0.8, extent.y * (0.28 if compact else 0.52)))
-		art_size = minf(art_size, maxf(0, extent.y - name_height - roots_height - 52 - effect_gap - effect_height))
-		var height := art_size + name_height + roots_height + 52 + effect_gap + effect_height
+		art_size = minf(art_size, maxf(0, extent.y - name_height - roots_height - 52 - effect_gap - trait_height))
+		var height := art_size + name_height + roots_height + 52 + effect_gap + trait_height
 		var top := maxf(0, (extent.y - height) * 0.5)
 		art.position = Vector2((extent.x - art_size) * 0.5, top)
 		art.size = Vector2.ONE * art_size
@@ -269,6 +304,37 @@ func _layout() -> void:
 		effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		effect_label.position = Vector2(0, roots_label.position.y + roots_height + 52 + effect_gap)
 		effect_label.size = Vector2(extent.x, effect_height)
+		drawback_label.visible = drawback_height > 0.0
+		drawback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		drawback_label.position = Vector2(0, effect_label.position.y + effect_height)
+		drawback_label.size = Vector2(extent.x, drawback_height)
+
+## Traits in a fixed strip: costs claim their lines first, effects take the
+## rest. Effects that do not fit stay in Details; costs never drop.
+func _place_traits(rect: Rect2, font_size: int, alignment: HorizontalAlignment) -> void:
+	var drawback_height := 0.0
+	if not drawback_source.is_empty():
+		drawback_label.add_theme_font_size_override("font_size", font_size)
+		DentiUIComponents.wrap_text(drawback_label, drawback_source, rect.size.x, font_size, true)
+		drawback_height = drawback_label.get_minimum_size().y
+	var effect_height := 0.0
+	if not effect_source.is_empty():
+		effect_label.add_theme_font_size_override("font_size", font_size)
+		DentiUIComponents.wrap_text(effect_label, effect_source, rect.size.x, font_size, true)
+		var wrapped := effect_label.text.split("\n")
+		var line_height := effect_label.get_minimum_size().y / float(wrapped.size())
+		var kept := wrapped.slice(0, floori(maxf(0.0, rect.size.y - drawback_height) / maxf(line_height, 1.0)))
+		effect_label.text = "\n".join(kept)
+		effect_height = line_height * kept.size()
+	for label: Label in [effect_label, drawback_label]:
+		label.horizontal_alignment = alignment
+	effect_label.visible = effect_height > 0.0
+	effect_label.position = rect.position
+	effect_label.size = Vector2(rect.size.x, effect_height)
+	drawback_label.visible = drawback_height > 0.0
+	drawback_label.position = rect.position + Vector2(0, effect_height)
+	drawback_label.size = Vector2(rect.size.x, drawback_height)
+
 
 func _place_name(rect: Rect2, font_size: int) -> void:
 	# Shape at the final width. Label's deferred autowrap minimum can retain

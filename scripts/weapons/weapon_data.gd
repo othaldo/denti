@@ -244,71 +244,139 @@ func damage_type_label() -> String:
 	return "Schmelzbruch" if damage_type == "Schmelz" else damage_type
 
 
-func combat_text() -> String:
+## Schadensart, scaling and every effect line with its detail, " · "-joined;
+## for tooltips and compact summaries. Cards use effect_lines() directly.
+func combat_text(viewer_class: StringName = &"") -> String:
 	if attack_mode == &"command": return description
-	var result := "Schadensart: %s · %s" % [damage_type_label(), scaling_text()]
-	if bleed_dps > 0.0:
-		result += " · Blutung %.1f Schaden/s (%.1f s)" % [bleed_dps, bleed_duration]
-	if wet_duration > 0.0:
-		result += " · Nass %.1f s · %s" % [wet_duration, WET_STATUS.effect_text()]
-	if crit_bonus > 0.0 or crit_multiplier > 1.5:
-		result += " · +%d %% Waffen-Crit · ×%.1f Crit" % [roundi(crit_bonus * 100.0), crit_multiplier]
-	if focus_cap > 0.0:
-		result += " · Ziel-Fokus bis +%d %%" % roundi(focus_cap * 100.0)
-	if crit_cycle > 0:
-		result += " · Jeder %d. Angriff kritisch (auch nach Zielwechsel)" % crit_cycle
-	if enamel_exposure > 0.0:
-		result += " · +%d %% Schmelzbruch-Schaden für %.1f s (nicht stapelbar)" % [roundi(enamel_exposure * 100.0), exposure_duration]
-	if trash_damage_factor < 1.0:
-		result += " · %d %% Schaden gegen normale Gegner" % roundi(trash_damage_factor * 100.0)
-	if elite_damage_bonus > 0.0:
-		result += " · +%d %% gegen Eliten" % roundi(elite_damage_bonus * 100.0)
+	var parts: PackedStringArray = ["Schadensart: %s" % damage_type_label(), scaling_text()]
+	parts.append_array(EffectLines.full_texts(effect_lines(1, viewer_class)))
+	return " · ".join(parts)
+
+
+## What this weapon does beyond its base values (damage, pause, range, crit
+## chance), one effect per line. Costs come last and are marked as such.
+## `viewer_class` empty: class-specific quirks show both variants.
+func effect_lines(tier: int = 1, viewer_class: StringName = &"") -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
+	if attack_mode == &"command":
+		var own := description.trim_prefix(roots_text() + " · ")
+		lines.append_array(EffectLines.from_description(own))
+		return lines
 	if attack_mode in [&"thrust", &"beam_line"]:
-		result += " · Durchgehende Trefferlinie"
+		lines.append(EffectLines.line("Trifft alle Gegner entlang der Linie"))
 	if attack_mode == &"melee" and contact_extra_targets > 0:
-		result += " · +%d Ziel vorwärts (%d %%)" % [contact_extra_targets, roundi(contact_extra_damage * 100.0)]
+		lines.append(EffectLines.line("+%d Ziel auf der Hiebspur mit %d %% Schaden" % [contact_extra_targets, roundi(contact_extra_damage * 100.0)]))
 	if attack_mode in [&"cone", &"sweep"]:
-		result += " · %d° Frontbogen" % roundi(arc_degrees)
+		lines.append(EffectLines.line("Trifft alle Gegner im %d°-Bogen vor Denti" % roundi(arc_degrees)))
 	if attack_mode == &"bash":
-		result += " · Schlag nur in Laufrichtung"
+		lines.append(EffectLines.line("Schlägt nur in Laufrichtung"))
+	if projectile_count_at_tier(tier) > 1:
+		lines.append(EffectLines.line("%d Geschosse pro Angriff" % projectile_count_at_tier(tier)))
+	if pierce_at_tier(tier) > 0:
+		lines.append(EffectLines.line("Durchschlägt %d %s" % [pierce_at_tier(tier), "Gegner"]))
+	if splash_at_tier(tier) > 0.0:
+		lines.append(EffectLines.line("Explodiert beim Treffer (Radius %d)" % roundi(splash_at_tier(tier))))
 	if conductor != null:
-		result += " · " + conductor_text()
-	if health_scaling > 0.0:
-		result += " · +%s Schaden je Schmelz über 100" % ("%.2f" % health_scaling).replace(".", ",")
+		lines.append_array(_conductor_lines(tier, viewer_class))
+	if bleed_dps > 0.0:
+		lines.append(EffectLines.line("Blutung: %s Schaden/s für %s s" % [EffectLines.num(bleed_dps), EffectLines.num(bleed_duration)]))
+	if wet_duration > 0.0:
+		lines.append(EffectLines.line("Macht %s s nass: %s" % [EffectLines.num(wet_duration), WET_STATUS.short_text()],
+			EffectLines.NORMAL, "Eliten -%d %%, Bosse -%d %%; Anstürme unverändert" % [roundi(WET_STATUS.elite_slow * 100.0), roundi(WET_STATUS.boss_slow * 100.0)]))
+	if enamel_exposure > 0.0:
+		lines.append(EffectLines.line("Ziel nimmt %s s lang +%d %% Schmelzbruch-Schaden" % [EffectLines.num(exposure_duration), roundi(enamel_exposure * 100.0)], EffectLines.NORMAL, "nicht stapelbar"))
 	if stun_chance > 0.0:
-		result += " · %d %% Betäubung (%.1f s)" % [roundi(stun_chance * 100.0), stun_seconds]
+		lines.append(EffectLines.line("%d %% Chance auf %s s Betäubung" % [roundi(stun_chance * 100.0), EffectLines.num(stun_seconds)], EffectLines.NORMAL, "Eliten kürzer, Bosse zeigen eine Blöße"))
+	if crit_cycle > 0:
+		lines.append(EffectLines.line("Jeder %d. Angriff ist kritisch" % crit_cycle, EffectLines.NORMAL, "auch nach Zielwechsel"))
+	if crit_bonus > 0.0:
+		lines.append(EffectLines.line("+%d %% Krit-Chance" % roundi(crit_bonus * 100.0), EffectLines.NORMAL, "", &"crit"))
+	if crit_multiplier > 1.5:
+		lines.append(EffectLines.line("×%s Krit-Schaden" % EffectLines.num(crit_multiplier), EffectLines.NORMAL, "", &"crit"))
+	if focus_cap > 0.0:
+		lines.append(EffectLines.line("Bis +%d %% Schaden bei Treffern in Folge auf dasselbe Ziel" % roundi(focus_cap * 100.0)))
+	if boss_bonus_tiers.size() > 0:
+		lines.append(EffectLines.line("+%d %% Schaden gegen Bosse" % roundi(boss_bonus_tiers[clampi(tier, 1, 4) - 1] * 100.0)))
+	if elite_damage_bonus > 0.0:
+		lines.append(EffectLines.line("+%d %% Schaden gegen Eliten" % roundi(elite_damage_bonus * 100.0)))
+	if health_scaling > 0.0:
+		lines.append(EffectLines.line("+%s Schaden je Schmelz über %d" % [EffectLines.num(health_scaling), roundi(BASE_MAX_HEALTH)]))
 	if bash_heal > 0.0:
-		result += " · heilt %d je treffendem Schlag" % roundi(bash_heal)
+		lines.append(EffectLines.line("Heilt %s je treffendem Schlag" % EffectLines.num(bash_heal)))
 	if growth_stat != &"":
-		var steps: Array[String] = []
-		for value in growth_kills: steps.append(str(value))
 		var type := DentiAttributes.from_key(growth_stat)
 		var gain := DentiAttributes.bonus_text(type as DentiAttributes.Type, growth_amount) if type >= 0 else str(growth_stat)
-		result += " · Wachstum: %s je %s Todesstöße (Mk I–IV)" % [gain, "/".join(steps)]
+		var steps: Array[String] = []
+		for value in growth_kills: steps.append(str(value))
+		lines.append(EffectLines.line("Wachstum: %s je %d Todesstöße" % [gain, growth_kills_at_tier(tier)], EffectLines.NORMAL,
+			"Mk I–IV: %s · bis %d Stufen je Mk" % ["/".join(steps), GROWTH_STEPS_PER_TIER]))
 		if growth_coin_chance > 0.0:
-			result += " · %d %% Extramünze je Todesstoß" % roundi(growth_coin_chance * 100.0)
+			lines.append(EffectLines.line("%d %% Chance auf eine Extramünze je Todesstoß" % roundi(growth_coin_chance * 100.0)))
 	if guard_arc_degrees > 0.0:
-		result += " · Hüter: %d° Deckung, %d Haltbarkeit" % [roundi(guard_arc_degrees), roundi(guard_strength)]
-		if guard_thorns > 0.0: result += ", Dornen"
-		if guard_reflect > 0.0: result += ", wirft Geschosse zurück"
-		if guard_absorb > 0.0: result += ", speichert Geblocktes für den nächsten Schlag"
-		if guard_bounce > 0.0: result += ", schleudert Beißer weg"
-		if guard_repair_factor < 1.0: result += ", schnelle Reparatur"
-	return result
+		var extras: PackedStringArray = []
+		if guard_thorns > 0.0: extras.append("Dornen")
+		if guard_reflect > 0.0: extras.append("wirft Geschosse zurück")
+		if guard_absorb > 0.0: extras.append("speichert Geblocktes für den nächsten Schlag")
+		if guard_bounce > 0.0: extras.append("schleudert Beißer weg")
+		if guard_repair_factor < 1.0: extras.append("schnelle Reparatur")
+		lines.append(EffectLines.line("Hüter: deckt %d° vor Denti, %d Haltbarkeit" % [roundi(guard_arc_degrees), roundi(guard_strength)]))
+		if not extras.is_empty():
+			lines.append(EffectLines.line("Hüter-Block: " + ", ".join(extras)))
+	if trash_damage_factor < 1.0:
+		lines.append(EffectLines.line("Nur %d %% Schaden gegen normale Gegner" % roundi(trash_damage_factor * 100.0), EffectLines.COST))
+	if conductor != null and conductor.health_cost > 0.0:
+		var cost := "-%s Leben pro Angriff" % EffectLines.num(conductor.health_cost)
+		match viewer_class:
+			&"": cost += " · Galvanist: nur im Stand"
+			&"galvanist": cost += ", nur im Stand"
+		lines.append(EffectLines.line(cost, EffectLines.COST))
+	return lines
 
 
-## Short trait of a Leiter for weapon cards (basic form and Galvanist quirk).
-func conductor_text() -> String:
+## A Leiter's lightning, for the viewing class (both variants if unknown).
+func _conductor_lines(tier: int, viewer_class: StringName) -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
+	var galvanist := viewer_class == &"galvanist"
+	var both := viewer_class == &""
+	var text := ""
 	match conductor.form:
 		ConductorData.Form.CHAIN:
-			return "Springt %d× weiter, beim Galvanisten %d×" % [conductor.other_jumps, conductor.jumps_at_tier(1)]
+			var other := _jump_text(conductor.other_jumps)
+			var own := _jump_text(conductor.jumps_at_tier(tier))
+			text = "Blitz springt auf " + (own if galvanist else other)
+			if both: text += " · Galvanist: %d" % conductor.jumps_at_tier(tier)
+			lines.append(EffectLines.line(text, EffectLines.NORMAL, "-%d %% Schaden je Sprung" % roundi(conductor.falloff * 100.0)))
 		ConductorData.Form.SPARK:
-			return "%d kriechender Funke, beim Galvanisten %d" % [conductor.other_sparks, conductor.sparks]
+			var count := conductor.sparks if galvanist else conductor.other_sparks
+			text = "%d %s kriech%s am Boden zum Gegner (%d %% Schaden)" % [count, "Funke" if count == 1 else "Funken", "t" if count == 1 else "en", roundi(conductor.spark_share * 100.0)]
+			if both: text += " · Galvanist: %d" % conductor.sparks
+			lines.append(EffectLines.line(text))
 		ConductorData.Form.ARC:
-			return "Lichtbogen, beim Galvanisten gegabelt und schneidend"
+			lines.append(EffectLines.line("Lichtbogen auf kurze Distanz"))
+			if galvanist or both:
+				lines.append(EffectLines.line(("Galvanist: " if both else "") + "Bogen gabelt sich auf +%d Ziel und lässt bluten" % conductor.arc_forks))
 		ConductorData.Form.STRIKE:
-			return "Einschlag von oben auf den stärksten Gegner, beim Galvanisten mit Ketten"
-	return ""
+			lines.append(EffectLines.line("Schlägt nach kurzer Warnung im stärksten Gegner ein", EffectLines.NORMAL, "%d %% Schaden für Gegner im Umkreis" % roundi(conductor.strike_splash * 100.0)))
+			if galvanist or both:
+				lines.append(EffectLines.line(("Galvanist: " if both else "") + "+%d Kettenblitze mit je %d Sprüngen" % [conductor.strike_chains, conductor.strike_chain_jumps]))
+		ConductorData.Form.FIELD:
+			lines.append(EffectLines.line("Puls um Denti nimmt allen Gegnern im Umkreis %d %% ihres Lebens" % roundi(conductor.field_share * 100.0), EffectLines.NORMAL, "bei Bossen gedeckelt"))
+			if galvanist or both:
+				lines.append(EffectLines.line(("Galvanist: " if both else "") + "Puls wächst mit der Spannung, danach kurz %d %% weniger Schaden" % roundi((1.0 - ConductorData.FIELD_GUARD_FACTOR) * 100.0)))
+		ConductorData.Form.ORB:
+			lines.append(EffectLines.line("Langsame Kugel blitzt Gegner im Vorbeiziehen an (%d %% Schaden)" % roundi(conductor.orb_zap_share * 100.0)))
+			if galvanist or both:
+				lines.append(EffectLines.line(("Galvanist: " if both else "") + "schnellere Kugel, Dash zieht Kugeln mit und lässt sie platzen"))
+	var coin := conductor.coin_chance if galvanist else conductor.other_coin_chance
+	if coin > 0.0:
+		text = "%d %% Münzchance je Blitz-Kill" % roundi(coin * 100.0)
+		if both: text += " · Galvanist: %d %%" % roundi(conductor.coin_chance * 100.0)
+		lines.append(EffectLines.line(text))
+	return lines
+
+
+static func _jump_text(jumps: int) -> String:
+	return "%d %s" % [jumps, "weiteren Gegner" if jumps == 1 else "weitere Gegner"]
 
 
 func estimated_dps(tier: int, stats: PlayerStats, item_interval_factor: float = 1.0, additional_bonus: float = 0.0) -> float:

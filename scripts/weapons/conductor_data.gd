@@ -4,6 +4,8 @@ extends Resource
 ## Every class sees the basic form; the Galvanist adds the weapon's quirk.
 
 enum Form { CHAIN, SPARK, ARC, STRIKE, FIELD, ORB }
+## Galvanist: damage taken shortly after an Iontophorese pulse.
+const FIELD_GUARD_FACTOR := 0.9
 @export var form := Form.CHAIN
 
 @export_group("Chain")

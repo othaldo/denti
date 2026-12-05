@@ -6,6 +6,8 @@ var subtitle: Label
 var icon: TextureRect
 var values_grid: GridContainer
 var effect: Label
+## Costs and drawbacks, in coral under the effects.
+var costs: Label
 var synergy: Label
 var compare: OptionButton
 var compare_text: Label
@@ -51,6 +53,8 @@ func _ready() -> void:
 	values_grid.add_theme_constant_override("v_separation", 2)
 	add_child(values_grid)
 	effect = DentiUIComponents.label(self, "", 15)
+	costs = DentiUIComponents.label(self, "", 15)
+	costs.add_theme_color_override("font_color", DentiUIStyle.CORAL)
 	synergy = DentiUIComponents.label(self, "", 14)
 	synergy.add_theme_color_override("font_color", DentiUIStyle.MINT)
 	affix_rows = VBoxContainer.new()
@@ -105,22 +109,22 @@ func show_weapon(data: WeaponData, tier: int, player: Player, equipped: bool, eq
 		_value("Rückstoß", "%d" % roundi(data.knockback_at_tier(tier)))
 	if data.splash_at_tier(tier) > 0:
 		_value("Explosionsradius", "%d" % roundi(data.splash_at_tier(tier)))
-	var mechanics: PackedStringArray = []
-	for part in data.combat_text().split(" · "):
-		if part.begins_with("Schadensart:") or part == data.scaling_text() or part.contains("Waffen-Crit") or part.ends_with("Crit"):
-			continue
-		mechanics.append(part)
-	effect.text = " · ".join(mechanics)
+	# The value grid shows crit chance and multiplier.
+	var lines := EffectLines.without_kind(data.effect_lines(tier, WeaponPresentation.viewer_class(player)), [&"crit"])
+	effect.text = "\n".join(EffectLines.full_texts(lines.filter(func(entry: Dictionary) -> bool: return entry.tone == EffectLines.NORMAL)))
+	costs.text = "\n".join(EffectLines.full_texts(lines.filter(func(entry: Dictionary) -> bool: return entry.tone == EffectLines.COST)))
 	if data.evolution_kind != &"":
-		effect.text = data.description
+		effect.text = data.description + ("\n" + effect.text if not effect.text.is_empty() else "")
 	if equipped and data.attack_mode == &"command":
 		effect.text = WeaponPresentation.retinue_health_text() + "\n" + WeaponPresentation.BITE_CONTEXT
+		costs.text = ""
 	effect.visible = not effect.text.is_empty()
+	costs.visible = not costs.text.is_empty()
 	synergy.text = WeaponPresentation.synergy(data, equipment, player)
 	synergy.visible = not synergy.text.is_empty()
 	compare.visible = not equipped and not equipment.is_empty()
 	compare_text.visible = compare.visible
-	_terms(effect.text + " " + synergy.text + " Wurzeln Resistenzen " + DentiAttributes.name_for(DentiAttributes.Type.CRIT_CHANCE))
+	_terms(effect.text + " " + costs.text + " " + synergy.text + " Wurzeln Resistenzen " + DentiAttributes.name_for(DentiAttributes.Type.CRIT_CHANCE))
 
 
 func show_affixes(weapon: WeaponInstance, stats: PlayerStats, items: ItemInventory = null) -> void:
@@ -147,12 +151,15 @@ func show_item(entry: Dictionary, owned: bool) -> void:
 	subtitle.tooltip_text = ""
 	subtitle.add_theme_color_override("font_color", DentiUIStyle.INK)
 	_clear_values()
-	effect.text = DentiAttributes.resolve_text(str(entry.get("description", "")))
+	var lines := EffectLines.from_description(DentiAttributes.resolve_text(str(entry.get("description", ""))))
+	effect.text = "\n".join(EffectLines.texts(lines, EffectLines.NORMAL))
+	costs.text = "\n".join(EffectLines.texts(lines, EffectLines.COST))
 	effect.visible = not effect.text.is_empty()
+	costs.visible = not costs.text.is_empty()
 	synergy.visible = false
 	compare.visible = false
 	compare_text.visible = false
-	_terms(effect.text)
+	_terms(effect.text + " " + costs.text)
 
 
 func clear_actions() -> void:

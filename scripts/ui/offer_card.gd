@@ -23,6 +23,8 @@ var icon_rect: TextureRect
 var name_label: Label
 var rarity_label: Label
 var effect_label: Label
+## Costs and drawbacks, below the effects in coral; never left off a card.
+var drawback_label: Label
 var price_label: Label
 var buy_caption: Label
 var info_badge: TextureRect
@@ -60,6 +62,7 @@ func set_catalog_layout(vertical: bool, dense: bool = false, compact_grid: bool 
 	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER if compact_grid else Control.SIZE_FILL
 	name_label.add_theme_font_size_override("font_size", 17 if dense else (18 if compact_grid else 20))
 	effect_label.add_theme_font_size_override("font_size", 13 if dense else 14)
+	drawback_label.add_theme_font_size_override("font_size", 13 if dense else 14)
 	stat_font_size = 14 if dense else 17
 	secondary_font_size = 13 if dense else 14
 	category_label.custom_minimum_size.y = 2.0 * ceilf(category_label.get_theme_font("font").get_height(category_label.get_theme_font_size("font_size"))) + category_label.get_theme_constant("line_spacing")
@@ -192,7 +195,6 @@ func show_offer(offer: ShopOfferData, coins: int, available: bool = true, _owned
 	rarity_label.visible = false
 	category_label.visible = selection_only
 	category_label.tooltip_text = offer.weapon_data.scaling_description() if offer.weapon_data != null else ""
-	effect_label.text = offer.weapon_data.stats_text(offer.weapon_tier) if offer.weapon_data != null else offer.effect_text()
 	_show_summary(offer)
 	price_label.text = "%d" % offer.price
 	buy_button.disabled = coins < offer.price or not available
@@ -215,7 +217,7 @@ func show_offer(offer: ShopOfferData, coins: int, available: bool = true, _owned
 		if offer.weapon_data.attack_mode == &"command":
 			tooltip_text = "%s\n%s\n%s" % [offer.display_name, offer.description, offer.weapon_data.stats_text(offer.weapon_tier)]
 		else:
-			tooltip_text = "%s\n%s\n%s\n%s\n%s\nca. %.1f DPS pro Ziel" % [offer.display_name, offer.description, offer.weapon_data.combat_text().replace(" · " + offer.weapon_data.scaling_text(), ""), offer.weapon_data.scaling_description(), offer.weapon_data.stats_text(offer.weapon_tier), dps]
+			tooltip_text = "%s\nSchadensart: %s\n%s\n%s\n%s\nca. %.1f DPS pro Ziel" % [offer.display_name, offer.weapon_data.damage_type_label(), "\n".join(EffectLines.full_texts(offer.weapon_data.effect_lines(offer.weapon_tier))), offer.weapon_data.scaling_description(), offer.weapon_data.stats_text(offer.weapon_tier), dps]
 		if not available:
 			tooltip_text += "\nAusrüstung voll: Platz schaffen oder passende Waffe verschmelzen"
 	else:
@@ -359,6 +361,13 @@ func _build_content() -> void:
 	effect_label.add_theme_font_size_override("font_size", 16)
 	effect_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	details.add_child(effect_label)
+	drawback_label = Label.new()
+	drawback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	drawback_label.add_theme_color_override("font_color", DentiUIStyle.CORAL)
+	drawback_label.add_theme_font_size_override("font_size", 16)
+	drawback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drawback_label.visible = false
+	details.add_child(drawback_label)
 	var price_chip := Button.new()
 	buy_button = price_chip
 	buy_button.pressed.connect(func() -> void: purchase_requested.emit())
@@ -456,12 +465,14 @@ func _show_summary(offer: ShopOfferData) -> void:
 		var row := _stat_cell(ICONS.stat(DentiAttributes.ICONS[type]), DentiAttributes.bonus_text(type, value).trim_suffix(" " + DentiAttributes.NAMES[type]), DentiAttributes.NAMES[type], true)
 		var number: Label = row.get_child(1)
 		number.add_theme_color_override("font_color", DentiUIStyle.CORAL if value < 0 else DentiUIStyle.INK)
-	effect_label.text = offer.card_effect_text()
+	_show_lines(offer.card_effect_lines())
 	_sync_catalog_slots()
 
 
 func show_weapon_values(data: WeaponData, tier: int, player: Player) -> void:
-	effect_label.text = WeaponPresentation.card_effect(data, tier).get_slice("\n", 0)
+	var lines := EffectLines.without_kind(data.effect_lines(tier, WeaponPresentation.viewer_class(player)), [&"crit"])
+	if lines.is_empty(): lines.append(EffectLines.line(WeaponPresentation.role(data)))
+	_show_lines(lines)
 	for child in summary_row.get_children():
 		summary_row.remove_child(child)
 		child.queue_free()
@@ -479,6 +490,13 @@ func show_weapon_values(data: WeaponData, tier: int, player: Player) -> void:
 			row.tooltip_text += "\nWertequalität: " + WeaponRolls.NAMES[quality - 1]
 
 	_sync_catalog_slots()
+
+
+## Effects in ink, costs below in coral: one line each, nothing cut.
+func _show_lines(lines: Array[Dictionary]) -> void:
+	effect_label.text = "\n".join(EffectLines.texts(lines, EffectLines.NORMAL))
+	drawback_label.text = "\n".join(EffectLines.texts(lines, EffectLines.COST))
+	drawback_label.visible = not drawback_label.text.is_empty()
 
 
 func _stat_cell(texture: Texture2D, value: String, meaning: String, primary: bool) -> HBoxContainer:
