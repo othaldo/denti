@@ -8,7 +8,8 @@ static func build(parent: VBoxContainer, data: WeaponData, searchable_body: Stri
 	roots.tooltip_text = data.scaling_description()
 	roots.add_theme_color_override("font_color", DentiUIStyle.MINT)
 	# A command weapon's only line is its description, shown above.
-	var lines: Array[Dictionary] = [] if data.attack_mode == &"command" else data.effect_lines(1)
+	var lines: Array[Dictionary] = []
+	if data.attack_mode != &"command": lines = data.effect_lines(1)
 	var effects := EffectLines.full_texts(lines.filter(func(entry: Dictionary) -> bool: return entry.tone == EffectLines.NORMAL))
 	if not effects.is_empty():
 		DentiUIComponents.label(parent, "\n".join(effects), 15)

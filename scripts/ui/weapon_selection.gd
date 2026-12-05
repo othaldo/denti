@@ -172,7 +172,8 @@ func _present(weapon: WeaponData) -> void:
 		stat_buttons[stat].value = values[stat]
 		stat_buttons[stat].tooltip_text = [weapon.scaling_description(), WeaponPresentation.pause_label(weapon),"Befehlsreichweite" if weapon.attack_mode == &"command" else "Reichweite"][stat]
 		stat_buttons[stat].visible = requirement == "" and (weapon.attack_mode != &"command" or stat == 2)
-	var traits := RunSetupPresentation.traits(weapon, viewer_class) if requirement == "" else []
+	var traits: Array[Dictionary] = []
+	if requirement == "": traits = RunSetupPresentation.traits(weapon, viewer_class)
 	effect_source = "\n".join(EffectLines.texts(traits, EffectLines.NORMAL))
 	effect_label.text = effect_source
 	drawback_source = "\n".join(EffectLines.texts(traits, EffectLines.COST))
