@@ -2,7 +2,7 @@ class_name Enemy
 extends Node2D
 
 signal defeated(position: Vector2, data: EnemyData)
-signal damaged(position: Vector2, amount: float)
+signal damaged(position: Vector2, amount: float, element: StringName)
 signal affix_damaged(position: Vector2, amount: float, kind: StringName)
 signal damage_recorded(amount: float, weapon_id: StringName, proc_id: StringName)
 signal weapon_hit(enemy: Enemy, amount: float, weapon: WeaponData, critical: bool)
@@ -705,7 +705,12 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 		return 0.0
 	var direct: Array[Dictionary] = []
 	var delayed: Array[Dictionary] = []
+	# An element enchantment converts the weapon hit: resistances and weaknesses
+	# of that element apply to all of it, and it shows as one number in its color.
+	var converted := weapon.damage_element if weapon != null and proc_id == &"" else &""
 	var total := amount * (1.0 - data.affix_resistance(&"bleed")) if proc_id == &"bleed" else amount
+	if converted != &"":
+		total = amount * (1.0 - data.affix_resistance(converted))
 	amount = total
 	for addition in additions:
 		var kind := StringName(addition.id)
@@ -765,18 +770,26 @@ func take_damage(amount: float, weapon: WeaponData = null, critical: bool = fals
 			queue_redraw()
 	var normal_share := amount / total if not additions.is_empty() else 1.0
 	var hit_at := global_position + Vector2(0.0, -data.radius)
+	# A converted hit folds its own element's direct packet into its number.
+	var shown_share := normal_share
+	if converted != &"":
+		for addition in additions:
+			if StringName(addition.id) == converted and not bool(addition.get("dot_tick", false)):
+				shown_share += float(addition.damage) / total
 	if proc_id == &"bleed":
 		affix_damaged.emit(hit_at, applied, &"bleed")
 	elif amount > 0:
-		damaged.emit(hit_at, applied * normal_share)
+		damaged.emit(hit_at, applied * shown_share, converted)
 	if amount > 0:
 		damage_recorded.emit(counted * normal_share, weapon.id if weapon != null else &"", proc_id)
-	for index in additions.size():
-		var addition := additions[index]
+	var shown := 0
+	for addition in additions:
 		var share := float(addition.damage) / total
 		var kind := StringName(addition.id)
-		var side := -32.0 if bool(addition.get("dot_tick", false)) else 32.0
-		affix_damaged.emit(hit_at + Vector2(side, -24.0 * (index + 1)), applied * share, kind)
+		var tick := bool(addition.get("dot_tick", false))
+		if amount <= 0 or kind != converted or tick:
+			shown += 1
+			affix_damaged.emit(hit_at + Vector2(-32.0 if tick else 32.0, -24.0 * shown), applied * share, kind)
 		damage_recorded.emit(counted * share, &"", StringName(addition.proc_id))
 		if kind == &"ice" and health > 0.0:
 			chill_time = maxf(chill_time, WeaponAffixes.by_id(kind).slow_duration)

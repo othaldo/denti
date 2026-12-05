@@ -95,7 +95,7 @@ static func with_affixes(data: WeaponData, affixes: Array[Dictionary]) -> Weapon
 			upgrades[str(definition.stat_key)] += float(affix.damage)
 	if upgrades.values().all(func(value) -> bool: return float(value) == 0):
 		upgrades = {}
-	return WeaponSkins.with_element(resolve(data, data.rolls, upgrades), WeaponAffixes.element(affixes))
+	return WeaponElementConversion.apply(resolve(data, data.rolls, upgrades), WeaponAffixes.element(affixes))
 
 
 static func title(data: WeaponData) -> String:

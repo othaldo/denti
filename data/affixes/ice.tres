@@ -4,6 +4,7 @@
 script = ExtResource("1")
 id = &"ice"
 elemental = true
+damage_type = "Eis"
 projectile_art_kind = 5
 attack_stream_art = 8
 attack_trail_art = 2

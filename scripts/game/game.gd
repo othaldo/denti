@@ -826,8 +826,8 @@ func _on_loot_collected(kind: StringName, amount: int, reward_id: StringName = &
 			call_deferred("_finish_loot_collection")
 
 
-func _on_enemy_damaged(at: Vector2, amount: float) -> void:
-	_show_damage_number(at, amount)
+func _on_enemy_damaged(at: Vector2, amount: float, element: StringName) -> void:
+	_show_damage_number(at, amount, false, element)
 	sound.play_cue(&"hit")
 
 
@@ -888,15 +888,16 @@ func _show_item_feedback(message: String, at: Vector2, color: Color) -> void:
 	number.show_message(at, message, color)
 
 
-func _show_damage_number(at: Vector2, amount: float, player_hit: bool = false) -> void:
+## `element`: a converted weapon hit shows in its element color.
+func _show_damage_number(at: Vector2, amount: float, player_hit: bool = false, element: StringName = &"") -> void:
 	# Cosmetic budget only; damage, loot and important feedback are never dropped.
 	var numbers: DamageNumberBatch = $DamageNumbers
-	if not player_hit and numbers.stack(at, amount):
+	if not player_hit and numbers.stack(at, amount, element):
 		return
 	if not player_hit and numbers.get_child_count() >= _damage_number_limit():
 		return
 	var number: DamageNumber = numbers.acquire(DAMAGE_NUMBER_SCENE)
-	number.show_amount(at, amount, player_hit)
+	number.show_amount(at, amount, player_hit, element)
 	if not player_hit: numbers.open_stack(number, at, amount)
 
 

@@ -16,6 +16,9 @@ extends Resource
 @export_multiline var description: String
 @export var build_tags: Array[StringName] = []
 @export var elemental: bool = false
+## Schadensart, die eine Waffe mit diesem Element annimmt: ihr gesamter
+## Schaden wird zu diesem Element (WeaponElementConversion).
+@export var damage_type: String = ""
 @export var selectable: bool = true
 @export_enum("damage", "wet", "holy", "leech") var effect_kind: String = "damage"
 @export var damage_factor: float = 1.0

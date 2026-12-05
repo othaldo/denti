@@ -4,6 +4,7 @@
 script = ExtResource("1")
 id = &"bleed"
 elemental = true
+damage_type = "Schnitt"
 projectile_art_kind = 4
 attack_stream_art = 2
 attack_trail_art = 2

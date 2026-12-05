@@ -133,7 +133,7 @@ func _reset_positions(enemies: Array[Enemy], positions: PackedVector2Array) -> v
 	for number in enemies.size():
 		enemies[number].global_position = positions[number]
 
-func _count_hit(_at: Vector2, _amount: float) -> void:
+func _count_hit(_at: Vector2, _amount: float, _element: StringName) -> void:
 	hits += 1
 
 func _clear_projectiles(pool: PlayerProjectilePool) -> void:

@@ -2,6 +2,10 @@
 
 Die Versionsnummer wird zentral in `project.godot` gepflegt und im Hauptmenü angezeigt. 0.1.0 wurde rückblickend anhand der Git-Historie dokumentiert; 0.2.0 bündelt die seitdem entstandenen Änderungen. Die Einträge beschreiben implementierte Funktionen. Weitere Pläne stehen in der [Roadmap](docs/ROADMAP.md).
 
+## Unveröffentlicht
+
+- **Elemente wandeln den Schaden um:** Eine Elementverzauberung macht den gesamten Waffenschaden zu diesem Element. Jeder Treffer zeigt nur noch eine Zahl in der Elementfarbe, Resistenzen und Schwächen gelten für den ganzen Treffer, und die Schadensart der Waffe wechselt mit. Wasserwaffen mit Wasser und Leiter mit Elektro behalten ihr Aussehen. [Details](docs/ELEMENT_CONVERSION.md).
+
 ## 0.16.1 — 05.12.2026
 
 - **Musik im Browser springt nicht mehr zurück:** Im Web-Build wiederholte die Arena-Musik ab Welle 2 nach einigen Sekunden immer wieder dasselbe Stück wie eine hängende Schallplatte. Tracks laufen jetzt lückenlos in ihrer Schleife.

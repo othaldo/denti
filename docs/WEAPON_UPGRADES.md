@@ -28,6 +28,8 @@ Stand: 31.10.2026. Im echten Belohnungsablauf einschließlich aller Waffenformen
   Die übrigen Plätze tragen Verstärkungen: Reichweite, Angriffstempo, Lebensraub,
   Krit-Chance, Krit-Schaden oder Wucht. Jeder Effekt belegt nur einen Platz.
   Jedes Waffenexemplar bleibt ein eigenes Ziel. Weihe ist nicht mehr neu auswählbar.
+- Das Element **wandelt den gesamten Waffenschaden um** (eine Schadenszahl in
+  Elementfarbe, Schadensart wechselt mit). [Regeln](ELEMENT_CONVERSION.md).
 - Die gesamte Wellenbeute wird zuerst eingesammelt. Nach den Level-ups und eventuell
   noch gespeicherten alten Kapsel-/Itementscheidungen folgt die Waffenverzauberung,
   danach Relikte, Story und Shop. Der Kampf wird nicht unterbrochen.

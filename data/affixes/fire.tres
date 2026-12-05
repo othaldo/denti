@@ -4,6 +4,7 @@
 script = ExtResource("1")
 id = &"fire"
 elemental = true
+damage_type = "Feuer"
 projectile_art_kind = 0
 attack_stream_art = 0
 attack_trail_art = 0
